@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orizkorner Gacha</title>
+<style>
+:root{--bg:#070d1c;--panel:#0f1a30;--line:#1f2f4d;--tx:#e8eefc;--mu:#8fa0c0;--ac:#5aa9ff;--common:#9aa0a6;--uncommon:#22c55e;--rare:#4da3ff;--epic:#a855f7;--legendary:#f5b301}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 50% -10%,#13244a,var(--bg) 60%) fixed;color:var(--tx);font:15px/1.4 system-ui,sans-serif;min-height:100vh}
+#nav{display:flex;align-items:center;gap:6px;padding:10px 18px;background:#050a16;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+#nav a{color:var(--mu);text-decoration:none;font-weight:600;padding:8px 12px;border-radius:8px}
+#nav a:hover{color:var(--tx)}#nav a.on{background:#16233f;color:var(--tx)}
+.brand{font-size:18px;margin-right:10px}.sp{flex:1}
+.av{width:36px;height:36px;border-radius:8px;object-fit:cover}
+.pill{background:#16233f;border:1px solid var(--line);padding:6px 12px;border-radius:999px;font-weight:700}
+button{font:inherit;font-weight:700;color:var(--tx);background:#16233f;border:1px solid var(--line);padding:10px 18px;border-radius:10px;cursor:pointer}
+button:hover{border-color:var(--ac)}button:disabled{opacity:.4;cursor:not-allowed}
+button.pri{background:linear-gradient(#6cb8ff,#4a96f0);color:#04101f;border:0}
+button.ghost{background:none}button.dc{background:#5865f2;border:0;font-size:17px;padding:14px 26px}
+button.sm{padding:6px 12px;font-size:13px}
+select{font:inherit;color:var(--tx);background:#0a1426;border:1px solid var(--line);border-radius:8px;padding:8px;max-width:100%}
+main{max-width:1200px;margin:0 auto;padding:22px 18px 60px}
+.panel{background:rgba(15,26,48,.92);border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:20px}
+h2{margin:0 0 14px}.mu{color:var(--mu)}
+.hero{display:grid;grid-template-columns:1fr auto 1fr;gap:24px;align-items:center}
+.big{font-size:64px;font-weight:800;line-height:1}.big small{font-size:20px;color:var(--mu)}
+.packs{position:relative;width:190px;height:250px;margin:0 30px}
+.packs i,.pk{position:absolute;inset:0;border-radius:10px;background:linear-gradient(160deg,#c06bff,#6a2fb8);border:2px solid #e7b6ff}
+.packs i:nth-child(1){transform:rotate(-14deg) translateX(-26px)}.packs i:nth-child(2){transform:rotate(-7deg) translateX(-12px)}
+.pk{display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(4deg);font-weight:900;text-align:center;text-shadow:0 2px 6px #0008;transition:transform .2s}
+.pk b{font-size:24px}.pk span{margin-top:8px;background:#f5c36b;color:#3a2200;padding:2px 10px;border-radius:4px;font-size:12px}
+.packs:hover .pk{transform:rotate(0) translateY(-6px)}
+.side{text-align:center}.side .pill{display:inline-block;color:#ffd166;border-color:#a37a1f;margin-bottom:14px}
+.btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.bar{height:8px;background:#16233f;border-radius:9px;overflow:hidden;margin:6px 0 16px}.bar div{height:100%;background:linear-gradient(90deg,#4a96f0,#8fd3ff)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat{border:1px solid var(--line);border-radius:12px;padding:14px;background:#0a1426}.stat b{font-size:26px;display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.card{border:3px solid var(--r);border-radius:12px;background:#0b1428;overflow:hidden;position:relative;aspect-ratio:3/4.2;display:flex;flex-direction:column}
+.card .top{display:flex;justify-content:space-between;padding:6px 8px;font-weight:800;font-size:13px}
+.tag{background:var(--r);color:#000;font-size:10px;padding:2px 6px;border-radius:5px;text-transform:uppercase}
+.card .art{flex:1;display:grid;place-items:center;font-size:52px;background-size:cover;background-position:center}
+.card .nm{padding:6px 8px;font-weight:700;font-size:13px;text-align:center;background:#0006}
+.cnt{position:absolute;bottom:34px;left:8px;background:#f59e0b;color:#000;font-weight:800;border-radius:999px;padding:1px 8px;font-size:12px}
+.new{position:absolute;top:30px;right:6px;background:#ef4444;color:#fff;font-weight:800;font-size:11px;padding:2px 6px;border-radius:5px;z-index:2}
+.holo::after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:color-dodge;background:linear-gradient(115deg,transparent 20%,rgba(255,0,200,.3) 35%,rgba(0,255,255,.3) 50%,rgba(255,255,0,.25) 65%,transparent 80%);background-size:250% 250%;animation:sh 3s linear infinite}
+@keyframes sh{to{background-position:-150% -150%}}
+.locked{filter:grayscale(1) brightness(.3)}
+.back{--r:#3b4a6b;cursor:pointer;display:grid;place-items:center;font-size:56px;color:#3b4a6b;background:repeating-linear-gradient(45deg,#0b1428,#0b1428 10px,#101d38 10px,#101d38 20px)}
+.pop{animation:pop .35s ease-out}@keyframes pop{from{transform:scale(.7) rotateY(90deg);opacity:0}}
+.legendary.pop,.epic.pop{box-shadow:0 0 28px var(--r)}
+.ov{position:fixed;inset:0;background:#000d;z-index:20;overflow:auto;padding:30px 18px}
+.ov .grid{max-width:900px;margin:0 auto 20px}
+table{width:100%;border-collapse:collapse}td,th{padding:10px;text-align:left;border-bottom:1px solid var(--line)}th{color:var(--mu)}
+td img{width:28px;height:28px;border-radius:6px;vertical-align:middle;margin-right:8px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.item{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#16233f;border:1px solid var(--ac);padding:10px 18px;border-radius:10px;z-index:30}.toast.bad{border-color:#ef4444}
+.login{text-align:center;padding:90px 0}.login h1{font-size:44px;margin:0 0 10px}
+@media(max-width:800px){.hero{grid-template-columns:1fr;justify-items:center;text-align:center}.stats{grid-template-columns:1fr 1fr}.packs{margin:0 0 0 30px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="nav"></div>
+<main id="app"></main>
+<script type="module">
+const fail=m=>{document.getElementById('app').innerHTML='<div class="panel"><h2>Setup needed</h2>'+m+'</div>'};
+let cfg,createClient;
+try{cfg=await import('./config.js')}catch(e){fail('Could not load <b>config.js</b>. Put it in the same folder as index.html. Also open the site through a web server (GitHub Pages, or <code>npx serve</code> locally), not by double-clicking the file or a chat preview.');throw e}
+try{({createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm'))}catch(e){fail('Could not load the Supabase library from the internet. Check your connection or any content blocker.');throw e}
+const {SUPABASE_URL,SUPABASE_ANON_KEY,SITE_NAME}=cfg;
+
+const $=s=>document.querySelector(s),app=$('#app'),nav=$('#nav');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.title=SITE_NAME;
+if(SUPABASE_URL.includes('PASTE')||SUPABASE_ANON_KEY.includes('PASTE')){fail('Open <b>config.js</b> and paste your Supabase project URL and anon key.');throw new Error('config.js not filled in')}
+const sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const S={user:null,me:null,cards:[],byId:{},inv:[],profiles:[],st:null,stAt:0};
+const F={own:'all',rar:'all'};
+const toast=(m,bad)=>{const t=document.createElement('div');t.className='toast'+(bad?' bad':'');t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),3500)};
+const rpc=async(fn,a)=>{const {data,error}=await sb.rpc(fn,a);if(error){toast(error.message,1);throw error}return data};
+const nm=id=>esc(S.profiles.find(p=>p.id===id)?.username||'Someone');
+const cn=id=>esc(S.byId[id]?.name||'#'+id);
+const RAR=['common','uncommon','rare','epic','legendary'];
+
+function card(c,o={}){
+  const u=c.image_url?`style="background-image:url('${esc(encodeURI(c.image_url).replace(/'/g,'%27'))}')"`:'';
+  return `<div class="card ${c.rarity} ${o.holo?'holo':''} ${o.lock?'locked':''} ${o.pop?'pop':''}" style="--r:var(--${c.rarity})"><div class="top"><span>#${c.id}</span><span class="tag">${c.rarity}</span></div><div class="art" ${u}>${c.image_url?'':esc(c.emoji||'⭐')}</div><div class="nm">${esc(c.name)}${o.holo?' ✨':''}</div>${o.n>1?`<span class="cnt">×${o.n}</span>`:''}${o.isNew?'<span class="new">NEW</span>':''}</div>`;
+}
+const opts=rows=>rows.map(r=>`<option value="${r.card_id}|${r.holo}">#${r.card_id} ${cn(r.card_id)}${r.holo?' ✨':''} ×${r.count}</option>`).join('')||'<option value="">(no cards)</option>';
+const pv=v=>{const [i,h]=v.split('|');return [+i,h==='true']};
+
+async function load(){
+  const [c,i,p,m]=await Promise.all([
+    sb.from('cards').select('*').order('id'),
+    sb.from('inventory').select('*').eq('user_id',S.user.id),
+    sb.from('profiles').select('id,username,avatar_url'),
+    sb.from('profiles').select('*').eq('id',S.user.id).single()]);
+  S.cards=c.data||[];S.byId=Object.fromEntries(S.cards.map(x=>[x.id,x]));
+  S.inv=i.data||[];S.profiles=p.data||[];S.me=m.data;
+  S.st=await rpc('get_my_status');S.stAt=Date.now();
+}
+
+const cur=()=>{const h=location.hash.slice(1);return views[h]?h:'home'};
+function renderNav(){
+  const R={home:'Home',collection:'Collection',cards:'Cards',leaderboard:'Leaderboard',trading:'Trading',duels:'Duels'};
+  nav.innerHTML=`<b class="brand">${esc(SITE_NAME)}</b>`+(S.user?Object.entries(R).map(([k,v])=>`<a href="#${k}" class="${cur()===k?'on':''}">${v}</a>`).join(''):'')+
+  '<span class="sp"></span>'+(S.user?`<span class="pill">📦 ${S.st?.packs??0} / 10</span>${S.me?.avatar_url?`<img class="av" src="${esc(S.me.avatar_url)}" alt="">`:''}<button class="ghost sm" data-a="out">Log out</button>`:'');
+}
+
+const views={
+  home(){
+    const st=S.st,n=st.packs,full=n>=10;
+    const uniq=new Set(S.inv.map(r=>r.card_id)).size,holo=S.inv.filter(r=>r.holo).length,tot=S.inv.reduce((a,r)=>a+r.count,0),T=S.cards.length||1;
+    app.innerHTML=`<section class="panel hero"><div><div class="mu">PACKS AVAILABLE</div><div class="big">${n}<small> /10</small></div><p class="mu">One pack every 10 minutes, up to 10 stored. Packs are earned on the server even while you're away.</p></div>
+    <div class="packs"><i></i><i></i><i></i><div class="pk"><b>${esc(SITE_NAME)}</b><span>5 CARDS</span></div></div>
+    <div class="side"><div class="pill">${full?'Pack storage full':'Next pack in <span id="tmr">…</span>'}</div>${full?'<p class="mu">Open a pack to resume earning.</p>':''}
+    <div class="btns"><button class="pri" data-a="open" data-n="1" ${n<1?'disabled':''}>Open pack</button><button data-a="open" data-n="${n}" ${n<2?'disabled':''}>Open all (${n})</button></div></div></section>
+    <section class="panel"><h2>Collection progress</h2><div class="bar"><div style="width:${uniq/T*100}%"></div></div>
+    <div class="stats"><div class="stat"><b>${(uniq/T*100).toFixed(2)}%</b>Completion (${uniq} / ${S.cards.length})</div><div class="stat"><b>${tot}</b>Cards owned</div><div class="stat"><b>${(holo/T*100).toFixed(2)}%</b>Holo (${holo} / ${S.cards.length})</div><div class="stat"><b>${S.me.packs_opened}</b>Packs opened</div></div></section>`;
+  },
+  collection(){
+    const m=new Map(S.inv.map(r=>[r.card_id+'|'+r.holo,r.count]));
+    app.innerHTML=`<h2>Collection</h2><div class="row"><select id="fo"><option value="all">All cards</option><option value="owned">Owned</option><option value="missing">Missing</option><option value="holo">Holo only</option></select><select id="fr"><option value="all">All rarities</option>${RAR.map(r=>`<option>${r}</option>`).join('')}</select></div><div class="grid" id="g"></div>`;
+    $('#fo').value=F.own;$('#fr').value=F.rar;
+    const draw=()=>{F.own=$('#fo').value;F.rar=$('#fr').value;let h='';
+      for(const c of S.cards){if(F.rar!=='all'&&c.rarity!==F.rar)continue;
+        const a=m.get(c.id+'|false'),b=m.get(c.id+'|true');
+        if(F.own==='missing'){if(!a)h+=card(c,{lock:1});}
+        else if(F.own==='holo'){if(b)h+=card(c,{holo:1,n:b});}
+        else if(F.own==='owned'){if(a)h+=card(c,{n:a});if(b)h+=card(c,{holo:1,n:b});}
+        else{h+=card(c,{lock:!a,n:a});if(b)h+=card(c,{holo:1,n:b});}}
+      $('#g').innerHTML=h||'<p class="mu">Nothing here yet. Open some packs!</p>'};
+    $('#fo').onchange=$('#fr').onchange=draw;draw();
+  },
+  cards(){
+    app.innerHTML=`<h2>All cards</h2><p class="mu">Pack odds per card: legendary 1%, epic 4%, rare 10%, uncommon 25%, common 60%. Every card has an 8% chance to be holo.</p><div class="grid">${S.cards.map(c=>card(c)).join('')}</div>`;
+  },
+  async leaderboard(){
+    const {data}=await sb.from('leaderboard').select('*').order('unique_cards',{ascending:false}).order('holo_cards',{ascending:false});
+    app.innerHTML=`<h2>Leaderboard</h2><div class="panel"><table><tr><th>#</th><th>Player</th><th>Unique</th><th>Total</th><th>Holo</th><th>Packs</th><th>Duels W/L</th></tr>${(data||[]).map((p,i)=>`<tr><td>${i+1}</td><td>${p.avatar_url?`<img src="${esc(p.avatar_url)}" alt="">`:''}${esc(p.username)}</td><td>${p.unique_cards}</td><td>${p.total_cards}</td><td>${p.holo_cards}</td><td>${p.packs_opened}</td><td>${p.duel_wins} / ${p.duel_losses}</td></tr>`).join('')}</table></div>`;
+  },
+  async trading(){
+    const {data:tr}=await sb.from('trades').select('*').order('id',{ascending:false}).limit(30);
+    const others=S.profiles.filter(p=>p.id!==S.user.id),me=S.user.id;
+    const line=t=>`${nm(t.from_user)} offers <b>${cn(t.offer_card)}${t.offer_holo?' ✨':''}</b> for <b>${cn(t.want_card)}${t.want_holo?' ✨':''}</b> from ${nm(t.to_user)}`;
+    const btn=(t,a,l)=>`<button class="sm" data-a="trade" data-id="${t.id}" data-act="${a}">${l}</button>`;
+    app.innerHTML=`<h2>Trading</h2><div class="panel"><h3>New trade</h3><div class="row"><select id="tp"><option value="">Choose a player</option>${others.map(p=>`<option value="${p.id}">${esc(p.username)}</option>`).join('')}</select>
+    <label>You give <select id="to">${opts(S.inv)}</select></label><label>You get <select id="tw"><option value="">Pick a player first</option></select></label><button class="pri" data-a="sendtrade">Send offer</button></div></div>
+    <div class="panel"><h3>Your trades</h3>${(tr||[]).map(t=>`<div class="item"><span>${line(t)} <span class="mu">(${t.status})</span></span><span>${t.status==='pending'?(t.to_user===me?btn(t,'accept','Accept')+' '+btn(t,'decline','Decline'):btn(t,'cancel','Cancel')):''}</span></div>`).join('')||'<p class="mu">No trades yet.</p>'}</div>`;
+    $('#tp').onchange=async e=>{const {data}=await sb.from('inventory').select('*').eq('user_id',e.target.value);$('#tw').innerHTML=opts(data||[])};
+  },
+  async duels(){
+    const me=S.user.id;
+    const {data:d}=await sb.from('duels').select('*').or(`challenger.eq.${me},opponent.eq.${me}`).order('id',{ascending:false}).limit(30);
+    const others=S.profiles.filter(p=>p.id!==me);
+    const row=x=>{
+      if(x.status==='finished')return `<span>${nm(x.challenger)} (${cn(x.challenger_card)}, ${x.challenger_power}) vs ${nm(x.opponent)} (${cn(x.opponent_card)}, ${x.opponent_power}) → <b>${nm(x.winner)}</b> wins</span>`;
+      const t=`${nm(x.challenger)} challenges ${nm(x.opponent)} with ${cn(x.challenger_card)}${x.challenger_holo?' ✨':''} <span class="mu">(${x.status})</span>`;
+      if(x.status!=='pending')return `<span>${t}</span>`;
+      if(x.opponent===me)return `<span>${t}</span><span><select id="dc${x.id}">${opts(S.inv)}</select> <button class="sm pri" data-a="duel" data-id="${x.id}" data-act="accept">Accept</button> <button class="sm" data-a="duel" data-id="${x.id}" data-act="decline">Decline</button></span>`;
+      return `<span>${t}</span><button class="sm" data-a="duel" data-id="${x.id}" data-act="cancel">Cancel</button>`;
+    };
+    app.innerHTML=`<h2>Duels</h2><div class="panel"><h3>Challenge someone</h3><p class="mu">Power = rarity + holo bonus + a random roll. Higher power wins. No cards are lost.</p><div class="row"><select id="dp">${others.map(p=>`<option value="${p.id}">${esc(p.username)}</option>`).join('')}</select><select id="dm">${opts(S.inv)}</select><button class="pri" data-a="sendduel">Send challenge</button></div></div>
+    <div class="panel"><h3>Your duels</h3>${(d||[]).map(x=>`<div class="item">${row(x)}</div>`).join('')||'<p class="mu">No duels yet.</p>'}</div>`;
+  }
+};
+
+async function route(){
+  renderNav();
+  if(!S.user){app.innerHTML=`<div class="login"><h1>${esc(SITE_NAME)}</h1><p class="mu">Open packs. Collect everyone. Flex the holos.</p><button class="dc" data-a="login">Log in with Discord</button></div>`;return}
+  try{await views[cur()]()}catch(e){console.error(e)}
+}
+
+function reveal(res){
+  const ov=document.createElement('div');ov.className='ov';
+  ov.innerHTML=`<div class="grid">${res.map((r,i)=>`<div data-i="${i}" class="back card">?</div>`).join('')}</div><div class="btns"><button data-a="all">Reveal all</button><button class="pri" data-a="close">Done</button></div>`;
+  const show=el=>{if(!el.classList.contains('back'))return;const r=res[+el.dataset.i];el.outerHTML=card(S.byId[r.card_id],{holo:r.holo,isNew:r.is_new,pop:1})};
+  ov.onclick=e=>{const b=e.target.closest('[data-a]');
+    if(b?.dataset.a==='close'){ov.remove();route();return}
+    if(b?.dataset.a==='all'){ov.querySelectorAll('.back').forEach(show);return}
+    const c=e.target.closest('.back');if(c)show(c)};
+  document.body.append(ov);
+}
+
+const act={
+  login:()=>sb.auth.signInWithOAuth({provider:'discord',options:{redirectTo:location.origin+location.pathname}}),
+  out:async()=>{await sb.auth.signOut();location.hash='';location.reload()},
+  open:async b=>{const res=await rpc('open_packs',{p_count:+b.dataset.n});await load();renderNav();reveal(res)},
+  sendtrade:async()=>{const to=$('#tp').value,o=$('#to').value,w=$('#tw').value;if(!to||!o||!w)return toast('Pick a player, your card and their card.',1);
+    const [oc,oh]=pv(o),[wc,wh]=pv(w);await rpc('create_trade',{p_to:to,p_offer:oc,p_offer_holo:oh,p_want:wc,p_want_holo:wh});toast('Offer sent');route()},
+  trade:async b=>{await rpc('respond_trade',{p_id:+b.dataset.id,p_action:b.dataset.act});toast('Done');await load();route()},
+  sendduel:async()=>{const m=$('#dm').value;if(!m)return toast('You have no cards yet.',1);const [c,h]=pv(m);
+    await rpc('create_duel',{p_opponent:$('#dp').value,p_card:c,p_holo:h});toast('Challenge sent');route()},
+  duel:async b=>{const a=b.dataset.act,id=+b.dataset.id;let args={p_id:id,p_action:a};
+    if(a==='accept'){const v=$('#dc'+id).value;if(!v)return;const [c,h]=pv(v);args.p_card=c;args.p_holo=h}
+    await rpc('respond_duel',args);toast('Done');route()}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.closest('.ov'))return;act[b.dataset.a]?.(b)});
+window.addEventListener('hashchange',route);
+
+setInterval(()=>{
+  const t=$('#tmr');if(!t||!S.st||S.st.seconds_to_next==null)return;
+  const s=S.st.seconds_to_next-Math.floor((Date.now()-S.stAt)/1000);
+  if(s<=0){if(!S.busy){S.busy=1;load().then(()=>{S.busy=0;renderNav();if(cur()==='home')views.home()})}return}
+  t.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+},1000);
+
+const {data:{session}}=await sb.auth.getSession();
+if(session){S.user=session.user;try{await load()}catch(e){console.error(e)}}
+route();
+</script>
+</body>
+</html>
