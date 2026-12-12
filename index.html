@@ -760,6 +760,13 @@ main.pgin{animation:pgIn .14s ease-out}
 @media(max-width:560px){.sa{width:36px;height:36px}.sa.l{left:-6px}.sa.r{right:-6px}}
 /* rarity label no longer overlaps the number on small cards */
 .card .top{gap:6px}.card .top span:first-child{flex:none}.card .top .tag,.card .top span:last-child:not(:first-child){font-size:10px;padding:2px 6px;min-width:0;white-space:nowrap}
+/* login warning */
+.lwo{position:fixed;inset:0;z-index:80;background:#000c;backdrop-filter:blur(6px);display:grid;place-items:center;padding:18px;overflow:auto}
+.lwb{max-width:520px;width:100%;box-sizing:border-box;background:linear-gradient(160deg,#171719,#0a0a0b);border:2px solid #ffd34d;border-radius:18px;padding:28px;box-shadow:0 0 60px rgba(255,211,77,.25);text-align:center}
+.lwb h2{margin:0 0 12px;font-size:26px;color:#ffd34d;letter-spacing:.02em}
+.lwb p{margin:0 0 12px;font-size:16px;line-height:1.5}
+.lwb .big{font-size:18px;font-weight:800}
+.lwb .row{justify-content:center;margin:18px 0 0}
 </style>
 </head>
 <body>
@@ -1051,7 +1058,7 @@ document.addEventListener('click',e=>{if(!S.guest)return;const b=e.target.closes
   e.stopImmediatePropagation();e.preventDefault();toast('Log in with Discord to do that.',1)},true);
 const bgLoad=(...extra)=>{S.loadP=Promise.all([load(),...extra.map(f=>f())]).catch(console.error).then(()=>{S.loadP=null;renderNav();if(!document.querySelector('.ov.rv'))route()})};
 const act={
-  login:()=>sb.auth.signInWithOAuth({provider:'discord',options:{redirectTo:location.origin+location.pathname,scopes:'identify'}}),
+  login:()=>sb.auth.signInWithOAuth({provider:'discord',options:{redirectTo:location.origin+location.pathname}}),
   out:async()=>{await sb.auth.signOut();location.hash='';location.reload()},
   open:b=>{if(S.opening||document.querySelector('.ov.rv'))return;S.opening=1;SFX.unlock();const n=Math.max(1,+b.dataset.n||1);
     const p=rpc('open_packs',{p_count:n});
@@ -2918,6 +2925,14 @@ function slEnhance(){app.querySelectorAll('.strip').forEach(st=>{if(st.parentEle
   st.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)&&st.scrollWidth>st.clientWidth+4){/* let page scroll normally */}},{passive:true});
   requestAnimationFrame(upd)})}
 {const _hs=views.home;views.home=function(){const r=_hs.apply(this,arguments);try{slEnhance()}catch(e){console.error(e)}return r}}
+
+/* ================= login warning before Discord ================= */
+{const _login=act.login;
+ act.login=b=>{document.querySelector('.lwo')?.remove();
+  const el=document.createElement('div');el.className='lwo';
+  el.innerHTML='<div class="lwb"><h2>⚠ READ BEFORE LOGGING IN</h2><p class="big">Discord will say this site wants to "access your email".</p><p>That is only because the login system (Supabase) needs an email to create your account. This site never shows your email, never uses it and never sends you anything.</p><p class="mu">Nobody can see it from inside the site. You only log in with Discord, there is no password to remember.</p><div class="row"><button type="button" class="ghost" data-lw="x">Cancel</button><button type="button" class="dc" data-lw="go">I understand, continue with Discord</button></div></div>';
+  el.addEventListener('click',e=>{const t=e.target.closest('[data-lw]');if(t&&t.dataset.lw==='go'){el.remove();_login(b)}else if(t||e.target===el)el.remove()});
+  document.body.append(el)}}
 
 /* record today's starting numbers for quest progress */
 if(S.user&&!S.guest){try{const r=await sb.rpc('oz_quests_today',{});if(!r.error){S.q=r.data;S.qd=new Date().toDateString()}}catch(e){}}
