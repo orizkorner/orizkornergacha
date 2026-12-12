@@ -316,7 +316,7 @@ main>h2,main>p.mu,.phead h2,.ptitle,.phead>div>p{text-shadow:0 2px 14px #000c}
 .pager{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:0 0 14px}
 .pager input{width:60px;text-align:center;font:inherit;color:var(--tx);background:#0d0d0f;border:1px solid var(--line);border-radius:8px;padding:6px}
 .lbsrch{margin-bottom:16px}
-.rchip{font:700 11px/1 Outfit,system-ui,sans-serif;font-style:normal;padding:4px 8px;border-radius:999px;border:1px solid var(--c);color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);white-space:nowrap}
+.rolechip{font:700 11px/1 Outfit,system-ui,sans-serif;font-style:normal;padding:4px 8px;border-radius:999px;border:1px solid var(--c);color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);white-space:nowrap}
 .cic{overflow:hidden}.cic img{width:100%;height:100%;object-fit:cover}
 .chero .cmain h2{font-size:28px}.motto{font-style:italic;color:#d6d6dc;margin:0 0 8px}
 @media(max-width:700px){.lrow{grid-template-columns:34px 34px minmax(0,1fr) auto;gap:10px;padding:10px 12px}.lh,.lrow:not(.clr) .lv{display:none}.lrow.clr .lp{display:none}}
@@ -631,6 +631,67 @@ main>h2,main>p.mu,.phead h2,.ptitle,.phead>div>p{text-shadow:0 2px 14px #000c}
 /* calmer reveal: no blurry rays behind cards */
 .fl.fx4::before{display:none}
 @media(prefers-reduced-motion:reduce){.cf,.wv,.fp .trip{display:none}}
+
+/* ===== checkpoint 1: footer, page transitions, buy animation, role chips ===== */
+#ft{max-width:1200px;margin:0 auto;padding:0 18px 40px}
+#ft .ftin{border-top:1px solid var(--line);padding-top:18px;color:var(--mu);font-size:12.5px;line-height:1.6;text-align:center}
+#ft b{color:#d8d8de}
+.rolechip{display:inline-block;vertical-align:middle}
+@keyframes pgIn{from{opacity:0;transform:translateY(14px) scale(.985);filter:blur(5px)}to{opacity:1;transform:none;filter:none}}
+@keyframes pgItem{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+main.pgin{animation:pgIn .42s cubic-bezier(.2,.8,.2,1) both}
+main.pgin>*{animation:pgItem .5s cubic-bezier(.2,.8,.2,1) both}
+main.pgin>*:nth-child(2){animation-delay:.05s}main.pgin>*:nth-child(3){animation-delay:.1s}main.pgin>*:nth-child(4){animation-delay:.15s}main.pgin>*:nth-child(5){animation-delay:.2s}main.pgin>*:nth-child(n+6){animation-delay:.25s}
+#nav a{transition:background .25s,color .25s,transform .2s}#nav a:active{transform:scale(.95)}
+.pgbar{position:fixed;left:0;top:0;height:3px;width:100%;transform-origin:left;transform:scaleX(0);background:linear-gradient(90deg,#a5a0ff,#4da3ff,#7df9ff);z-index:60;pointer-events:none;box-shadow:0 0 12px #4da3ff}
+.pgbar.go{animation:pgBar .6s ease-out forwards}
+@keyframes pgBar{0%{transform:scaleX(0);opacity:1}70%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1);opacity:0}}
+.buyfx{position:fixed;inset:0;z-index:70;display:grid;place-items:center;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(10,10,14,.65),rgba(10,10,14,0) 62%);animation:bfBg .25s ease-out both}
+@keyframes bfBg{from{opacity:0}}
+.buyfx .bfc{position:relative;width:200px;height:300px;transform:scale(.75);animation:bfPop .7s cubic-bezier(.2,1.3,.3,1) both;filter:drop-shadow(0 0 28px var(--bfc,#a5a0ff))}
+.buyfx .bfc .fp{position:absolute;left:0;top:0}
+.buyfx .bfc.cardfx{width:auto;height:auto;transform:scale(1)}
+.buyfx .bfc.cardfx .card{width:190px}
+@keyframes bfPop{0%{transform:scale(.2) rotate(-14deg);opacity:0}55%{transform:scale(.95) rotate(3deg);opacity:1}100%{transform:scale(.75) rotate(0)}}
+.buyfx .bfl{position:absolute;top:calc(50% + 190px);font:800 22px Outfit,system-ui,sans-serif;letter-spacing:.04em;color:#fff;text-shadow:0 2px 12px #000;animation:bfLab .6s .25s ease-out both}
+@keyframes bfLab{from{opacity:0;transform:translateY(14px)}}
+.buyfx.fly .bfc{animation:bfFly .6s cubic-bezier(.6,0,.9,.4) forwards}
+.buyfx.fly .bfl{opacity:0;transition:opacity .2s}
+.buyfx.fly{animation:bfOut .6s ease-in forwards}
+@keyframes bfFly{to{transform:translate(38vw,-46vh) scale(.06) rotate(24deg);opacity:.2}}
+@keyframes bfOut{to{background:transparent}}
+.psr{width:100%;font-size:16px;padding:14px 16px 14px 42px;border-radius:12px;background:#0d0d10 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239a9aa3' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E") no-repeat 14px 50%;background-size:20px}
+@media(prefers-reduced-motion:reduce){main.pgin,main.pgin>*,.pgbar.go,.buyfx *{animation:none!important}}
+
+/* ===== checkpoint 2: events + drops ===== */
+.evbox{position:relative;padding:16px 18px;border-radius:16px;border:1px solid var(--ec);background:linear-gradient(135deg,color-mix(in srgb,var(--ec) 24%,#0d0d10),#0d0d10 70%);box-shadow:0 0 30px -10px var(--ec);overflow:hidden;animation:evPulse 3.2s ease-in-out infinite}
+@keyframes evPulse{50%{box-shadow:0 0 42px -4px var(--ec)}}
+.evbox:before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.09) 50%,transparent 65%);transform:translateX(-120%);animation:evSheen 4.5s ease-in-out infinite}
+@keyframes evSheen{60%,100%{transform:translateX(120%)}}
+.evbox .evtag{display:inline-block;font:800 10px/1 Outfit,system-ui,sans-serif;letter-spacing:.18em;padding:5px 9px;border-radius:999px;background:var(--ec);color:#000}
+.evbox h2{margin:10px 0 4px;font:800 28px/1.1 Outfit,system-ui,sans-serif}
+.evbox p{margin:0 0 10px;color:#cfcfd6}
+.evmult{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.evmult b{font:800 20px Outfit,system-ui,sans-serif;padding:8px 14px;border-radius:12px;border:1px solid var(--ec);background:rgba(0,0,0,.35)}
+.evmult small{font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--mu);margin-right:6px}
+.evtime{font-size:13px;color:var(--mu);margin-top:6px}
+.evcards{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.evc{display:inline-flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border-radius:999px;border:1px solid var(--r,#555);background:rgba(0,0,0,.4);font-size:12px;font-weight:700}
+.evc i{width:24px;height:24px;border-radius:50%;background:#333 center/cover}
+.dtab input[type=number]{width:100px;background:#0d0d10;color:#f2f2f3;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;font-weight:700}
+.dsh{font-weight:800;min-width:64px;display:inline-block}
+.evcur{border-color:var(--ec)!important}
+
+/* ===== checkpoint 3: pack rarity + main pack ===== */
+.prb{display:inline-block;font:800 10px/1 Outfit,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;padding:5px 10px;border-radius:999px;background:var(--pr);margin-bottom:6px}
+.shopc.prar{border-color:var(--pr)!important;box-shadow:0 0 0 1px var(--pr),0 0 26px -8px var(--pr)}
+.shopc.prar.s-glow{animation:prGlow 2.4s ease-in-out infinite}
+.shopc.prar.s-rainbow{animation:prRain 5s linear infinite}
+@keyframes prGlow{50%{box-shadow:0 0 0 1px var(--pr),0 0 44px -2px var(--pr)}}
+@keyframes prRain{0%,100%{box-shadow:0 0 0 1px #ff5f5f,0 0 30px -6px #ff5f5f}33%{box-shadow:0 0 0 1px #5fff8f,0 0 30px -6px #5fff8f}66%{box-shadow:0 0 0 1px #5f8fff,0 0 30px -6px #5f8fff}}
+.mpgrid{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:start}
+.mpgrid .shopart{min-width:230px;display:flex;justify-content:center}
+@media(max-width:800px){.mpgrid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -639,6 +700,7 @@ main>h2,main>p.mu,.phead h2,.ptitle,.phead>div>p{text-shadow:0 2px 14px #000c}
 <div id="nav"></div>
 <div id="ann"></div>
 <main id="app"></main>
+<footer id="ft"><div class="ftin"><b>Orizkorner Gacha</b> is an unofficial, non-profit fan project made for our friend group. It is heavily based on <b>Extreme Demon Gacha</b>: the idea of opening packs, collecting cards and climbing a leaderboard comes from there. We are not affiliated with it or its creators, we don't claim their work as ours, and we don't intend to infringe any copyright or trademark. Our cards, art and code are our own. If the owners ask us to change or remove anything, we will.</div></footer>
 <script type="module">
 const bootHide=()=>{const b=document.getElementById('boot');if(b){b.classList.add('off');setTimeout(()=>b.remove(),600)}};
 const fail=m=>{document.getElementById('boot')?.remove();document.getElementById('app').innerHTML='<div class="panel"><h2>Setup needed</h2>'+m+'</div>'};
@@ -734,6 +796,8 @@ function demoClient(){
     oz_delete_rarity:a=>{H6();T.cards.forEach(c=>{if(c.rarity===a.p_id)c.rarity=a.p_move_to});T.oz_rarities=T.oz_rarities.filter(r=>r.id!==a.p_id)},
     oz_set_card_extra:a=>{H6();Object.assign(T.cards.find(c=>c.id===a.p_card),{rarity:a.p_rarity,max_supply:a.p_max,available_until:a.p_until})},
     oz_bulk_cards:a=>{H6();T.cards.forEach(c=>{if(a.p_ids.includes(c.id)){if(a.p_rarity)c.rarity=a.p_rarity;if(a.p_enabled!=null)c.enabled=a.p_enabled}})},
+    host_save_pack_type:a=>{const L=T.pack_types;let r=a.p_id?L.find(x=>x.id===a.p_id):null;if(!r){r={id:Math.max(0,...L.map(x=>x.id))+1,sold:0};L.push(r)}Object.assign(r,a.p_data);return r.id},
+    oz_set_event:a=>{H6();const put=(k,v)=>{T.oz_config=T.oz_config.filter(x=>x.key!==k);T.oz_config.push({key:k,value:v})};put('event_name',a.p_name);put('luck',a.p_luck);put('holo_boost',a.p_holo);put('event_until',a.p_until)},
     oz_set_config:a=>{H6();T.oz_config=T.oz_config.filter(x=>x.key!==a.p_key);T.oz_config.push({key:a.p_key,value:a.p_value})},
     oz_ban:a=>{H6();if(a.p_on&&T.staff.some(s=>s.user_id===a.p_user))throw Error('You cannot ban a host');T.oz_bans=T.oz_bans.filter(x=>x.user_id!==a.p_user);if(a.p_on)T.oz_bans.push({user_id:a.p_user,reason:a.p_reason})},
     oz_take_card:a=>{H6();const r=T.inventory.find(x=>x.user_id===a.p_user&&x.card_id===a.p_card&&x.holo===a.p_holo);if(!r)return;r.count-=a.p_count;if(r.count<=0)T.inventory.splice(T.inventory.indexOf(r),1)},
@@ -1157,13 +1221,13 @@ const pLogTab=()=>`<section class="panel"><h3>Activity log</h3>${S.log.map(l=>`<
 views.panel=()=>{
   if(!S.cOK){app.innerHTML=setupNote('Panel');return}
   if(!panelOK()){app.innerHTML=`<div class="panel"><h2>Hosts only</h2><p class="mu">You need host access to open the panel. If this is your site, log in with your Discord account and run <b>upgrade-v5.sql</b> in the Supabase SQL editor.</p><p class="mu">Your account id: <code>${esc(S.user.id)}</code></p></div>`;return}
-  const TP={clans:'clans',players:null,requests:'clans',cards:'cards',rarities:'cards',site:'settings',drops:'settings',shop:'settings',roles:'roles',tools:['give','moderate','settings'],log:'*'};
+  const TP={clans:'clans',players:null,requests:'clans',cards:'cards',rarities:'cards',site:'settings',drops:'settings',events:'settings',main:'settings',shop:'settings',roles:'roles',tools:['give','moderate','settings'],log:'*'};
   const okTab=k=>{const r=TP[k];return r===undefined||r===null?true:r==='*'?S.host:Array.isArray(r)?r.some(can):can(r)};
   if(!okTab(S.pt))S.pt='overview';
   const tab=S.pt,locked=S.clans.filter(c=>c.locked).length;
-  const tabs=[['overview','Overview'],['clans','Clans'],['players','Players'],['requests','Requests'+(S.creq.length?` (${S.creq.length})`:'')],['cards','Cards'],['rarities','Rarities'],['site','Site controls'],['drops','Drops & points'],['shop','Shop'],['roles','Roles'],['tools','Tools'],['log','Activity log']];
+  const tabs=[['overview','Overview'],['clans','Clans'],['players','Players'],['requests','Requests'+(S.creq.length?` (${S.creq.length})`:'')],['cards','Cards'],['rarities','Rarities'],['site','Site controls'],['drops','Drops & points'],['events','Events'],['main','Main pack'],['shop','Shop'],['roles','Roles'],['tools','Tools'],['log','Activity log']];
   const manage=tab==='clans'&&S.pc&&cl(S.pc);
-  const body=tab==='clans'?(manage?pManage(cl(S.pc)):pClansTab()):tab==='players'?pPlayersTab():tab==='requests'?pRequestsTab():tab==='cards'?pCardsTab():tab==='rarities'?pRarTab():tab==='site'?pSiteTab():tab==='drops'?pDropsTab():tab==='shop'?pShopTab():tab==='roles'?pRolesTab():tab==='tools'?pToolsTab():tab==='log'?pLogTab():pOverview();
+  const body=tab==='clans'?(manage?pManage(cl(S.pc)):pClansTab()):tab==='players'?pPlayersTab():tab==='requests'?pRequestsTab():tab==='cards'?pCardsTab():tab==='rarities'?pRarTab():tab==='site'?pSiteTab():tab==='drops'?pDropsTab():tab==='events'?pEventsTab():tab==='main'?pMainTab():tab==='shop'?pShopTab():tab==='roles'?pRolesTab():tab==='tools'?pToolsTab():tab==='log'?pLogTab():pOverview();
   app.innerHTML=`<div class="phead"><div><h1 class="ptitle">Panel</h1><p class="mu" style="margin:4px 0 0">${S.profiles.length} profiles · ${S.clans.length} clans · ${S.cm.length} clan members · ${S.creq.length} pending${locked?` · ${locked} locked`:''}</p></div><button class="qsbtn" data-a="qs">QUICK SEARCH · CTRL K</button></div>
   <div class="ptabs">${tabs.filter(([k])=>okTab(k)).map(([k,l])=>`<button class="ptab ${tab===k?'on':''}" data-a="ptab" data-t="${k}">${l}</button>`).join('')}</div>${body}`;
   if(manage)prevUpd();
@@ -1304,7 +1368,7 @@ async function loadScores(force){
 }
 const uPts=id=>S.sc?.[id]?.score||0;
 const cStats=c=>{const ms=S.cm.filter(m=>m.clan_id===c.id);return {n:ms.length,pts:ms.reduce((a,m)=>a+uPts(m.user_id),0)}};
-const rchip=r=>`<i class="rchip" style="--c:${safeC(r.color)}">${r.icon?esc(r.icon)+' ':''}${esc(r.name)}</i>`;
+const rchip=r=>`<i class="rolechip" style="--c:${safeC(r.color)}">${r.icon?esc(r.icon)+' ':''}${esc(r.name)}</i>`;
 const rolesOf=id=>S.ur.filter(x=>x.user_id===id).map(x=>S.roles.find(r=>r.id===x.role_id)).filter(Boolean);
 const roleChips=id=>rolesOf(id).map(rchip).join(' ');
 
@@ -1345,7 +1409,6 @@ views.profile=async()=>{
     <label>Accent color<input id="pe_acc" type="color" value="${safeC(p.accent)}"></label>
     <label>Name color<input id="pe_nc" type="color" value="${safeC(p.name_color)}"></label>
     <label class="chk"><input id="pe_ncu" type="checkbox" ${hex(p.name_color)?'checked':''}> Use custom name color</label></div>
-    <label class="fw">Bio<textarea id="pe_bio" maxlength="160" rows="3" placeholder="Tell people about yourself">${esc(p.bio||'')}</textarea></label>
     <h4>Favorite cards (up to 6, from cards you own)</h4><div class="fg">${[0,1,2,3,4,5].map(i=>`<select id="pe_f${i}"><option value="">— empty —</option>${owned.map(x=>`<option value="${x.id}" ${favs[i]===x.id?'selected':''}>#${x.id} ${esc(x.name)}</option>`).join('')}</select>`).join('')}</div>
     <div class="row" style="margin-top:14px"><button class="pri" data-a="psave">Save profile</button><button data-a="pedit">Cancel</button></div></div></section>`:'';
   const nameCol=hex(p.name_color)?` style="color:${p.name_color}"`:'';
@@ -1353,7 +1416,7 @@ views.profile=async()=>{
   app.innerHTML=`<section class="pf" style="--a:${acc}">
     <div class="pfb" style="${esc(bst)}">${p.created_at?`<span class="pfj">Joined ${esc(fdate(p.created_at))}</span>`:''}${bl}</div>
     <div class="pfh"><div class="pfav">${av}<b>#${fmt(S.rk[uid])}<small>RANK</small></b></div>
-    <div class="pfm"><h1>${c&&m.show_tag!==false?tagOf(c)+' ':''}<span${nameCol}>${esc(p.username)}</span></h1><p class="mu">${esc(p.bio)||(mine?'No bio yet. Hit Edit profile to add one.':'No bio yet.')}</p><div class="row" style="margin:0">${S.staff.some(x=>x.user_id===uid)?'<span class="bdg host">HOST</span>':''}${roleChips(uid)}</div></div>
+    <div class="pfm"><h1>${c&&m.show_tag!==false?tagOf(c)+' ':''}<span${nameCol}>${esc(p.username)}</span></h1><div class="row" style="margin:0">${S.staff.some(x=>x.user_id===uid)?'<span class="bdg host">HOST</span>':''}${roleChips(uid)}</div></div>
     <div class="pfa">${mine?`<button class="pri" data-a="pedit">${S.pe?'Close editor':'Edit profile'}</button><a href="#collection"><button>View collection</button></a>`:`${friendBtn(uid)}<a href="#trading"><button>Trade</button></a><a href="#duels"><button>Duel</button></a>`}</div></div></section>
   ${editor}
   <h2 class="sec" style="margin-top:6px">Collection</h2>
@@ -1432,7 +1495,7 @@ function pToolsTab(){
   ${can('give')?`<section class="panel"><h3>Give cards</h3><div class="cform" style="display:grid;gap:10px"><select id="tg_u">${po}</select><select id="tg_c">${S.cards.map(c=>`<option value="${c.id}">#${c.id} ${esc(c.name)} (${rl(c.rarity)})</option>`).join('')}</select><label class="chk"><input id="tg_h" type="checkbox"> Holo version</label><label>Amount<input id="tg_n" type="number" min="1" max="1000" value="1"></label><div><button class="pri" data-a="xtcard">Give cards</button></div></div></section>`:''}
   ${can('give')?`<section class="panel"><h3>Give packs</h3><div class="cform" style="display:grid;gap:10px"><select id="tp_u">${po}</select><label>Amount<input id="tp_n" type="number" min="1" max="100" value="1"></label><div><button class="pri" data-a="xtpack">Give packs</button></div></div></section>`:''}
   ${can('settings')?`<section class="panel"><h3>Announcement banner</h3><p class="mu">Shown at the top of the site for everyone.</p><div class="cform" style="display:grid;gap:10px"><input id="an_t" maxlength="200" value="${esc(ann)}" placeholder="Event this weekend: double holo chance!"><div class="row" style="margin:0"><button class="pri" data-a="xtann" data-v="1">Post</button><button data-a="xtann" data-v="0">Clear</button></div></div></section>`:''}
-  ${can('moderate')?`<section class="panel"><h3>Reset a profile</h3><p class="mu">Clears a player's bio, banner and favorite cards (moderation).</p><div class="cform" style="display:grid;gap:10px"><select id="tr_u">${po}</select><div><button class="dng" data-a="xtclear">Reset profile</button></div></div></section>`:''}</div>`;
+  ${can('moderate')?`<section class="panel"><h3>Reset a profile</h3><p class="mu">Clears a player's banner and favorite cards (moderation).</p><div class="cform" style="display:grid;gap:10px"><select id="tr_u">${po}</select><div><button class="dng" data-a="xtclear">Reset profile</button></div></div></section>`:''}</div>`;
 }
 
 /* ---------- wiring ---------- */
@@ -1448,7 +1511,7 @@ Object.assign(act,{
   pclan:b=>{S.cv=+b.dataset.id;if(cur()==='clans')route();else location.hash='clans'},
   psave:()=>{const ban=$('#pe_ban').value.trim();if(ban&&!safeU(ban))return toast('Upload the banner again, the saved image link looks wrong.',1);
     const favs=[0,1,2,3,4,5].map(i=>+$('#pe_f'+i).value).filter((v,i,a)=>v&&a.indexOf(v)===i);
-    go(async()=>{await rpc('update_my_profile',{p_bio:$('#pe_bio').value.trim(),p_banner:ban,p_accent:$('#pe_acc').value,p_name_color:$('#pe_ncu').checked?$('#pe_nc').value:'',p_favs:favs});S.pe=0},'Profile saved')},
+    go(async()=>{await rpc('update_my_profile',{p_bio:'',p_banner:ban,p_accent:$('#pe_acc').value,p_name_color:$('#pe_ncu').checked?$('#pe_nc').value:'',p_favs:favs});S.pe=0},'Profile saved')},
   lbp:b=>{S.lp=+b.dataset.p;$('#lbl').innerHTML=lbRows()},
   /* cards */
   xcnew:()=>{S.xe='new';route()},
@@ -1507,7 +1570,7 @@ new MutationObserver(()=>{if($('#cepv')&&!$('#cepv').firstChild)cePrev();if($('#
 /* ---------- foil packs ---------- */
 const packSize=()=>(S.cfg||{}).pack_size||5;
 const foilOf=pt=>{const c1=hex(pt.color1)?pt.color1:'#4b3a9e',c2=hex(pt.color2)?pt.color2:'#d56fb4';return `linear-gradient(115deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.22) 46%,rgba(255,255,255,0) 60%),repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 2px,rgba(0,0,0,.07) 2px 5px),linear-gradient(150deg,${c1} 0%,${c2} 52%,${c1} 100%)`};
-const fpHTML=(cls='',pt=null)=>{const w=SITE_NAME.split(' '),nmL=pt?String(pt.name||'').length:0,fs=nmL>14?18:nmL>10?22:nmL>7?27:32;
+let fpHTML=(cls='',pt=null)=>{const w=SITE_NAME.split(' '),nmL=pt?String(pt.name||'').length:0,fs=nmL>14?18:nmL>10?22:nmL>7?27:32;
   const big=pt?esc(String(pt.name||'').toUpperCase()):esc((w.slice(1).join(' ')||'').toUpperCase()),gm=pt&&pt.image_url&&safeU(pt.image_url)?`<span class="fp-gm" style="background-image:url('${esc(pt.image_url)}')"></span>`:'<span class="fp-gm"></span>';
   return `<div class="fp ${cls}"${pt?` style="--foil:${foilOf(pt)}"`:''}><div class="fp-top"><span class="fp-tear">TEAR HERE <i>›</i></span></div><div class="fp-main"><div class="fp-frame">${gm}<b${pt?` style="font-size:${fs}px;text-align:center"`:''}><small>${esc(w[0].toUpperCase())}</small>${big}</b><span class="fp-rib">${pt?pt.card_count:packSize()} CARDS</span></div></div><i class="fp-glint"></i></div>`};
 const packStack=n=>(n>=3?fpHTML('g2'):'')+(n>=2?fpHTML('g1'):'')+fpHTML('top'+(n<1?' empty':''));
@@ -2060,14 +2123,14 @@ const ptPool=pt=>S.cards.filter(c=>c.enabled!==false&&(!pt.tag||[].concat(c.tags
 function packOdds(pt){const pool=ptPool(pt),W=pt.weights||{},L=RAR.filter(r=>+W[r]>0&&pool.some(c=>c.rarity===r)),t=L.reduce((a,r)=>a+(+W[r]),0);return L.map(r=>({r,p:t?+W[r]/t*100:0})).reverse()}
 const packSaleState=pt=>{const o=S.sup.get(pt.id),left=pt.stock==null?null:Math.max(0,pt.stock-pt.sold),lim=pt.per_user_limit==null?null:Math.max(0,pt.per_user_limit-(o?o.bought:0)),end=pt.available_until?new Date(pt.available_until).getTime():null;
   return {left,lim,end,off:!pt.enabled||left===0||lim===0||(end!==null&&end<=Date.now())}};
-const packCard=pt=>{const st=packSaleState(pt),coins=S.sw.coins||0,cap=Math.min(st.left??99,st.lim??99),can=q=>!st.off&&coins>=pt.price*q&&cap>=q;
+let packCard=pt=>{const st=packSaleState(pt),coins=S.sw.coins||0,cap=Math.min(st.left??99,st.lim??99),can=q=>!st.off&&coins>=pt.price*q&&cap>=q;
   const odds=S.sodds===pt.id?`<div class="podds">${packOdds(pt).map(x=>`<div style="--c:var(--rar-${x.r})"><b>${rl(x.r)}</b><span>${x.p<.1?'<0.1':+x.p.toFixed(1)}%</span></div>`).join('')||'<span class="mu">No cards can drop yet.</span>'}<div><b>Holo</b><span>${+(pt.holo_chance*100).toFixed(1)}% per card</span></div></div>`:'';
   const g=(pt.guarantee||[]).filter(r=>RAR.includes(r));
   return `<div class="shopc"><div class="shopart">${fpHTML('',pt)}</div><h3>${esc(pt.name)}</h3>
   <div class="chips"><i>${pt.card_count} cards</i>${g.length?`<i>${rl(g[0])}+ guaranteed</i>`:''}${pt.holo_chance>.1?`<i>Boosted holos</i>`:''}${pt.tag?`<i>${esc(pt.tag)} only</i>`:''}${st.left!=null?`<i>${st.left} left</i>`:''}${st.lim!=null?`<i>Limit: ${st.lim} more</i>`:''}${st.end?`<i>Ends in ${evLeft(st.end)}</i>`:''}</div>
   <div class="shopprice"><i class="coin"></i><b>${fmt(pt.price)}</b></div>
   <div class="row" style="justify-content:center;margin:8px 0 0"><button class="pri" data-a="shopbuy" data-id="${pt.id}" data-q="1" data-open="1" ${can(1)?'':'disabled'}>Buy &amp; open</button><button data-a="shopbuy" data-id="${pt.id}" data-q="1" ${can(1)?'':'disabled'}>Buy 1</button><button data-a="shopbuy" data-id="${pt.id}" data-q="5" ${can(5)?'':'disabled'}>Buy 5</button><button data-a="shopbuy" data-id="${pt.id}" data-q="10" ${can(10)?'':'disabled'}>Buy 10</button></div>
-  <button class="ghost sm" style="margin-top:8px" data-a="shopodds" data-id="${pt.id}">${S.sodds===pt.id?'Hide odds':'View odds'}</button>${odds}${st.off?`<div class="soldout">${!pt.enabled?'Not for sale':'Unavailable'}</div>`:''}</div>`};
+  <button class="ghost sm" style="margin-top:8px" data-a="shopodds" data-id="${pt.id}">${S.sodds===pt.id?'Hide odds':'View odds'}</button>${odds}</div>`};
 views.shop=async()=>{
   await shopLoad();
   if(!S.shopOK){app.innerHTML=`<h2>Shop</h2><div class="panel"><h3>The shop needs a database update</h3><p class="mu">Run shop.sql once in the Supabase SQL Editor, then reload.</p></div>`;return}
@@ -2189,7 +2252,7 @@ function shopCardsHTML(){
   const now=Date.now(),coins=S.sw.coins||0,L=S.shl.filter(l=>l.enabled&&S.byId[l.card_id]&&!(l.available_until&&new Date(l.available_until).getTime()<=now));
   if(!L.length)return '<div class="panel"><p class="mu">No cards for sale right now. Check back soon.</p></div>';
   return `<div class="shopcards">${L.map(l=>{const c=S.byId[l.card_id],bought=S.scb.get(l.id)||0,left=l.stock==null?null:Math.max(0,l.stock-l.sold),lim=l.per_user_limit==null?null:Math.max(0,l.per_user_limit-bought),cap=Math.min(left??99,lim??99),ok=cap>=1&&coins>=l.price;
-    return `<div class="scard">${card(c,{holo:l.holo})}<div class="chips">${left!=null?`<i>${left} left</i>`:''}${lim!=null?`<i>Limit: ${lim} more</i>`:''}${l.available_until?`<i>Ends in ${evLeft(new Date(l.available_until).getTime())}</i>`:''}</div><div class="shopprice"><i class="coin"></i><b>${fmt(l.price)}</b></div><button class="pri" data-a="scbuy" data-id="${l.id}" ${ok?'':'disabled'}>Buy</button>${cap<1?'<div class="soldout">Sold out</div>':''}</div>`}).join('')}</div>`}
+    return `<div class="scard">${card(c,{holo:l.holo})}<div class="chips">${left!=null?`<i>${left} left</i>`:''}${lim!=null?`<i>Limit: ${lim} more</i>`:''}${l.available_until?`<i>Ends in ${evLeft(new Date(l.available_until).getTime())}</i>`:''}</div><div class="shopprice"><i class="coin"></i><b>${fmt(l.price)}</b></div><button class="pri" data-a="scbuy" data-id="${l.id}" ${ok?'':'disabled'}>Buy</button></div>`}).join('')}</div>`}
 function sellCards(){
   const F=S.sf,q=F.q.trim().toLowerCase().replace(/^#/,'');
   const L=sellRows().filter(r=>{const c=S.byId[r.card_id];return (F.r==='all'||c.rarity===F.r)&&(!q||c.name.toLowerCase().includes(q)||String(c.id)===q)});
@@ -2303,6 +2366,150 @@ async function loadSO(){try{const r=await sb.from('shop_owned').select('*').eq('
     const r=await sb.rpc('host_save_card_v9',{p_id:id,p_data:{...d,...x},p_new:nu});
     if(r.error){if(/could not find|schema cache|does not exist/i.test(r.error.message))return _xc();toast(r.error.message,1);return}
     S.xe=null;S.xd=null;try{await load();toast('Card saved');route()}catch(e){console.error(e)}}}
+
+/* ================= checkpoint 1: page transitions, buy animation, player search ================= */
+{const app_=document.getElementById('app');let flag=false,bar=document.createElement('div');bar.className='pgbar';document.body.append(bar);
+  const play=()=>{app_.classList.remove('pgin');void app_.offsetWidth;app_.classList.add('pgin');bar.classList.remove('go');void bar.offsetWidth;bar.classList.add('go')};
+  window.addEventListener('hashchange',()=>{flag=true;setTimeout(()=>{if(flag){flag=false;play()}},450)});
+  new MutationObserver(()=>{if(flag){flag=false;play()}}).observe(app_,{childList:true});
+  app_.addEventListener('animationend',e=>{if(e.target===app_)app_.classList.remove('pgin')});
+  setTimeout(play,60)}
+function buyFx(html,label,col,cls=''){
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const o=document.createElement('div');o.className='buyfx';o.style.setProperty('--bfc',col||'#a5a0ff');
+  o.innerHTML=`<div class="bfc ${cls}">${html}</div><div class="bfl">${label}</div>`;document.body.append(o);
+  const h=o.querySelector('.bfc');try{ring(h,col||'#a5a0ff');burst(h,col||'#a5a0ff',20)}catch(e){}
+  setTimeout(()=>o.classList.add('fly'),1000);setTimeout(()=>o.remove(),1700)}
+{const _sb=act.shopbuy;act.shopbuy=async function(b){
+  if(b.dataset.open)return _sb.apply(this,arguments);
+  const id=+b.dataset.id,q=+b.dataset.q||1,pt=S.sp.find(x=>x.id===id),b4=S.sw.coins||0;
+  const r=await sb.rpc('shop_buy',{p_pack:id,p_qty:q});if(r.error){toast(r.error.message,1);return}
+  buyFx(fpHTML('',pt),(q>1?'+'+q+' packs':'Pack bought'),safeC(pt&&pt.color2));
+  toast(q>1?`Bought ${q} packs`:'Pack bought');route()}}
+act.scbuy=async b=>{const l=S.shl.find(x=>x.id===+b.dataset.id),c=l&&S.byId[l.card_id];
+  const r=await sb.rpc('shop_buy_card',{p_listing:+b.dataset.id,p_qty:1});if(r.error){toast(r.error.message,1);return}
+  if(c)buyFx(card(c,{holo:l.holo}),'Card bought',rr(c.rarity).color,'cardfx');
+  toast('Card bought');await load();await shopLoad();renderNav();route()};
+/* players tab: search first, Manage button on every row */
+{const _rows=pPlayerRows;pPlayerRows=function(){const q=S.pq.toLowerCase().trim(),L=S.profiles.filter(p=>!q||p.username.toLowerCase().includes(q)).sort((a,b)=>a.username.localeCompare(b.username));
+  const h=_rows.apply(this,arguments);if(!L.length)return h;
+  const parts=h.split('</tr>');if(parts.length!==L.length+2)return h;
+  const can_=can('give')||can('moderate');
+  return parts.map((x,i)=>i===0||i>L.length||!can_?x:x.replace('<div class="acts">',`<div class="acts"><button class="sm pri" data-a="pmanage" data-u="${L[i-1].id}">Manage</button>`)).join('</tr>')}}
+pPlayersTab=()=>{if(S.pu&&prof(S.pu))return pPlayerView();
+  return `<div class="row"><input id="pq" class="srch psr" placeholder="Search a player to manage…" value="${esc(S.pq)}" autocomplete="off"></div><section class="panel"><div id="pl">${pPlayerRows()}</div></section>`};
+act.pmanage=b=>openPlayer(b.dataset.u);
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='pq'){const q=S.pq.toLowerCase().trim(),p=S.profiles.filter(p=>!q||p.username.toLowerCase().includes(q)).sort((a,b)=>a.username.localeCompare(b.username))[0];if(p&&(can('give')||can('moderate')))openPlayer(p.id)}});
+
+/* ================= checkpoint 2: events, Home event box, Drops & points ================= */
+const jget=(k,d)=>{let v=S.oc&&S.oc[k];if(typeof v==='string'){try{v=JSON.parse(v)}catch(e){return d}}return v==null||v===''?d:v};
+const jset=(k,v)=>cfgSet(k,JSON.stringify(v));
+evActive=function(){const u=num('event_until',0),l=num('luck',1),h=num('holo_boost',1),nm=S.oc&&S.oc.event_name;
+  if(u&&u<=Date.now())return null;
+  if(l!==1||h!==1||nm)return {name:nm||'Boost event',luck:l,holo:h,until:u,meta:jget('event_meta',{})||{}};return null};
+const evPre=()=>jget('event_presets',[]);
+function evParseCards(v){const out=[];String(v||'').split(',').map(x=>x.trim()).filter(Boolean).forEach(t=>{const id=parseCardRef(t);if(id&&!out.includes(id))out.push(id)});return out}
+async function evStart(p){const l=Math.min(1000,Math.max(.1,+p.luck||1)),h=Math.min(100,Math.max(0,+p.holo>=0?+p.holo:1)),m=Math.min(10080,Math.max(0,Math.round(+p.minutes||0)));
+  await rpc('oz_set_event',{p_name:String(p.name||'Event').slice(0,40),p_luck:l,p_holo:h,p_until:m?Date.now()+m*60000:0});
+  try{await jset('event_meta',{emoji:p.emoji||'',color:p.color,desc:p.desc||'',cards:p.cards||[]})}catch(e){console.error(e)}}
+function readEv(){const n=$('#ev2_name').value.trim();return {id:S.ee==='new'?Date.now().toString(36):S.ee,name:n,emoji:$('#ev2_emoji').value.trim().slice(0,4),color:$('#ev2_color').value,desc:$('#ev2_desc').value.trim().slice(0,160),luck:Math.min(1000,Math.max(.1,+$('#ev2_luck').value||1)),holo:Math.min(100,Math.max(0,+$('#ev2_holo').value>=0?+$('#ev2_holo').value:1)),minutes:Math.max(0,Math.round(+$('#ev2_min').value||0)),cards:evParseCards($('#ev2_cards').value)}}
+function pEventsTab(){
+  if(!S.v6)return needV6;
+  const e=evActive(),pre=evPre(),ed=S.ee==='new'?{id:'',name:'',emoji:'🎉',color:'#a5a0ff',desc:'',luck:1,holo:1,minutes:60,cards:[]}:pre.find(x=>x.id===S.ee),
+    f=(id,l,v,a='')=>`<label>${l}<input id="${id}" value="${esc(v)}" ${a}></label>`;
+  const act1=e?`<section class="panel evcur" style="--ec:${hex((e.meta||{}).color)?e.meta.color:'#a5a0ff'}"><h3>Running now: ${esc((e.meta||{}).emoji||'')} ${esc(e.name)}</h3><p class="mu" style="margin:0 0 10px">Luck ×${e.luck} · Holo ×${e.holo}${e.until?' · ends in '+evLeft(e.until):' · until you end it'}${(e.meta||{}).cards&&e.meta.cards.length?' · '+e.meta.cards.length+' featured card'+(e.meta.cards.length===1?'':'s'):''}</p><button class="dng sm" data-a="evreset">End event</button></section>`:'';
+  const form=ed?`<section class="panel"><h3>${S.ee==='new'?'New event':'Edit '+esc(ed.name)}</h3><div class="cform"><div class="fg">
+    ${f('ev2_name','Event name',ed.name,'maxlength="40" placeholder="Limited Drop Weekend"')}${f('ev2_emoji','Emoji',ed.emoji,'maxlength="4"')}<label>Color<input id="ev2_color" type="color" value="${safeC(ed.color)==='#f2f2f3'?'#a5a0ff':ed.color}"></label>
+    ${f('ev2_luck','Luck ×',ed.luck,'type="number" min="0.1" max="1000" step="0.1"')}${f('ev2_holo','Holo ×',ed.holo,'type="number" min="0" max="100" step="0.1"')}${f('ev2_min','Minutes (0 = until I end it)',ed.minutes,'type="number" min="0" max="10080"')}</div>
+    <label class="fw">Description (shown on Home)<textarea id="ev2_desc" maxlength="160" rows="2">${esc(ed.desc)}</textarea></label>
+    <label class="fw">Featured limited cards (comma separated, type a name or #id)<input id="ev2_cards" list="ev2_dl" value="${esc((ed.cards||[]).map(id=>S.byId[id]?'#'+id+' '+S.byId[id].name:'').filter(Boolean).join(', '))}" placeholder="#12 Original Goat Image, #7 …"><datalist id="ev2_dl">${S.cards.map(c=>`<option value="#${c.id} ${esc(c.name)}">`).join('')}</datalist></label>
+    <div class="row" style="margin-top:14px"><button class="pri" data-a="ev2run">Save &amp; start now</button><button data-a="ev2save">Save preset</button><button data-a="evx">Cancel</button></div></div></section>`:'';
+  return `<div class="row"><button class="pri" data-a="evnew">New event</button></div>${act1}${form}
+  <section class="panel"><h3>Event presets</h3><p class="mu">An event boosts luck and holo chance for a while and shows on every player's Home screen with its multipliers and featured limited cards. Give a card a limited supply or end date in the Cards tab, then feature it here.</p>${pre.map(p=>`<div class="item"><span>${esc(p.emoji||'')} <b>${esc(p.name)}</b> <span class="mu">Luck ×${p.luck} · Holo ×${p.holo} · ${p.minutes?p.minutes+' min':'manual end'} · ${(p.cards||[]).length} card${(p.cards||[]).length===1?'':'s'}</span></span><span class="acts"><button class="sm pri" data-a="evrun" data-id="${p.id}">Start</button><button class="sm" data-a="evedit" data-id="${p.id}">Edit</button><button class="sm dng" data-a="evdel" data-id="${p.id}">${S.evd===p.id?'Confirm':'Delete'}</button></span></div>`).join('')||'<p class="mu">No presets yet. Make one with New event.</p>'}</section>`}
+Object.assign(act,{
+  evnew:()=>{S.ee='new';route()},evedit:b=>{S.ee=b.dataset.id;route()},evx:()=>{S.ee=null;route()},
+  ev2save:()=>{const p=readEv();if(!p.name)return toast('Give the event a name.',1);const L=evPre().filter(x=>x.id!==p.id);L.push(p);go(async()=>{await jset('event_presets',L);S.ee=null},'Preset saved')},
+  ev2run:()=>{const p=readEv();if(!p.name)return toast('Give the event a name.',1);const L=evPre().filter(x=>x.id!==p.id);L.push(p);go(async()=>{await jset('event_presets',L);await evStart(p);S.ee=null},'Event started')},
+  evrun:b=>{const p=evPre().find(x=>x.id===b.dataset.id);if(p)go(()=>evStart(p),'Event started')},
+  evdel:b=>{const id=b.dataset.id;if(S.evd!==id){S.evd=id;route();return}S.evd=null;go(()=>jset('event_presets',evPre().filter(x=>x.id!==id)),'Preset deleted')},
+  evreset:()=>go(async()=>{await rpc('oz_set_event',{p_name:'',p_luck:1,p_holo:1,p_until:0});try{await jset('event_meta','')}catch(e){}},'Event ended'),
+  evsave:()=>{const l=Math.min(1000,Math.max(.1,+$('#ev_luck').value||1)),h=Math.min(100,Math.max(0,+$('#ev_holo').value)),m=Math.min(10080,Math.max(0,Math.round(+$('#ev_min').value||0))),n=($('#ev_name').value.trim()||'Boost event').slice(0,40);
+    go(async()=>{await rpc('oz_set_event',{p_name:n,p_luck:l,p_holo:h,p_until:m?Date.now()+m*60000:0});try{await jset('event_meta','')}catch(e){}},'Event started')}
+});
+/* Home: the opening box becomes the event box while an event runs */
+function evHome(){const e=evActive(),hero=app.querySelector('.hero');if(!hero||!e)return;
+  const m=e.meta||{},col=hex(m.color)?m.color:'#a5a0ff',st=S.st||{},cs=(m.cards||[]).map(id=>S.byId[id]).filter(Boolean).slice(0,5);
+  hero.children[0].innerHTML=`<div class="evbox" style="--ec:${col}"><span class="evtag">EVENT</span><h2>${esc(m.emoji||'')} ${esc(e.name)}</h2>${m.desc?`<p>${esc(m.desc)}</p>`:''}
+  <div class="evmult">${e.luck!==1?`<b><small>LUCK</small>×${+e.luck}</b>`:''}${e.holo!==1?`<b><small>HOLO</small>×${+e.holo}</b>`:''}</div>
+  ${cs.length?`<div class="evcards">${cs.map(c=>`<span class="evc" style="--r:var(--rar-${c.rarity})"><i style="${c.image_url&&safeU(c.image_url)?`background-image:url('${esc(c.image_url)}')`:''}"></i>${esc(c.name)}</span>`).join('')}</div>`:''}
+  <div class="evtime">${e.until?'Ends in '+evLeft(e.until):'Running until further notice'} · Packs ${st.packs??0} / ${st.max??10}</div></div>`}
+{const _h=views.home;views.home=function(){const r=_h.apply(this,arguments);try{evHome()}catch(e){console.error(e)}return r}}
+setInterval(()=>{if(cur()==='home'&&!document.querySelector('.ov.rv')&&evActive()&&app.querySelector('.hero'))evHome()},30000);
+/* Drops & points: one table for every rarity (new ones included) */
+function dropShare(){const rows=RAR.map(id=>({id,w:Math.max(0,+(($('#dw_'+id)||{}).value??rr(id).weight)||0),has:S.cards.some(c=>c.rarity===id&&canDrop(c))})),t=rows.filter(r=>r.has).reduce((a,r)=>a+r.w,0);
+  rows.forEach(r=>{const el=$('#dsh_'+r.id);if(el)el.textContent=!r.has?'no cards':!t?'–':(r.w/t*100<.01&&r.w>0?'<0.01':+(r.w/t*100).toFixed(2))+'%'})}
+document.addEventListener('input',e=>{if(e.target&&e.target.classList&&e.target.classList.contains('dw'))dropShare()});
+pDropsTab=()=>{
+  if(!S.v6)return needV6;const cf=S.cfg||{},e=evActive();
+  return `<section class="panel"><h3>Rarity drops &amp; points</h3><p class="mu">Weights are relative: double the weight, twice as often (0 = never). Share is the chance a card of that rarity drops, counting only rarities that have enabled cards. Points are for the first copy of a card; extra copies add ½, ⅓… and holos count 3×.${e&&e.luck!==1?` <b>Event luck ×${e.luck} is running right now.</b>`:''}</p>
+  <div class="tw dtab"><table><tr><th>Rarity</th><th>Drop weight</th><th>Share</th><th>Points</th><th>Duel power</th><th>Cards</th></tr>${RAR.slice().reverse().map(id=>{const r=rr(id),n=S.cards.filter(c=>c.rarity===id).length;
+    return `<tr><td><span class="tag" style="--r:var(--rar-${id});color:var(--ink-${id})">${rl(id)}</span></td><td><input class="dw" id="dw_${id}" type="number" min="0" step="any" value="${r.weight}"></td><td><span class="dsh" id="dsh_${id}"></span></td><td><input id="dpt_${id}" type="number" min="0" value="${r.points}"></td><td><input id="ddp_${id}" type="number" min="0" value="${r.duel_power}"></td><td>${n}</td></tr>`}).join('')}</table></div>
+  <div class="row" style="margin:14px 0 0"><button class="sm" data-a="dropnew">Add a new rarity</button></div></section>
+  <section class="panel"><h3>Free packs</h3><p class="mu">Rarity odds above apply to every pack. Shop packs can override them in the Shop tab.</p><div class="cform"><div class="fg">
+    <label>Holo chance per card (%)<input id="ds_holo" type="number" min="0" max="100" step="0.1" value="${+((cf.holo_chance??.08)*100).toFixed(3)}"></label>
+    <label>Cards per pack<input id="ds_size" type="number" min="1" max="20" value="${cf.pack_size||5}"></label>
+    <label>Minutes between free packs<input id="ds_int" type="number" min="1" value="${Math.round((cf.pack_interval||600)/60)}"></label></div></div></section>
+  <div class="row"><button class="pri" data-a="dropsave">Save</button></div>`};
+act.dropnew=()=>{S.pt='rarities';S.re6='new';route()};
+act.dropsave=()=>{const jobs=[];for(const id of RAR){const r=rr(id),d={label:r.label,color:r.color,weight:Math.max(0,+$('#dw_'+id).value||0),points:Math.max(0,Math.round(+$('#dpt_'+id).value||0)),duel_power:Math.max(0,Math.round(+$('#ddp_'+id).value||0)),sort:r.sort,style:r.style,fx:r.fx};
+    if(d.weight!==+r.weight||d.points!==+r.points||d.duel_power!==+r.duel_power)jobs.push([id,d])}
+  const all=RAR.map(id=>Math.max(0,+$('#dw_'+id).value||0));if(!all.some(v=>v>0))return toast('At least one rarity needs a weight above 0.',1);
+  go(async()=>{for(const [id,d] of jobs)await rpc('oz_save_rarity',{p_id:id,p_data:d});
+    await setS('holo_chance',Math.min(1,Math.max(0,+$('#ds_holo').value/100||0)));await setS('pack_size',Math.min(20,Math.max(1,Math.round(+$('#ds_size').value||5))));await setS('pack_interval',Math.max(60,Math.round((+$('#ds_int').value||10)*60)));S.scAt=0},'Drops saved')};
+{const _ptab=act.ptab;act.ptab=function(b){const r=_ptab.apply(this,arguments);if(b.dataset.t==='drops')setTimeout(dropShare,30);return r}}
+
+/* ================= checkpoint 3: pack rarity, main pack ================= */
+const pmetaAll=()=>jget('pack_meta',{})||{};
+const prar=pt=>{const r=(pmetaAll()[pt.id]||{}).rarity;return r&&S.rar[r]?r:null};
+{const _pc=packCard;packCard=pt=>{let h=_pc(pt);const r=prar(pt);if(!r)return h;const c=rr(r).color;
+  return h.replace('<div class="shopc">',`<div class="shopc prar s-${rr(r).style}" style="--pr:${c}">`).replace('<h3>',`<span class="prb" style="--pr:${c};color:${ink(c)}">${rl(r)}</span><h3>`)}}
+{const _pf=pkForm;pkForm=function(){const h=_pf.apply(this,arguments);if(!h)return h;const pt=S.shp==='new'?null:S.sp.find(p=>p.id===S.shp),cur=pt&&prar(pt)||'';
+  return h.replace('<label class="chk"><input id="pk_en"',`<label>Pack rarity (badge and glow)<select id="pk_rar"><option value="">None</option>${RAR.map(r=>`<option value="${r}" ${cur===r?'selected':''}>${rl(r)}</option>`).join('')}</select></label><label class="chk"><input id="pk_en"`)}}
+act.shpsave=()=>{const d=readPack();if(!d.name)return toast('Give the pack a name.',1);if(!Object.values(d.weights).some(v=>v>0))return toast('Give at least one rarity a weight above 0.',1);
+  const rar=($('#pk_rar')||{}).value||'',nu=S.shp==='new',id=nu?null:S.shp;
+  shGo(async()=>{const r=await rpc('host_save_pack_type',{p_id:id,p_data:d});let pid=id;
+    if(nu){pid=typeof r==='number'?r:(r&&r.id)||null;if(!pid){const q=await sb.from('pack_types').select('id').eq('name',d.name).order('id',{ascending:false}).limit(1);pid=q.data&&q.data[0]&&q.data[0].id}}
+    if(pid){try{const m=pmetaAll();m[pid]={...(m[pid]||{}),rarity:rar};await jset('pack_meta',m)}catch(e){console.error(e)}}
+    S.shp=null},'Pack saved')};
+/* main pack: look + real settings */
+const mainPack=()=>jget('main_pack',{})||{};
+{const _fp=fpHTML;fpHTML=(cls='',pt=null)=>{if(pt)return _fp(cls,pt);const m=mainPack();if(!(m.name||m.image_url||m.color1||m.color2))return _fp(cls);
+  return _fp(cls,{name:m.name||(SITE_NAME.split(' ').slice(1).join(' ')||SITE_NAME),image_url:m.image_url,color1:m.color1,color2:m.color2,card_count:packSize()})}}
+{const _h=views.home;views.home=function(){const r=_h.apply(this,arguments);try{const m=mainPack();if(m.rarity&&S.rar[m.rarity]){const c=rr(m.rarity).color,sd=app.querySelector('.hero .side');if(sd)sd.insertAdjacentHTML('afterbegin',`<span class="prb" style="--pr:${c};color:${ink(c)}">${rl(m.rarity)} pack</span><br>`)}}catch(e){console.error(e)}return r}}
+function mpRead(){return {name:$('#mp_name').value.trim().slice(0,30),color1:$('#mp_c1').value,color2:$('#mp_c2').value,image_url:$('#mp_img').value||'',rarity:$('#mp_rar').value}}
+function mpPrev(){const el=$('#mp_pv');if(!el||!$('#mp_name'))return;const d=mpRead();el.innerHTML=fpHTML('',{name:d.name||(SITE_NAME.split(' ').slice(1).join(' ')||SITE_NAME),image_url:d.image_url,color1:d.color1,color2:d.color2,card_count:Math.max(1,Math.round(+$('#mp_size').value||5))})}
+document.addEventListener('input',e=>{if(e.target&&/^mp_/.test(e.target.id||''))mpPrev()});
+document.addEventListener('change',e=>{if(e.target&&/^mp_/.test(e.target.id||''))mpPrev()});
+function pMainTab(){
+  if(!S.v6)return needV6;const m=mainPack(),cf=S.cfg||{};
+  return `<section class="panel"><h3>Main pack</h3><p class="mu">The free pack everyone earns over time. Name, colors, image and rarity are how it looks on Home and when it opens. Cards per pack, holo chance and timer change how it really works. Rarity odds are in the Drops &amp; points tab.</p>
+  <div class="mpgrid"><div class="cform"><div class="fg">
+    <label>Name on the pack<input id="mp_name" maxlength="30" placeholder="${esc(SITE_NAME.split(' ').slice(1).join(' ')||SITE_NAME)}" value="${esc(m.name||'')}"></label>
+    <label>Color 1<input id="mp_c1" type="color" value="${hex(m.color1)?m.color1:'#4b3a9e'}"></label><label>Color 2<input id="mp_c2" type="color" value="${hex(m.color2)?m.color2:'#d56fb4'}"></label>
+    <label>Pack rarity (badge on Home)<select id="mp_rar"><option value="">None</option>${RAR.map(r=>`<option value="${r}" ${m.rarity===r?'selected':''}>${rl(r)}</option>`).join('')}</select></label>
+    <label>Cards per pack<input id="mp_size" type="number" min="1" max="20" value="${cf.pack_size||5}"></label>
+    <label>Holo chance per card (%)<input id="mp_holo" type="number" min="0" max="100" step="0.1" value="${+((cf.holo_chance??.08)*100).toFixed(3)}"></label>
+    <label>Minutes between free packs<input id="mp_int" type="number" min="1" value="${Math.round((cf.pack_interval||600)/60)}"></label></div>
+    ${imgField('mp_img','Pack image (PNG, JPG, GIF)',m.image_url||'',{shape:'wide',max:900})}
+    <div class="row" style="margin-top:14px"><button class="pri" data-a="mpsave">Save main pack</button><button data-a="mpreset">Reset look</button><button data-a="mpdrops">Edit rarity odds</button></div></div>
+  <div class="shopart" id="mp_pv">${fpHTML('')}</div></div></section>`}
+Object.assign(act,{
+  mpsave:()=>{const d=mpRead();go(async()=>{await jset('main_pack',d);
+    await setS('holo_chance',Math.min(1,Math.max(0,+$('#mp_holo').value/100||0)));await setS('pack_size',Math.min(20,Math.max(1,Math.round(+$('#mp_size').value||5))));await setS('pack_interval',Math.max(60,Math.round((+$('#mp_int').value||10)*60)))},'Main pack saved')},
+  mpreset:()=>go(()=>jset('main_pack',''),'Look reset'),
+  mpdrops:()=>{S.pt='drops';route()}
+});
+{const _vp=views.panel;views.panel=function(){const r=_vp.apply(this,arguments);if(S.pt==='drops')dropShare();return r}}
 try{if(S.user){await loadSO()}}catch(e){console.error(e)}
 /* first render happens last, so every view override above is already in place (fixes opening #shop directly showing Home) */
 await route();setTimeout(bootHide,Math.max(0,1600-performance.now()));
