@@ -62,6 +62,58 @@ td img{width:28px;height:28px;border-radius:6px;vertical-align:middle;margin-rig
 .login{text-align:center;padding:90px 0}.login h1{font-size:44px;margin:0 0 10px}
 @media(max-width:800px){.hero{grid-template-columns:1fr;justify-items:center;text-align:center}.stats{grid-template-columns:1fr 1fr}.packs{margin:0 0 0 30px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
+/* ===== v5: card frame, pack pull, throw-and-flip reveal, uploads ===== */
+.card{padding:6px;gap:5px;background:linear-gradient(180deg,#15151a,#08080a)}
+.card::before{content:"";position:absolute;inset:2px;border:1px solid color-mix(in srgb,var(--r) 40%,transparent);border-radius:9px;pointer-events:none;z-index:3}
+.card .top{align-items:center;padding:4px 8px;font-size:12px;border-radius:6px;border:1px solid color-mix(in srgb,var(--r) 55%,#000);background:linear-gradient(180deg,color-mix(in srgb,var(--r) 20%,#141418),#0b0b0d)}
+.card .art{flex:1;min-height:0;border-radius:6px;border:2px solid var(--r);box-shadow:inset 0 0 0 2px #000,inset 0 -26px 28px -14px #000b;overflow:hidden}
+.card .nm{padding:5px 6px;border-radius:6px;border:1px solid color-mix(in srgb,var(--r) 50%,#000);background:linear-gradient(180deg,#0b0b0d,color-mix(in srgb,var(--r) 18%,#0b0b0d));line-height:1.15}
+.card .nm{min-height:42px;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.card .gb{right:13px;bottom:56px}
+.card .cnt{left:13px;bottom:56px}
+.card .new{top:36px;right:13px}
+.fl .flf{border-radius:12px}
+/* pack pull */
+.rvstage .fp{--p:0}
+.rvstage .fp .fp-top{z-index:3}
+.rvstage .fp.wait{cursor:default}
+.rvstage .fp:not(.torn):not(.open) .fp-top{transform:rotate(calc(var(--p) * -7deg));transition:transform .25s}
+.rvstage .fp.pulling .fp-top{transition:none}
+.fp-top .tearh{position:absolute;left:6px;bottom:-15px;width:62px;height:30px;border-radius:999px;border:2px solid #fff;background:linear-gradient(#ffffffee,#d9d9dfee);color:#111;font:900 13px/1 Outfit,system-ui,sans-serif;letter-spacing:.06em;display:grid;place-items:center;cursor:grab;touch-action:none;z-index:4;padding:0;box-shadow:0 4px 14px #0009,0 0 18px rgba(255,255,255,.55);transform:translateX(calc(var(--p) * 124px));transition:transform .25s cubic-bezier(.2,1.2,.4,1)}
+.fp-top .tearh b{display:block;animation:tnudge 1.1s ease-in-out infinite}
+.fp.pulling .tearh{cursor:grabbing;transition:none}
+.fp.pulling .tearh b,.fp:not(.wait) .tearh b{animation:none}
+.fp-top .tearfill{position:absolute;left:8px;bottom:-1px;height:3px;width:calc(var(--p) * 184px);background:#fff;box-shadow:0 0 12px 3px rgba(255,255,255,.95);border-radius:2px;pointer-events:none;transition:width .25s}
+.fp.pulling .tearfill{transition:none}
+.fp.torn .tearh,.fp.torn .tearfill{opacity:0}
+.fp.nudge .tearh{animation:tnudge2 .5s}
+@keyframes tnudge{50%{transform:translateX(4px)}}
+@keyframes tnudge2{30%{transform:translateX(calc(var(--p) * 124px + 18px))}60%{transform:translateX(calc(var(--p) * 124px + 4px))}}
+.rvhint{letter-spacing:.14em}
+/* thrown cards */
+.rvwrap{display:grid;justify-items:center;gap:22px;width:100%}
+.rvdeal{--cw:170px;display:flex;flex-wrap:wrap;justify-content:center;gap:14px;width:100%}
+.rvdeal .fl{width:var(--cw);flex:none}
+.rvdeal .fl.thr{animation:throwin .75s cubic-bezier(.2,.9,.25,1.08) both;animation-delay:var(--td)}
+@keyframes throwin{from{transform:translate(var(--tx),var(--ty)) rotate(var(--tr)) scale(.35);opacity:0}25%{opacity:1}to{transform:none;opacity:1}}
+.rvdeal .fl:not(.open){cursor:pointer}
+.rvend{display:grid;justify-items:center;gap:12px;opacity:0;transform:translateY(10px);pointer-events:none;transition:.5s}
+.rvend.show{opacity:1;transform:none;pointer-events:auto}
+.rvend .rvchips{margin:0}
+.rvend .rvhint{min-height:14px}
+.rvend.show .rvhint{display:none}
+/* uploads */
+.upl{display:grid;gap:6px;font-size:13px;color:var(--mu)}
+.upl .ul{font-weight:600}
+.ubox{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px;border:1px dashed var(--line);border-radius:12px;background:#0c0c0e}
+.uth{width:84px;height:56px;border-radius:8px;border:1px solid var(--line);background:#141418 center/cover no-repeat;flex:none;display:grid;place-items:center;font-size:11px;color:var(--mu)}
+.upl[data-shape=square] .uth{width:56px;height:56px;border-radius:50%}
+.upl[data-shape=card] .uth{width:48px;height:67px}
+.ubtn{display:grid;gap:6px;justify-items:start}
+.ubtn .row{margin:0}
+.upl.busy .ubox{opacity:.6;pointer-events:none}
+.upl small{font-size:11px;color:var(--mu)}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
@@ -262,8 +314,6 @@ main>h2,main>p.mu,.phead h2,.ptitle,.phead>div>p{text-shadow:0 2px 14px #000c}
 .rvgrid.deal .fl{animation:dealin .6s cubic-bezier(.2,.9,.3,1.15) both;animation-delay:var(--d)}
 @keyframes dealin{from{opacity:0;transform:translateY(-160px) scale(.3) rotate(-25deg)}}
 .rvbar{display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:6px}
-.rvchk{font-size:13px;color:var(--mu);display:flex;gap:6px;align-items:center;cursor:pointer}
-.rvskip{position:fixed;right:18px;top:18px;z-index:6}
 .fl{position:relative;aspect-ratio:3/4.2;perspective:900px;cursor:pointer;isolation:isolate}
 .fli{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.2,.8,.2,1)}
 .fl.open .fli{transform:rotateY(180deg)}
@@ -298,6 +348,100 @@ main>h2,main>p.mu,.phead h2,.ptitle,.phead>div>p{text-shadow:0 2px 14px #000c}
 .lbintro{color:#cfcfd6}
 .ov.rv{background:rgba(4,4,6,.95)}
 .pk::before{content:"";flex:none;width:88px;height:88px;border-radius:50%;background:var(--goat) center/cover;border:3px solid #f2f2f3;box-shadow:0 0 22px rgba(255,255,255,.35);margin-bottom:16px}
+/* ===== v4: foil packs, one-by-one reveal, friends, notifications ===== */
+.fp{position:relative;width:200px;height:300px;--foil:linear-gradient(115deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.22) 46%,rgba(255,255,255,0) 60%),repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 2px,rgba(0,0,0,.07) 2px 5px),linear-gradient(150deg,#4b3a9e 0%,#8d4fc4 26%,#d56fb4 52%,#8f6bea 76%,#3f6fd1 100%);filter:drop-shadow(0 14px 22px rgba(0,0,0,.55));transition:transform .25s}
+.fp-top,.fp-main{position:absolute;left:0;width:200px;background:var(--foil);background-size:200px 300px}
+.fp-top{top:0;height:52px;transform-origin:0 100%}
+.fp-main{top:52px;height:248px;background-position:0 -52px;overflow:hidden}
+.fp-top::before{content:"";position:absolute;left:0;right:0;top:0;height:18px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.5) 0 1.5px,rgba(0,0,0,.28) 1.5px 3px)}
+.fp-main::before{content:"";position:absolute;left:0;right:0;bottom:0;height:26px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.5) 0 1.5px,rgba(0,0,0,.28) 1.5px 3px)}
+.fp-top::after{content:"";position:absolute;left:8px;right:8px;bottom:0;border-top:2px dashed rgba(255,255,255,.85)}
+.fp-tear{position:absolute;left:12px;bottom:7px;font:800 9px/1 Outfit,system-ui,sans-serif;letter-spacing:.12em;color:rgba(255,255,255,.92);text-shadow:0 1px 2px #0006}
+.fp-tear i{font-style:normal}
+.fp-main::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.38) 50%,transparent 65%);background-size:260% 100%;mix-blend-mode:soft-light;animation:fsheen 3.4s linear infinite;pointer-events:none}
+@keyframes fsheen{from{background-position:170% 0}to{background-position:-70% 0}}
+.fp-frame{position:absolute;inset:14px 14px 34px;border:1.5px solid rgba(255,228,170,.65);border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;box-shadow:inset 0 0 18px rgba(255,255,255,.12)}
+.fp-gm{width:78px;height:78px;border-radius:50%;background:var(--goat) center/cover;border:3px solid #fff;box-shadow:0 0 22px rgba(255,255,255,.55),0 4px 10px #0006}
+.fp-frame b{display:flex;flex-direction:column;align-items:center;line-height:1;color:#fff;text-shadow:0 2px 0 #3a1f78,0 0 14px rgba(40,10,90,.6);text-transform:uppercase}
+.fp-frame b small{font:800 14px/1 Outfit,system-ui,sans-serif;letter-spacing:.14em;margin-bottom:3px}
+.fp-frame b{font:900 32px/1 Outfit,system-ui,sans-serif}
+.fp-rib{background:linear-gradient(#f8ecc2,#dcbb6d);color:#4a3410;font:800 11px/1 Outfit,system-ui,sans-serif;letter-spacing:.14em;padding:5px 16px;clip-path:polygon(6% 0,94% 0,100% 50%,94% 100%,6% 100%,0 50%);text-shadow:0 1px 0 #fff8}
+.fp-glint{position:absolute;left:0;top:50px;height:3px;width:0;background:#fff;box-shadow:0 0 14px 4px rgba(255,255,255,.9);opacity:0;pointer-events:none}
+.fp.torn .fp-glint{animation:glint .45s ease-out forwards}
+@keyframes glint{0%{width:0;opacity:1}80%{opacity:1}100%{width:200px;opacity:0}}
+.fp.torn .fp-top{animation:tearoff .75s cubic-bezier(.3,.1,.3,1) forwards}
+@keyframes tearoff{0%{transform:none}25%{transform:rotate(-4deg) translate(-3px,-5px)}100%{transform:translate(90px,-170px) rotate(42deg);opacity:0}}
+.fp.open .fp-main{animation:mainout .5s ease-in forwards}
+@keyframes mainout{to{transform:translateY(70px) scale(.9);opacity:0}}
+.fp.empty{filter:grayscale(.85) brightness(.6) drop-shadow(0 14px 22px rgba(0,0,0,.55))}
+.bit{position:absolute;width:7px;height:4px;background:linear-gradient(90deg,#fff,#c9a8ff);pointer-events:none;animation:bit .9s ease-out forwards;box-shadow:0 0 6px #fff8}
+@keyframes bit{to{transform:translate(var(--dx),var(--dy)) rotate(var(--rot));opacity:0}}
+
+/* home pack stack */
+.packs{width:200px;height:300px;margin:0 56px 0 76px}
+.packs .fp{position:absolute;left:0;top:0}
+.packs .fp.top{transform:rotate(3deg)}
+.packs .fp.g1{transform:translate(-30px,8px) rotate(-8deg);filter:brightness(.7) drop-shadow(0 10px 16px rgba(0,0,0,.5))}
+.packs .fp.g2{transform:translate(-58px,16px) rotate(-16deg);filter:brightness(.5) drop-shadow(0 10px 16px rgba(0,0,0,.5))}
+.packs:hover .fp.top{transform:rotate(0) translateY(-8px)}
+.packs.click:active .fp.top{transform:rotate(0) scale(.97)}
+.packs.click .fp.top .fp-tear{animation:blink 1.6s ease-in-out infinite}
+@keyframes blink{50%{opacity:.4}}
+
+/* reveal v4 */
+.rvstage{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:34px;z-index:3}
+.rvstage .fp{transform:scale(1.3);animation:pkin2 .65s cubic-bezier(.2,1.3,.4,1) both}
+.rvstage .fp.wait{cursor:pointer;animation:wob 2s ease-in-out infinite}
+.rvstage .fp.wait .fp-tear{animation:blink 1s ease-in-out infinite}
+.rvstage .fp.shake{animation:shk3 .5s linear}
+.rvstage .fp.torn,.rvstage .fp.open{animation:none}
+@keyframes pkin2{from{transform:translateY(-120vh) rotate(-24deg) scale(1.3)}to{transform:scale(1.3)}}
+@keyframes wob{0%,100%{transform:scale(1.3) rotate(-1.5deg)}50%{transform:scale(1.33) rotate(1.5deg)}}
+@keyframes shk3{0%,100%{transform:scale(1.3)}20%{transform:scale(1.3) translateX(-7px) rotate(-2deg)}40%{transform:scale(1.32) translateX(8px) rotate(2deg)}60%{transform:scale(1.3) translateX(-9px) rotate(-3deg)}80%{transform:scale(1.33) translateX(9px) rotate(3deg)}}
+.rvhint{letter-spacing:.2em;text-transform:uppercase;color:var(--mu);font-weight:700;font-size:12px;margin:0;text-align:center}
+.rvmain{width:100%;display:flex;justify-content:center}
+.obo{display:grid;justify-items:center;gap:16px;width:100%}
+.oboc{color:var(--mu);font-weight:700;letter-spacing:.15em;text-transform:uppercase;font-size:12px}.oboc b{color:#fff}
+.oboz{position:relative;width:min(290px,70vw);aspect-ratio:3/4.2}
+.oboz .fl{position:absolute;inset:0;z-index:2}
+.oboback{position:absolute;inset:0;border-radius:12px;background:#17171a;border:3px solid #3a3a40;transform:rotate(4deg) translate(10px,6px);z-index:0}
+.oboback.b2{transform:rotate(-4deg) translate(-10px,8px);z-index:0}
+.fl.enter{animation:cardin .45s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes cardin{from{opacity:0;transform:translateX(120px) rotate(10deg) scale(.9)}}
+.tray{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;min-height:80px;max-width:90vw}
+.th{width:56px;height:78px;position:relative;overflow:hidden;border-radius:6px;flex:none;animation:thin .4s cubic-bezier(.2,1.4,.4,1)}
+.th .card{position:absolute;left:0;top:0;width:170px;height:238px;aspect-ratio:auto;transform:scale(.33);transform-origin:0 0;pointer-events:none}
+@keyframes thin{from{transform:scale(0) translateY(-60px)}}
+.rvsum{width:100%;max-width:960px;text-align:center}
+.rvsum h2{margin:0 0 10px}
+.rvsum .grid{margin:18px auto 22px;text-align:left}
+.rvsum .grid>*{animation:sumin .45s both;animation-delay:var(--d,0ms)}
+@keyframes sumin{from{opacity:0;transform:translateY(18px) scale(.94)}}
+.rvchips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.rvchips i{font-style:normal;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--c,#555);color:var(--c,#fff);background:color-mix(in srgb,var(--c,#555) 14%,transparent);padding:5px 10px;border-radius:999px}
+.ov.rv{align-content:center;padding:24px 16px}
+.ov.rv:has(.rvstage:not([hidden])){overflow:hidden}
+
+/* social */
+#nav .bell{position:relative;padding:8px 10px}
+#nav .bell svg{display:block;width:18px;height:18px}
+.bdot{position:absolute;right:-4px;top:-5px;background:#ef4444;color:#fff;font:800 10px/1 Outfit,system-ui,sans-serif;font-style:normal;min-width:16px;height:16px;border-radius:999px;display:grid;place-items:center;padding:0 4px}
+#ntp{position:fixed;right:14px;top:76px;width:min(360px,94vw);max-height:70vh;overflow:auto;z-index:35;background:rgba(18,18,20,.97);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px #000b;backdrop-filter:blur(14px)}
+#ntp h4{margin:0;padding:14px 16px 8px;display:flex;justify-content:space-between;align-items:center}
+.nti{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 16px;color:var(--tx);cursor:pointer;font:inherit;font-weight:600}
+.nti:hover{background:#ffffff0d}.nti.un{background:#ffffff10}
+.nti small{display:block;color:var(--mu);font-weight:500;margin-top:2px}
+.nti .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ef4444;margin-right:8px}
+.frrow{display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(14,14,16,.7);margin-bottom:8px}
+.frrow .pav{width:38px;height:38px;border-radius:9px;margin:0}
+.frrow .who{flex:1;min-width:0;font-weight:700}.frrow .who small{display:block;color:var(--mu);font-weight:500}
+.frrow .acts{display:flex;gap:8px;flex-wrap:wrap}
+.fp-top{clip-path:polygon(0% 6px,2.5% 0,5% 6px,7.5% 0,10% 6px,12.5% 0,15% 6px,17.5% 0,20% 6px,22.5% 0,25% 6px,27.5% 0,30% 6px,32.5% 0,35% 6px,37.5% 0,40% 6px,42.5% 0,45% 6px,47.5% 0,50% 6px,52.5% 0,55% 6px,57.5% 0,60% 6px,62.5% 0,65% 6px,67.5% 0,70% 6px,72.5% 0,75% 6px,77.5% 0,80% 6px,82.5% 0,85% 6px,87.5% 0,90% 6px,92.5% 0,95% 6px,97.5% 0,100% 6px,100% 100%,0 100%)}
+.fp-main{clip-path:polygon(0 0,100% 0,100% calc(100% - 6px),97.5% 100%,95% calc(100% - 6px),92.5% 100%,90% calc(100% - 6px),87.5% 100%,85% calc(100% - 6px),82.5% 100%,80% calc(100% - 6px),77.5% 100%,75% calc(100% - 6px),72.5% 100%,70% calc(100% - 6px),67.5% 100%,65% calc(100% - 6px),62.5% 100%,60% calc(100% - 6px),57.5% 100%,55% calc(100% - 6px),52.5% 100%,50% calc(100% - 6px),47.5% 100%,45% calc(100% - 6px),42.5% 100%,40% calc(100% - 6px),37.5% 100%,35% calc(100% - 6px),32.5% 100%,30% calc(100% - 6px),27.5% 100%,25% calc(100% - 6px),22.5% 100%,20% calc(100% - 6px),17.5% 100%,15% calc(100% - 6px),12.5% 100%,10% calc(100% - 6px),7.5% 100%,5% calc(100% - 6px),2.5% 100%,0 calc(100% - 6px))}
+.fp.torn .fp-main{clip-path:polygon(0 4px,4.17% 5px,8.33% 2px,12.50% 8px,16.67% 6px,20.83% 0px,25.00% 0px,29.17% 3px,33.33% 0px,37.50% 5px,41.67% 3px,45.83% 0px,50.00% 3px,54.17% 2px,58.33% 0px,62.50% 0px,66.67% 8px,70.83% 8px,75.00% 0px,79.17% 2px,83.33% 0px,87.50% 3px,91.67% 8px,95.83% 0px,100% 3px,100% calc(100% - 6px),97.5% 100%,95% calc(100% - 6px),92.5% 100%,90% calc(100% - 6px),87.5% 100%,85% calc(100% - 6px),82.5% 100%,80% calc(100% - 6px),77.5% 100%,75% calc(100% - 6px),72.5% 100%,70% calc(100% - 6px),67.5% 100%,65% calc(100% - 6px),62.5% 100%,60% calc(100% - 6px),57.5% 100%,55% calc(100% - 6px),52.5% 100%,50% calc(100% - 6px),47.5% 100%,45% calc(100% - 6px),42.5% 100%,40% calc(100% - 6px),37.5% 100%,35% calc(100% - 6px),32.5% 100%,30% calc(100% - 6px),27.5% 100%,25% calc(100% - 6px),22.5% 100%,20% calc(100% - 6px),17.5% 100%,15% calc(100% - 6px),12.5% 100%,10% calc(100% - 6px),7.5% 100%,5% calc(100% - 6px),2.5% 100%,0 calc(100% - 6px))}
+
+.rvstage{gap:70px}
+.ov.rv{background:#050507}
 </style>
 </head>
 <body>
@@ -363,7 +507,13 @@ function demoClient(){
   T.roles=[{id:1,name:'Moderator',color:'#4da3ff',icon:'🛡️'},{id:2,name:'Founder',color:'#f5b301',icon:'👑'}];
   T.user_roles=[{user_id:'a',role_id:2},{user_id:'d',role_id:1}];
   profiles.slice(1).forEach((p,pi)=>{cards.forEach(c=>{if(Math.random()<.2+.12*(6-pi)/6){T.inventory.push({user_id:p.id,card_id:c.id,holo:Math.random()<.12,count:1+Math.floor(Math.random()*3)})}})});
+  T.friendships=[{id:1,requester:'b',addressee:'me',status:'pending'},{id:2,requester:'me',addressee:'a',status:'accepted'}];
+  T.notifications=[{id:1,user_id:'me',kind:'gift',text:'A host gave you 2 packs',link:'home',read:false,created_at:new Date().toISOString()}];
   const HX={
+    friend_request:a=>{if(T.friendships.some(f=>(f.requester==='me'&&f.addressee===a.p_user)||(f.addressee==='me'&&f.requester===a.p_user)))throw Error('Already friends or pending');T.friendships.push({id:nid(T.friendships),requester:'me',addressee:a.p_user,status:'pending'})},
+    friend_respond:a=>{const f=T.friendships.find(x=>x.id===a.p_id);if(!f)throw Error('Not found');if(a.p_accept)f.status='accepted';else T.friendships.splice(T.friendships.indexOf(f),1)},
+    friend_remove:a=>{T.friendships=T.friendships.filter(f=>!((f.requester==='me'&&f.addressee===a.p_user)||(f.addressee==='me'&&f.requester===a.p_user)))},
+    mark_notifications_read:a=>{T.notifications.forEach(n=>n.read=true)},
     update_my_profile:a=>{Object.assign(me,{bio:a.p_bio,banner_url:a.p_banner||null,accent:a.p_accent||null,name_color:a.p_name_color||null,favs:a.p_favs||[]})},
     update_clan_style:a=>{const c=gc(a.p_id);if(!c)throw Error('Clan not found');if(rk(c.id)<2)throw Error('Only the clan owner can do that');Object.assign(c,{icon_url:a.p_icon_url||null,banner_url:a.p_banner_url||null,motto:a.p_motto||'',color2:a.p_color2||null})},
     host_set_setting:a=>{if(!isH())throw Error('Hosts only');const s=T.settings.find(x=>x.key===a.p_key);if(s)s.value=a.p_value;else T.settings.push({key:a.p_key,value:a.p_value});lg(null,'host','changed setting '+a.p_key)},
@@ -377,7 +527,9 @@ function demoClient(){
     host_clear_profile:a=>{if(!isH())throw Error('Hosts only');const p=profiles.find(x=>x.id===a.p_user);if(p)Object.assign(p,{bio:'',banner_url:null,favs:[]})}
   };
   const q=t=>{let rows=T[t]||[],one=false;const o={range:()=>o,select:()=>o,eq:(k,v)=>{rows=rows.filter(r=>r[k]===v);return o},order:()=>o,limit:()=>o,or:()=>o,single:()=>{one=true;return o},then:(a,b)=>Promise.resolve({data:one?rows[0]:rows,error:null}).then(a,b)};return o};
+  const blobs={};
   return {from:q,
+    storage:{from:()=>({upload:async(p,f)=>{blobs[p]=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});return {data:{path:p},error:null}},getPublicUrl:p=>({data:{publicUrl:blobs[p]||''}})})},
     auth:{getSession:async()=>({data:{session:{user:{id:'me'}}}}),signInWithOAuth:async()=>{},signOut:async()=>{}},
     rpc:async(fn,a)=>{
       if(fn==='get_my_status')return {data:{packs:7,max:10,seconds_to_next:312},error:null};
@@ -421,15 +573,15 @@ async function load(){
   S.inv=i.data||[];S.profiles=p.data||[];S.me=m.data;
   S.st=await rpc('get_my_status');S.stAt=Date.now();
   try{const {data}=await sb.from('settings').select('*');S.cfg=Object.fromEntries((data||[]).map(r=>[r.key,r.value]))}catch(e){S.cfg={}}
-  await loadClans();await loadExtra();S.scAt=0;
+  await loadClans();await loadExtra();await loadSocial();S.scAt=0;
 }
 
 const cur=()=>{const h=location.hash.slice(1);return views[h]?h:'home'};
 function renderNav(){
   {const a=S.user&&(S.cfg||{}).announcement,el=document.getElementById('ann');if(el)el.innerHTML=a?`<div class="ann">📢 ${esc(a)}</div>`:''}
-  const R={home:'Home',collection:'Collection',cards:'Cards',leaderboard:'Leaderboard',clans:'Clans',trading:'Trading',duels:'Duels',profile:'Profile',...(S.host?{panel:'Panel'}:{})};
+  const R={home:'Home',collection:'Collection',cards:'Cards',leaderboard:'Leaderboard',clans:'Clans',trading:'Trading',duels:'Duels',friends:'Friends',...(S.host?{panel:'Panel'}:{})};
   nav.innerHTML=`<a class="logo" href="#home"><span class="face"></span><b>${esc(SITE_NAME.split(' ')[0].toUpperCase())}</b><small>${esc((SITE_NAME.split(' ')[1]||'').toUpperCase())}</small></a>`+(S.user?Object.entries(R).map(([k,v])=>`<a href="#${k}" class="${cur()===k?'on':''}">${v}</a>`).join(''):'')+
-  '<span class="sp"></span>'+DCBTN+(S.user?`<span class="pill">Packs ${S.st?.packs??0} / ${S.st?.max??10}</span>${uchip()}<button class="ghost sm" data-a="out">Log out</button>`:'');
+  '<span class="sp"></span>'+DCBTN+(S.user?`<span class="pill">Packs ${S.st?.packs??0} / ${S.st?.max??10}</span>${bellBtn()}${uchip()}<button class="ghost sm" data-a="out">Log out</button>`:'');
 }
 
 const views={
@@ -437,7 +589,7 @@ const views={
     const st=S.st,n=st.packs,full=n>=st.max;
     const uniq=new Set(S.inv.map(r=>r.card_id)).size,holo=S.inv.filter(r=>r.holo).length,tot=S.inv.reduce((a,r)=>a+r.count,0),T=S.cards.length||1;
     app.innerHTML=`<section class="panel hero"><div><div class="mu">PACKS AVAILABLE</div><div class="big">${n}<small> /${st.max}</small></div><p class="mu">One pack every ${Math.round(((S.cfg||{}).pack_interval||600)/60)} minutes, up to ${st.max} stored. Packs are earned on the server even while you're away.</p></div>
-    <div class="packs${n>=1?' click':''}" ${n>=1?'role="button" tabindex="0" title="Click to open a pack" data-a="open" data-n="1"':''}><i></i><i></i><i></i><div class="pk"><b>${esc(SITE_NAME)}</b><span>5 CARDS</span></div></div>
+    <div class="packs${n>=1?' click':''}" ${n>=1?'role="button" tabindex="0" title="Click to open a pack" data-a="open" data-n="1"':''}>${packStack(n)}</div>
     <div class="side"><div class="pill">${full?'Pack storage full':'Next pack in <span id="tmr">…</span>'}</div>${full?'<p class="mu">Open a pack to resume earning.</p>':''}
     <div class="btns"><button class="pri" data-a="open" data-n="1" ${n<1?'disabled':''}>Open pack</button><button data-a="open" data-n="${n}" ${n<2?'disabled':''}>Open all (${n})</button></div></div></section>
     ${tiles()}<section class="panel"><h2>Collection progress</h2><div class="bar"><div style="width:${uniq/T*100}%"></div></div>
@@ -499,7 +651,7 @@ async function route(){
 const act={
   login:()=>sb.auth.signInWithOAuth({provider:'discord',options:{redirectTo:location.origin+location.pathname}}),
   out:async()=>{await sb.auth.signOut();location.hash='';location.reload()},
-  open:async b=>{const res=await rpc('open_packs',{p_count:+b.dataset.n});await load();S.last=[...res,...(S.last||[])].slice(0,12);renderNav();reveal(res)},
+  open:async b=>{const res=await rpc('open_packs',{p_count:+b.dataset.n});await load();S.last=[...res,...(S.last||[])].slice(0,12);renderNav();reveal(res,+b.dataset.n)},
   sendtrade:async()=>{const to=$('#tp').value,o=$('#to').value,w=$('#tw').value;if(!to||!o||!w)return toast('Pick a player, your card and their card.',1);
     const [oc,oh]=pv(o),[wc,wh]=pv(w);await rpc('create_trade',{p_to:to,p_offer:oc,p_offer_holo:oh,p_want:wc,p_want_holo:wh});toast('Offer sent');route()},
   trade:async b=>{await rpc('respond_trade',{p_id:+b.dataset.id,p_action:b.dataset.act});toast('Done');await load();route()},
@@ -606,6 +758,7 @@ async function loadClans(){
     S.cById=Object.fromEntries(S.clans.map(x=>[x.id,x]));
     S.cmBy=Object.fromEntries(S.cm.map(x=>[x.user_id,x]));
     S.host=S.staff.some(x=>x.user_id===S.user.id);
+    if(!S.host){try{const h=await sb.rpc('oz_am_host');if(h&&h.data===true){S.host=true;if(!S.staff.some(x=>x.user_id===S.user.id))S.staff.push({user_id:S.user.id,created_at:new Date().toISOString()})}}catch(e){}}
     S.log=[];
     if(S.host&&S.cOK){const l=await sb.from('clan_log').select('*').order('id',{ascending:false}).limit(100);S.log=l.data||[]}
   }catch(e){S.cOK=false;console.error(e)}
@@ -624,7 +777,7 @@ function clanForm(c,host){
   ${host?`<label>Max members<input id="f_max" type="number" min="1" max="500" value="${c.max_members}"></label>`:''}
   </div>
   <label class="fw">Description<textarea id="f_desc" maxlength="200" rows="3" placeholder="What is your clan about?">${esc(c.description)}</textarea></label>
-  <div class="fg"><label>Motto (short line)<input id="f_motto" maxlength="60" value="${esc(c.motto||'')}" placeholder="We never sleep"></label><label>Second color (banner gradient)<input id="f_color2" type="color" value="${safeC(c.color2||c.color)}"></label><label>Icon image link (https)<input id="f_iurl" value="${esc(c.icon_url||'')}" placeholder="https://…"></label><label>Banner image link (https)<input id="f_burl" value="${esc(c.banner_url||'')}" placeholder="https://…"></label></div></div>`;
+  <div class="fg"><label>Motto (short line)<input id="f_motto" maxlength="60" value="${esc(c.motto||'')}" placeholder="We never sleep"></label><label>Second color (banner gradient)<input id="f_color2" type="color" value="${safeC(c.color2||c.color)}"></label></div><div class="fg">${imgField('f_iurl','Clan picture',c.icon_url,{shape:'square',max:320,hint:'Square works best · PNG, JPG, WEBP or GIF'})}${imgField('f_burl','Clan banner',c.banner_url,{max:1600})}</div></div>`;
 }
 const readForm=()=>({p_name:$('#f_name').value.trim(),p_tag:$('#f_tag').value.trim().toUpperCase(),p_desc:$('#f_desc').value.trim(),p_color:$('#f_color').value,p_icon:$('#f_icon').value.trim(),p_mode:$('#f_mode').value});
 function prevUpd(){
@@ -756,7 +909,7 @@ const pLogTab=()=>`<section class="panel"><h3>Activity log</h3>${S.log.map(l=>`<
 
 views.panel=()=>{
   if(!S.cOK){app.innerHTML=setupNote('Panel');return}
-  if(!S.host){app.innerHTML='<div class="panel"><h2>Hosts only</h2><p class="mu">You need host access to open the panel.</p></div>';return}
+  if(!S.host){app.innerHTML=`<div class="panel"><h2>Hosts only</h2><p class="mu">You need host access to open the panel. If this is your site, log in with your Discord account and run <b>upgrade-v5.sql</b> in the Supabase SQL editor.</p><p class="mu">Your account id: <code>${esc(S.user.id)}</code></p></div>`;return}
   const tab=S.pt,locked=S.clans.filter(c=>c.locked).length;
   const tabs=[['overview','Overview'],['clans','Clans'],['players','Players'],['requests','Requests'+(S.creq.length?` (${S.creq.length})`:'')],['cards','Cards'],['drops','Drops & points'],['roles','Roles'],['tools','Tools'],['log','Activity log']];
   const manage=tab==='clans'&&S.pc&&cl(S.pc);
@@ -832,11 +985,42 @@ document.addEventListener('click',e=>{
 window.addEventListener('hashchange',()=>{S.cd=null});
 
 
+
+/* ---------- image upload from PC (replaces image links) ---------- */
+const IMG_BUCKET='oz-images';
+const imgThumb=v=>{v=String(v||'').trim();if(!v)return '';const u=safeU(v)||(/^[\w\-\/.]+$/.test(v)?v:'');return u?`url('${encodeURI(u).replace(/'/g,'%27')}')`:''};
+const imgField=(id,label,val,o={})=>`<div class="upl" data-shape="${o.shape||'wide'}" data-max="${o.max||1200}" data-id="${id}"><span class="ul">${label}</span><div class="ubox"><div class="uth" id="${id}_th" style="${imgThumb(val)?'background-image:'+imgThumb(val):''}">${imgThumb(val)?'':'none'}</div><div class="ubtn"><div class="row"><button type="button" class="sm" data-a="upick" data-for="${id}">Upload from PC</button><button type="button" class="sm ghost" data-a="uclear" data-for="${id}" ${val?'':'hidden'}>Remove</button></div><small id="${id}_st">${o.hint||'PNG, JPG, WEBP or GIF · up to 8 MB'}</small></div><input type="hidden" id="${id}" value="${esc(val||'')}"><input type="file" accept="image/*" hidden id="${id}_f"></div></div>`;
+async function shrinkImg(file,max){
+  if(!/^image\//.test(file.type))throw Error('That file is not an image.');
+  if(file.size>8*1024*1024)throw Error('That image is over 8 MB.');
+  let bmp;try{bmp=await createImageBitmap(file)}catch(e){bmp=await new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{URL.revokeObjectURL(u);ok(im)};im.onerror=()=>no(Error('Could not read that image.'));im.src=u})}
+  const w=bmp.width||bmp.naturalWidth,h=bmp.height||bmp.naturalHeight,k=Math.min(1,max/Math.max(w,h)),cv=document.createElement('canvas');
+  cv.width=Math.max(1,Math.round(w*k));cv.height=Math.max(1,Math.round(h*k));cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);
+  const blob=await new Promise(r=>cv.toBlob(r,'image/webp',.88));
+  if(!blob)throw Error('Could not process that image.');return blob}
+async function uploadImg(blob){
+  const ext=blob.type==='image/png'?'png':blob.type==='image/jpeg'?'jpg':'webp',path=`${S.user.id}/${Date.now().toString(36)}${Math.random().toString(36).slice(2,8)}.${ext}`;
+  const {error}=await sb.storage.from(IMG_BUCKET).upload(path,blob,{contentType:blob.type,cacheControl:'31536000'});
+  if(error){const m=String(error.message||'');throw Error(/bucket|not found|policy|row-level|security/i.test(m)?'Uploads are not set up yet. Run upgrade-v5.sql in the Supabase SQL editor once.':m||'Upload failed.')}
+  const u=sb.storage.from(IMG_BUCKET).getPublicUrl(path).data.publicUrl;if(!u)throw Error('Upload worked but no link came back.');return u}
+function setImg(id,url){const i=document.getElementById(id);if(!i)return;i.value=url||'';const th=document.getElementById(id+'_th'),t=imgThumb(url);
+  if(th){th.style.backgroundImage=t||'';th.textContent=t?'':'none'}
+  const c=document.querySelector(`[data-a=uclear][data-for="${id}"]`);if(c)c.hidden=!url;
+  i.dispatchEvent(new Event('input',{bubbles:true}))}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a=upick],[data-a=uclear]');if(!b||b.closest('.ov'))return;e.stopPropagation();
+  const id=b.dataset.for;if(b.dataset.a==='upick')document.getElementById(id+'_f')?.click();else setImg(id,'')},true);
+document.addEventListener('change',async e=>{const f=e.target;if(!(f instanceof HTMLInputElement)||f.type!=='file'||!f.id.endsWith('_f')||!f.closest('.upl'))return;
+  const box=f.closest('.upl'),id=box.dataset.id,st=document.getElementById(id+'_st'),file=f.files&&f.files[0];f.value='';if(!file)return;
+  box.classList.add('busy');if(st)st.textContent='Uploading…';
+  try{const blob=await shrinkImg(file,+box.dataset.max||1200);setImg(id,await uploadImg(blob));if(st)st.textContent='Uploaded. Remember to save.'}
+  catch(err){if(st)st.textContent='';toast(err.message||'Upload failed',1)}
+  box.classList.remove('busy')});
+
 /* ================= v3: points, leaderboard, profiles, roles, host tools ================= */
 Object.assign(S,{sc:null,scAt:0,invBy:{},rankIds:[],rk:{},roles:[],ur:[],lq:'',lp:1,pvid:null,pe:0,xq:'',xr:'all',xe:null,xd:null,re:null,rd:null});
 const LB_PAGE=20;
 const PV=()=>({...PTS,...((S.cfg||{}).point_values||{})});
-const safeU=u=>/^https:\/\/[^\s'"<>\\]+$/i.test(String(u||'').trim())?String(u).trim():'';
+const safeU=u=>{u=String(u||'').trim();return /^https:\/\/[^\s'"<>\\]+$/i.test(u)||(DEMO&&/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(u))?u:''};
 const bgu=u=>{u=safeU(u);return u?`url('${u.replace(/'/g,'%27')}')`:''};
 const cardBg=c=>c&&c.image_url?`url('${encodeURI(c.image_url).replace(/'/g,'%27')}')`:'';
 const fmt=n=>(+n||0).toLocaleString();
@@ -907,7 +1091,7 @@ views.profile=async()=>{
   const favs=(Array.isArray(p.favs)?p.favs:[]).map(Number);
   const favCards=favs.map(id=>S.byId[id]).filter(x=>x&&own.has(x.id));
   const editor=mine&&S.pe?`<section class="panel"><h3>Edit profile</h3><div class="cform"><div class="fg">
-    <label>Banner image link (https)<input id="pe_ban" value="${esc(p.banner_url||'')}" placeholder="https://…"></label>
+    ${imgField('pe_ban','Profile banner',p.banner_url,{max:1600})}
     <label>Accent color<input id="pe_acc" type="color" value="${safeC(p.accent)}"></label>
     <label>Name color<input id="pe_nc" type="color" value="${safeC(p.name_color)}"></label>
     <label class="chk"><input id="pe_ncu" type="checkbox" ${hex(p.name_color)?'checked':''}> Use custom name color</label></div>
@@ -919,8 +1103,8 @@ views.profile=async()=>{
   app.innerHTML=`<section class="pf" style="--a:${acc}">
     <div class="pfb" style="${esc(bst)}">${p.created_at?`<span class="pfj">Joined ${esc(fdate(p.created_at))}</span>`:''}${bl}</div>
     <div class="pfh"><div class="pfav">${av}<b>#${fmt(S.rk[uid])}<small>RANK</small></b></div>
-    <div class="pfm"><h1>${c&&m.show_tag!==false?tagOf(c)+' ':''}<span${nameCol}>${esc(p.username)}</span></h1><p class="mu">${esc(p.bio)||(mine?'No bio yet. Hit Edit profile to add one.':'No bio yet.')}</p><div class="row" style="margin:0">${S.staff.some(x=>x.user_id===uid)?'<span class="bdg host">HOST</span>':''}${roleChips(uid)}${c?`<button class="sm ghost" data-a="pclan" data-id="${c.id}">${cIcon(c)} ${esc(c.name)}</button>`:''}</div></div>
-    <div class="pfa">${mine?`<button class="pri" data-a="pedit">${S.pe?'Close editor':'Edit profile'}</button><a href="#collection"><button>View collection</button></a>`:`<a href="#trading"><button>Trade</button></a><a href="#duels"><button>Duel</button></a>`}</div></div></section>
+    <div class="pfm"><h1>${c&&m.show_tag!==false?tagOf(c)+' ':''}<span${nameCol}>${esc(p.username)}</span></h1><p class="mu">${esc(p.bio)||(mine?'No bio yet. Hit Edit profile to add one.':'No bio yet.')}</p><div class="row" style="margin:0">${S.staff.some(x=>x.user_id===uid)?'<span class="bdg host">HOST</span>':''}${roleChips(uid)}</div></div>
+    <div class="pfa">${mine?`<button class="pri" data-a="pedit">${S.pe?'Close editor':'Edit profile'}</button><a href="#collection"><button>View collection</button></a>`:`${friendBtn(uid)}<a href="#trading"><button>Trade</button></a><a href="#duels"><button>Duel</button></a>`}</div></div></section>
   ${editor}
   <h2 class="sec" style="margin-top:6px">Collection progress</h2><div class="bar"><div style="width:${s.uniq/T*100}%"></div></div>
   <div class="stats s5"><div class="stat"><b>${fmt(s.score)}</b>Points</div><div class="stat"><b>${(s.uniq/T*100).toFixed(2)}%</b>Completion (${fmt(s.uniq)} / ${fmt(T)})</div><div class="stat"><b>${fmt(s.total)}</b>Cards owned</div><div class="stat"><b>${(s.holoU/T*100).toFixed(2)}%</b>Holo (${fmt(s.holoU)} / ${fmt(T)})</div><div class="stat"><b>${p.packs_opened!=null?fmt(p.packs_opened):'—'}</b>Packs opened</div></div>
@@ -940,7 +1124,7 @@ function ceForm(c){
   <label>Name<input id="ce_name" maxlength="40" value="${esc(c.name)}"></label>
   <label>Subtitle (optional)<input id="ce_sub" maxlength="40" value="${esc(c.subtitle||'')}"></label>
   <label>Rarity<select id="ce_rar">${RAR.map(r=>`<option ${c.rarity===r?'selected':''}>${r}</option>`).join('')}</select></label>
-  <label>Image link (blank = goat)<input id="ce_img" value="${esc(c.image_url||'')}" placeholder="https://… or cards/1.png"></label>
+  ${imgField('ce_img','Card image (none = goat)',c.image_url,{shape:'card',max:900})}
   <label>Accent color<input id="ce_acc" type="color" value="${safeC(c.accent)}"></label>
   <label class="chk"><input id="ce_noacc" type="checkbox" ${hex(c.accent)?'':'checked'}> Use the rarity color</label>
   <label>Drop weight<input id="ce_w" type="number" min="0" step="0.1" value="${c.weight??1}"></label>
@@ -998,14 +1182,16 @@ function pToolsTab(){
 
 /* ---------- wiring ---------- */
 {const _vc=views.clans;views.clans=async()=>{if(S.cOK&&(!S.sc||Date.now()-S.scAt>=60000))await loadScores();return _vc()}}
-{const _vp=views.panel;views.panel=async()=>{if(S.host&&(!S.sc||Date.now()-S.scAt>=60000))await loadScores();return _vp()}}
+{const _vp=views.panel;views.panel=async()=>{
+  try{if(S.host&&(!S.sc||Date.now()-S.scAt>=60000))await loadScores()}catch(e){console.error(e)}
+  try{return _vp()}catch(e){console.error(e);app.innerHTML=`<div class="panel"><h2>Panel hit a problem</h2><p class="mu">${esc(e.message||String(e))}</p><button data-a="ptab" data-t="overview">Back to overview</button></div>`}}}
 {const _pt=act.ptab;act.ptab=b=>{S.xe=null;S.xd=null;S.re=null;S.rd=null;_pt(b)}}
 const setS=async(key,value)=>rpc('host_set_setting',{p_key:key,p_value:value});
 Object.assign(act,{
   pview:b=>{S.pvid=b.dataset.id;S.pe=0;if(cur()==='profile')route();else location.hash='profile'},
   pedit:()=>{S.pe=S.pe?0:1;route()},
   pclan:b=>{S.cv=+b.dataset.id;if(cur()==='clans')route();else location.hash='clans'},
-  psave:()=>{const ban=$('#pe_ban').value.trim();if(ban&&!safeU(ban))return toast('The banner needs to be a full https:// image link.',1);
+  psave:()=>{const ban=$('#pe_ban').value.trim();if(ban&&!safeU(ban))return toast('Upload the banner again, the saved image link looks wrong.',1);
     const favs=[0,1,2,3,4,5].map(i=>+$('#pe_f'+i).value).filter((v,i,a)=>v&&a.indexOf(v)===i);
     go(async()=>{await rpc('update_my_profile',{p_bio:$('#pe_bio').value.trim(),p_banner:ban,p_accent:$('#pe_acc').value,p_name_color:$('#pe_ncu').checked?$('#pe_nc').value:'',p_favs:favs});S.pe=0},'Profile saved')},
   lbp:b=>{S.lp=+b.dataset.p;$('#lbl').innerHTML=lbRows()},
@@ -1050,39 +1236,153 @@ document.addEventListener('click',e=>{if(e.target.closest('#nav a[href="#profile
 new MutationObserver(()=>{if($('#cepv')&&!$('#cepv').firstChild)cePrev();if($('#dpv')&&!$('#dpv').firstChild)dropsPrev()}).observe(app,{childList:true,subtree:true});
 
 /* ---------- pack reveal ---------- */
+/* ---------- foil packs ---------- */
+const packSize=()=>(S.cfg||{}).pack_size||5;
+const fpHTML=(cls='')=>{const w=SITE_NAME.split(' ');return `<div class="fp ${cls}"><div class="fp-top"><span class="fp-tear">TEAR HERE <i>›</i></span></div><div class="fp-main"><div class="fp-frame"><span class="fp-gm"></span><b><small>${esc(w[0].toUpperCase())}</small>${esc((w.slice(1).join(' ')||'').toUpperCase())}</b><span class="fp-rib">${packSize()} CARDS</span></div></div><i class="fp-glint"></i></div>`};
+const packStack=n=>(n>=3?fpHTML('g2'):'')+(n>=2?fpHTML('g1'):'')+fpHTML('top'+(n<1?' empty':''));
+
+/* ---------- pack reveal v4 ---------- */
+
 const rcol=c=>hex(c?.accent)?c.accent:(getComputedStyle(document.documentElement).getPropertyValue('--'+(c?.rarity||'common')).trim()||'#fff');
 function burst(host,col,n){for(let i=0;i<n;i++){const s=document.createElement('i'),a=Math.random()*Math.PI*2,d=70+Math.random()*130;s.className='ptc';s.style.cssText=`--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d}px;--pc:${col};animation-delay:${Math.random()*120}ms`;host.append(s);setTimeout(()=>s.remove(),1200)}}
 function ring(host,col){const r=document.createElement('i');r.className='ring';r.style.setProperty('--g',col);host.append(r);setTimeout(()=>r.remove(),1000)}
-function reveal(res){
-  const ov=document.createElement('div');ov.className='ov rv';
+function bits(host){for(let i=0;i<22;i++){const s=document.createElement('i');s.className='bit';s.style.cssText=`left:${10+Math.random()*180}px;top:50px;--dx:${(Math.random()-.3)*160}px;--dy:${-60-Math.random()*110}px;--rot:${Math.random()*540-270}deg;animation-delay:${Math.random()*160}ms`;host.append(s);setTimeout(()=>s.remove(),1200)}}
+function reveal(res,n){
+  const bulk=(n||1)>1,ov=document.createElement('div');ov.className='ov rv'+(bulk?' bulk':'');
   const info=res.map(r=>{const c=S.byId[r.card_id];return {r,c,k:RAR.indexOf(c.rarity),col:rcol(c)}});
   const score=x=>x.k+(x.r.holo?.5:0),top=info.reduce((m,x)=>score(x)>score(m)?x:m,info[0]);
-  let skipAnim=false;try{skipAnim=localStorage.getItem('oz_skip')==='1'}catch(e){}
-  ov.innerHTML=`<div class="rvfx"></div><div class="rvpack" style="--g:${top.col}"><div class="rvglow"></div><div class="pk"><b>${esc(SITE_NAME)}</b><span>${res.length} CARDS</span></div><small>Opening…</small></div><button class="sm rvskip" data-r="skip">Skip</button>
-  <div class="rvgrid" hidden><div class="grid">${info.map((x,i)=>`<div class="fl${x.k>=3||x.r.holo?' tease':''}" data-i="${i}" style="--g:${x.col};--d:${Math.min(i*70,1400)}ms"><div class="fli"><div class="flb card back"><span class="gm"></span></div><div class="flf">${card(x.c,{holo:x.r.holo,isNew:x.r.is_new})}</div></div></div>`).join('')}</div>
-  <div class="rvbar"><button data-r="all">Reveal all</button><button class="pri" data-r="close">Done</button><label class="rvchk"><input type="checkbox" id="rvsk" ${skipAnim?'checked':''}> Skip pack animation</label></div></div>`;
-  const pack=ov.querySelector('.rvpack'),grid=ov.querySelector('.rvgrid'),fxl=ov.querySelector('.rvfx');
+  ov.innerHTML=`<div class="rvfx"></div>
+  <div class="rvstage">${fpHTML('')}<p class="rvhint" id="rvh">${bulk?'Opening '+n+' packs. ':''}Pull the strip across to tear the pack</p></div><div class="rvmain" hidden></div>`;
+  const stage=ov.querySelector('.rvstage'),fp=stage.querySelector('.fp'),main=ov.querySelector('.rvmain'),fxl=ov.querySelector('.rvfx');
+  const tm=[],later=(f,ms)=>tm.push(setTimeout(f,ms));
   const flash=col=>{fxl.style.setProperty('--g',col);fxl.classList.remove('go');void fxl.offsetWidth;fxl.classList.add('go')};
-  let dealt=false;const tm=[];
-  const deal=()=>{if(dealt)return;dealt=true;tm.forEach(clearTimeout);pack.remove();ov.querySelector('.rvskip')?.remove();grid.hidden=false;grid.classList.add('deal')};
-  const fx=(el,x)=>{const k=x.k,g=el.style;
+  const fx=(el,x)=>{const k=x.k;
     if(k>=4){flash(x.col);ov.classList.remove('shk');void ov.offsetWidth;ov.classList.add('shk');ring(el,x.col);burst(el,x.col,38)}
     else if(k===3){ring(el,x.col);burst(el,x.col,20)}
     else if(k===2){ring(el,x.col);burst(el,x.col,8)}
     if(x.r.holo){burst(el,'#ff5ad9',10);burst(el,'#5ae6ff',10)}};
-  const flip=el=>{if(el.classList.contains('open'))return;const x=info[+el.dataset.i];el.classList.add('open','fx'+Math.min(x.k,4));if(x.r.holo)el.classList.add('hfx');setTimeout(()=>fx(el,x),380)};
+  const faceHTML=(x,i)=>`<div class="fl" data-i="${i}" style="--g:${x.col}"><div class="fli"><div class="flb card back"><span class="gm"></span></div><div class="flf">${card(x.c,{holo:x.r.holo,isNew:x.r.is_new})}</div></div></div>`;
+  const chipsHTML=()=>{const cnt={};info.forEach(x=>cnt[x.c.rarity]=(cnt[x.c.rarity]||0)+1);const hn=info.filter(x=>x.r.holo).length,nn=info.filter(x=>x.r.is_new).length;
+    return `<div class="rvchips">${RAR.slice().reverse().filter(r=>cnt[r]).map(r=>`<i style="--c:var(--${r})">${cnt[r]} ${r}</i>`).join('')}${hn?`<i style="--c:#ff7ad9">${hn} holo</i>`:''}${nn?`<i style="--c:#ef4444">${nn} new</i>`:''}</div>`};
+  let phase='tear',off=null;
+  const cleanup=()=>{tm.forEach(clearTimeout);window.removeEventListener('resize',fit);document.removeEventListener('keydown',key)};
+  /* bulk: everything face up, duplicates grouped, best first */
+  const summary=()=>{phase='sum';tm.forEach(clearTimeout);stage.remove();main.hidden=false;
+    let list=info.map(x=>({c:x.c,holo:!!x.r.holo,isNew:!!x.r.is_new,n:1,k:x.k}));
+    const g=new Map();list.forEach(x=>{const key=x.c.id+'|'+x.holo,e=g.get(key);if(e){e.n++;e.isNew=e.isNew||x.isNew}else g.set(key,{...x})});
+    list=[...g.values()].sort((a,b)=>(b.k+(b.holo?.5:0))-(a.k+(a.holo?.5:0))||a.c.id-b.c.id);
+    main.innerHTML=`<div class="rvsum"><h2>You opened ${n} packs</h2>${chipsHTML()}<div class="grid">${list.map((x,i)=>`<div style="--d:${Math.min(i*22,900)}ms">${card(x.c,{holo:x.holo,isNew:x.isNew,n:x.n})}</div>`).join('')}</div><button class="pri" data-r="close">Done</button></div>`;
+    if(top.k>=3)flash(top.col)};
+  /* single pack: cards are thrown onto the screen, then flip by themselves one at a time */
+  const fit=()=>{const d=ov.querySelector('.rvdeal');if(!d)return;
+    const N=info.length,gap=14,W=Math.min(innerWidth-32,1060),H=innerHeight-170;let rows=1,cols=N,cw=0;
+    for(rows=1;rows<=N;rows++){cols=Math.ceil(N/rows);cw=(W-gap*(cols-1))/cols;if(cw>=104)break}
+    cw=Math.min(190,cw,(H-gap*(rows-1))/rows/1.4);d.style.setProperty('--cw',Math.max(70,cw)+'px');d.style.maxWidth=Math.ceil(N/rows)*(Math.max(70,cw)+gap)+'px'};
+  const flipCard=f=>{if(!f||f.classList.contains('open'))return;const x=info[+f.dataset.i];f.classList.remove('tease');f.classList.add('open','fx'+Math.min(x.k,4));if(x.r.holo)f.classList.add('hfx');later(()=>fx(f,x),380)};
+  const finish=()=>{phase='done';const h=main.querySelector('#rvh2');if(h)h.textContent='';main.querySelector('.rvend').classList.add('show')};
+  const autoReveal=()=>{phase='flip';const cards=[...main.querySelectorAll('.rvdeal .fl')];
+    const step=()=>{const f=cards.find(c=>!c.classList.contains('open'));if(!f)return later(finish,900);
+      const x=info[+f.dataset.i],rare=x.k>=3||x.r.holo;
+      if(rare){f.classList.add('tease');later(()=>{flipCard(f);later(step,x.k>=4?2000:1400)},750)}
+      else{flipCard(f);later(step,820)}};
+    later(step,350)};
+  const deal=()=>{phase='deal';stage.remove();main.hidden=false;
+    main.innerHTML=`<div class="rvwrap"><div class="rvdeal">${info.map((x,i)=>faceHTML(x,i)).join('')}</div><div class="rvend"><p class="rvhint" id="rvh2">Tap a card to flip it early</p>${chipsHTML()}<button class="pri" data-r="close">Done</button></div></div>`;
+    fit();window.addEventListener('resize',fit);
+    const cs=[...main.querySelectorAll('.rvdeal .fl')],cx=innerWidth/2,cy=innerHeight/2;
+    cs.forEach((f,i)=>{const r=f.getBoundingClientRect();f.style.setProperty('--tx',(cx-(r.left+r.width/2))+'px');f.style.setProperty('--ty',(cy-(r.top+r.height/2))+'px');f.style.setProperty('--tr',(Math.random()*50-25)+'deg');f.style.setProperty('--td',i*110+'ms');f.classList.add('thr')});
+    later(autoReveal,info.length*110+750)};
+  /* the pull: drag the strip across the tear line */
+  const topEl=fp.querySelector('.fp-top');
+  topEl.insertAdjacentHTML('beforeend','<i class="tearfill"></i><button type="button" class="tearh" aria-label="Pull to tear open the pack"><b>›››</b></button>');
+  const h=topEl.querySelector('.tearh');
+  const tear=()=>{if(phase!=='tear')return;phase='tearing';fp.classList.remove('wait');fp.style.setProperty('--p',1);fp.classList.add('torn');bits(fp);
+    ov.querySelector('#rvh').textContent='';
+    later(()=>{fp.classList.add('open');flash(top.col)},600);
+    later(()=>bulk?summary():deal(),1150)};
+  const setP=p=>fp.style.setProperty('--p',Math.max(0,Math.min(1,p)));
+  let drag=null;
+  h.addEventListener('pointerdown',e=>{if(phase!=='tear')return;e.preventDefault();h.setPointerCapture(e.pointerId);const W=fp.getBoundingClientRect().width;drag={x:e.clientX,track:Math.max(60,W*(130/200)),p:0};fp.classList.add('pulling');fp.classList.remove('wait')});
+  h.addEventListener('pointermove',e=>{if(!drag)return;drag.p=(e.clientX-drag.x)/drag.track;setP(drag.p);if(drag.p>=.92){const d=drag;drag=null;fp.classList.remove('pulling');tear()}});
+  const endDrag=()=>{if(!drag)return;const p=drag.p;drag=null;fp.classList.remove('pulling');
+    if(phase!=='tear')return;
+    if(p<.05){fp.classList.remove('nudge');void fp.offsetWidth;fp.classList.add('nudge');setP(0);return}
+    setP(0);later(()=>fp.classList.add('wait'),400)};
+  h.addEventListener('pointerup',endDrag);h.addEventListener('pointercancel',endDrag);
+  h.addEventListener('click',e=>e.preventDefault());
+  h.addEventListener('keydown',e=>{if(['Enter',' ','ArrowRight'].includes(e.key)){e.preventDefault();e.stopPropagation();tear()}});
+  /* events */
   ov.onclick=e=>{const b=e.target.closest('[data-r]');
-    if(b){const a=b.dataset.r;
-      if(a==='close'){tm.forEach(clearTimeout);ov.remove();route()}
-      else if(a==='skip')deal();
-      else if(a==='all')ov.querySelectorAll('.fl:not(.open)').forEach((el,i)=>setTimeout(()=>flip(el),i*130));
-      return}
-    if(e.target.id==='rvsk'){try{localStorage.setItem('oz_skip',e.target.checked?'1':'0')}catch(_){}return}
-    const f=e.target.closest('.fl');if(f&&!f.classList.contains('open')&&dealt)flip(f)};
+    if(b){if(b.dataset.r==='close'){cleanup();ov.remove();route()}return}
+    const f=e.target.closest('.rvdeal .fl');if(f&&(phase==='flip'||phase==='done'))flipCard(f)};
+  const key=e=>{if(!document.body.contains(ov)){document.removeEventListener('keydown',key);return}};
+  document.addEventListener('keydown',key);
   document.body.append(ov);
-  if(skipAnim)deal();
-  else{tm.push(setTimeout(()=>pack.classList.add('shake'),650),setTimeout(()=>{pack.classList.add('burst');flash(top.col)},1450),setTimeout(deal,1800))}
+  h.focus({preventScroll:true});
+  later(()=>{if(phase==='tear')fp.classList.add('wait')},700);
 }
+
+/* ---------- friends & notifications ---------- */
+Object.assign(S,{fr:[],nt:[],lt:[],ld:[],fOK:false,fq:''});
+async function loadSocial(){
+  const me=S.user.id;
+  try{
+    const [f,n,t,d]=await Promise.all([
+      sb.from('friendships').select('*'),
+      sb.from('notifications').select('*').eq('user_id',me).order('id',{ascending:false}).limit(30),
+      sb.from('trades').select('*').eq('to_user',me).eq('status','pending'),
+      sb.from('duels').select('*').eq('opponent',me).eq('status','pending')]);
+    S.fOK=!f.error;S.fr=f.error?[]:(f.data||[]);S.nt=n.error?[]:(n.data||[]);S.lt=t.error?[]:(t.data||[]);S.ld=d.error?[]:(d.data||[]);
+  }catch(e){S.fOK=false;S.fr=[];S.nt=[]}
+}
+const frOf=id=>S.fr.find(f=>(f.requester===S.user.id&&f.addressee===id)||(f.addressee===S.user.id&&f.requester===id));
+const friendIds=()=>S.fr.filter(f=>f.status==='accepted').map(f=>f.requester===S.user.id?f.addressee:f.requester);
+const friendBtn=id=>{if(id===S.user.id||!S.fOK)return '';const f=frOf(id);
+  if(!f)return `<button class="pri" data-a="fadd" data-id="${id}">Add friend</button>`;
+  if(f.status==='accepted')return `<button data-a="frem" data-id="${id}">Friends ✓ · Remove</button>`;
+  return f.requester===S.user.id?`<button data-a="frem" data-id="${id}">Request sent · Cancel</button>`:`<button class="pri" data-a="fresp" data-id="${f.id}" data-v="1">Accept request</button>`};
+const liveNotes=()=>{const me=S.user.id,L=[];
+  S.fr.filter(f=>f.status==='pending'&&f.addressee===me).forEach(f=>L.push({text:`${plainName(f.requester)} sent you a friend request`,link:'friends'}));
+  S.lt.forEach(t=>L.push({text:`${plainName(t.from_user)} offered you a trade`,link:'trading'}));
+  S.ld.forEach(d=>L.push({text:`${plainName(d.challenger)} challenged you to a duel`,link:'duels'}));
+  const m=myM();if(m&&m.role!=='member'){const c=cl(m.clan_id);S.creq.filter(r=>r.clan_id===m.clan_id).forEach(r=>L.push({text:`${plainName(r.user_id)} wants to join ${esc(c?.name||'your clan')}`,link:'clans'}))}
+  return L};
+const bellCount=()=>S.user?liveNotes().length+S.nt.filter(n=>!n.read).length:0;
+const bellBtn=()=>{if(!S.user)return '';const c=bellCount();return `<button class="ghost sm bell" data-a="bell" title="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>${c?`<i class="bdot">${c>9?'9+':c}</i>`:''}</button>`};
+const ago=d=>{const s=Math.max(1,(Date.now()-new Date(d))/1000);return s<60?'just now':s<3600?Math.floor(s/60)+'m ago':s<86400?Math.floor(s/3600)+'h ago':Math.floor(s/86400)+'d ago'};
+function closeNtp(){document.getElementById('ntp')?.remove()}
+function openNtp(){
+  const live=liveNotes(),st=S.nt;
+  const el=document.createElement('div');el.id='ntp';
+  el.innerHTML=`<h4>Notifications</h4>${live.map(n=>`<button class="nti un" data-a="nlink" data-l="${n.link}"><span class="dot"></span>${n.text}<small>Needs your attention</small></button>`).join('')}${st.map(n=>`<button class="nti${n.read?'':' un'}" data-a="nlink" data-l="${esc((n.link||'home').replace(/^#/,''))}">${n.read?'':'<span class="dot"></span>'}${esc(n.text)}<small>${ago(n.created_at)}</small></button>`).join('')}${live.length||st.length?'':'<p class="mu" style="padding:6px 16px 18px;margin:0">You are all caught up.</p>'}`;
+  document.body.append(el);
+  if(st.some(n=>!n.read)){S.nt.forEach(n=>n.read=true);sb.rpc('mark_notifications_read').then(()=>{});renderNav()}
+}
+Object.assign(act,{
+  bell:()=>{if(document.getElementById('ntp'))closeNtp();else openNtp()},
+  nlink:b=>{closeNtp();const l=b.dataset.l||'home';if(location.hash==='#'+l)route();else location.hash=l},
+  fadd:b=>go(()=>rpc('friend_request',{p_user:b.dataset.id}),'Friend request sent'),
+  fresp:b=>go(()=>rpc('friend_respond',{p_id:+b.dataset.id,p_accept:b.dataset.v==='1'}),b.dataset.v==='1'?'Friend added':'Request declined'),
+  frem:b=>go(()=>rpc('friend_remove',{p_user:b.dataset.id}),'Done')
+});
+document.addEventListener('click',e=>{if(!e.target.closest('#ntp')&&!e.target.closest('[data-a="bell"]'))closeNtp()});
+setInterval(async()=>{if(S.user&&document.visibilityState==='visible'){try{await loadSocial();renderNav()}catch(e){}}},60000);
+
+function fRes(){const q=S.fq.toLowerCase().trim();if(!q)return '<p class="mu" style="margin:6px 0 0">Type a username to find someone.</p>';
+  const c=S.profiles.filter(p=>p.id!==S.user.id&&p.username.toLowerCase().includes(q)).slice(0,8);
+  return c.map(p=>`<div class="frrow">${pAv(p.id)}<div class="who">${nameH(p.id)}</div><div class="acts">${friendBtn(p.id)}</div></div>`).join('')||'<p class="mu" style="margin:6px 0 0">Nobody found.</p>'}
+views.friends=async()=>{
+  if(!S.fOK){app.innerHTML='<h2>Friends</h2><section class="panel"><p class="mu" style="margin:0">Friends are not set up on the database yet. Run <b>upgrade-v4.sql</b> in Supabase, then reload.</p></section>';return}
+  if(!S.sc||Date.now()-S.scAt>=60000){app.innerHTML='<p class="mu">Loading…</p>';await loadScores()}
+  const me=S.user.id,ids=friendIds().filter(prof).sort((a,b)=>uPts(b)-uPts(a));
+  const inc=S.fr.filter(f=>f.status==='pending'&&f.addressee===me),out=S.fr.filter(f=>f.status==='pending'&&f.requester===me);
+  app.innerHTML=`<div class="phead"><div><h2 style="margin:0">Friends</h2><p class="mu" style="margin:4px 0 0">${ids.length} friend${ids.length===1?'':'s'}</p></div></div>
+  <section class="panel"><h3>Add a friend</h3><input id="fq" class="srch" style="max-width:none" placeholder="Search by username" value="${esc(S.fq)}"><div id="fres" style="margin-top:12px">${fRes()}</div></section>
+  ${inc.length?`<section class="panel"><h3>Requests <span class="bdg">${inc.length}</span></h3>${inc.map(f=>`<div class="frrow">${pAv(f.requester)}<div class="who">${nameH(f.requester)}<small>wants to be your friend</small></div><div class="acts"><button class="sm pri" data-a="fresp" data-id="${f.id}" data-v="1">Accept</button><button class="sm" data-a="fresp" data-id="${f.id}" data-v="0">Decline</button></div></div>`).join('')}</section>`:''}
+  <section class="panel"><h3>Your friends</h3>${ids.map(id=>`<div class="frrow">${pAv(id)}<div class="who">${nameH(id)}<small>#${S.rk[id]||'?'} · ${fmt(uPts(id))} pts</small></div><div class="acts"><button class="sm" data-a="pview" data-id="${id}">Profile</button><a href="#trading"><button class="sm">Trade</button></a><button class="sm dng" data-a="frem" data-id="${id}">Remove</button></div></div>`).join('')||'<p class="mu" style="margin:0">No friends yet. Search for someone above.</p>'}</section>
+  ${out.length?`<section class="panel"><h3>Sent requests</h3>${out.map(f=>`<div class="frrow">${pAv(f.addressee)}<div class="who">${nameH(f.addressee)}<small>waiting for a reply</small></div><div class="acts"><button class="sm" data-a="frem" data-id="${f.addressee}">Cancel</button></div></div>`).join('')}</section>`:''}`;
+};
+document.addEventListener('input',e=>{if(e.target.id==='fq'){S.fq=e.target.value;$('#fres').innerHTML=fRes()}});
 
 const readStyle=()=>({p_icon_url:$('#f_iurl').value.trim(),p_banner_url:$('#f_burl').value.trim(),p_motto:$('#f_motto').value.trim(),p_color2:$('#f_color2').value});
 
