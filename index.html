@@ -32,8 +32,10 @@ Project: card-collecting site (Supabase + single index.html). Database changes l
                     NEEDS: run shop-v10.sql once (bitcoin management RPC + guest read access)
                     DONE (calmer): removed tear rings/flash, card shockwaves, blurry rays, screen shake; confetti only on holo/epic+ and smaller
                     NOTE: "can't sell" is client-side only; shop_sell_card on the server still needs the same rule
+[v13] DONE: Favorite button in the card popup (max 6, same list as Profile > Edit profile, must own the card, gold star on favorited cards)
+            DONE: hosts can move a card to a new # (place) from the popup; stored in cards.num, cards in between shift by one, ranks in Cards list follow it. NEEDS: run cards-num.sql once
 TODO / ideas: bug-report viewer tab in Panel; sell-price preview in inspector; pack art upload polish; enforce no-sell rule inside shop_sell_card (server side).
-Files: index.html, shop-v8.sql, shop-v9.sql, shop-v10.sql
+Files: index.html, shop-v8.sql, shop-v9.sql, shop-v10.sql, cards-num.sql
 === END CHECKPOINT ===
 -->
 <html lang="en">
@@ -726,6 +728,15 @@ main.pgin{animation:pgIn .14s ease-out}
 .mpgrid .shopart{min-width:230px;display:flex;justify-content:center}
 @media(max-width:800px){.mpgrid{grid-template-columns:1fr}}
 </style>
+<style id="v13">
+.card .top .fs{color:#ffd34d;text-shadow:0 0 8px rgba(255,184,0,.7);font-size:12px;margin-left:2px}
+.fvb.on{background:linear-gradient(#ffe27a,#ffb800);color:#2a1d00;border-color:#ffd34d;box-shadow:0 0 16px rgba(255,211,77,.45)}
+.fvb:disabled{opacity:.6;cursor:wait}
+.hostnum{margin:14px 0;padding:12px 14px;border:1px dashed rgba(165,160,255,.55);border-radius:12px;background:rgba(165,160,255,.08);display:grid;gap:8px}
+.hostnum .row{margin:0}
+.hostnum input{width:110px;font:inherit;color:var(--tx);background:#0d0d0f;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.hostnum small{font-size:12px}
+</style>
 </head>
 <body>
 <div id="bgp"></div>
@@ -838,7 +849,8 @@ function demoClient(){
     oz_pending:()=>({trades:T.trades.filter(t=>t.status==='pending'),duels:T.duels.filter(t=>t.status==='pending')}),
     oz_cancel:a=>{H6();const x=T[a.p_kind+'s'].find(t=>t.id===a.p_id);if(x)x.status='cancelled'},
     host_give_card:a=>{H6();give(a.p_user,a.p_card,a.p_holo,a.p_count)},
-    host_give_packs:a=>{H6();pr(a.p_user).packs_stored+=a.p_count}
+    host_give_packs:a=>{H6();pr(a.p_user).packs_stored+=a.p_count},
+    oz_move_card:a=>{H6();const c=cards.find(x=>x.id===a.p_card);if(!c)throw Error('Card not found');const n=x=>x.num??x.id,from=n(c),to=Math.max(1,Math.min(a.p_to,Math.max(...cards.map(n))));if(from===to)return;cards.forEach(x=>{if(x===c)return;const v=n(x);if(to<from&&v>=to&&v<from)x.num=v+1;else if(to>from&&v>from&&v<=to)x.num=v-1});c.num=to}
   });
   Object.assign(HX,{
     shop_buy:a=>{const pt=T.pack_types.find(x=>x.id===a.p_pack),w=T.user_wallet[0],cost=pt.price*a.p_qty;if(w.coins<cost)throw Error('Not enough bitcoins');w.coins-=cost;const u=T.user_packs.find(x=>x.pack_type_id===pt.id);if(u){u.count+=a.p_qty;u.bought+=a.p_qty}else T.user_packs.push({user_id:'me',pack_type_id:pt.id,count:a.p_qty,bought:a.p_qty});pt.sold+=a.p_qty},
@@ -891,11 +903,17 @@ const nm=id=>nameH(id);
 const cn=id=>esc(S.byId[id]?.name||'#'+id);
 const RAR=['common','uncommon','rare','epic','legendary'];
 
+/* ===== v13: favorites from the card popup + host card numbers (#) ===== */
+const cnum=c=>(c&&c.num!=null&&c.num!=='')?c.num:(c?c.id:'');
+const cnId=id=>cnum(S.byId[id]||{id});
+const sortCards=a=>a.slice().sort((x,y)=>(+cnum(x)-+cnum(y))||(x.id-y.id));
+const myFavs=()=>{try{const p=(S.profiles||[]).find(x=>x.id===S.user?.id);return (Array.isArray(p?.favs)?p.favs:[]).map(Number)}catch(e){return []}};
+const favMark=c=>(S.user&&!S.guest&&myFavs().includes(+c.id))?' <b class="fs" title="Your favorite">★</b>':'';
 function card(c,o={}){
   const u=c.image_url?`style="background-image:url('${esc(encodeURI(c.image_url).replace(/'/g,'%27'))}')"`:'';
-  return `<div class="card rr-${c.rarity} sty-${rr(c.rarity).style} ${o.holo?'holo':''} ${o.special?'special':''} ${o.lock?'locked':''} ${o.pop?'pop':''}" data-id="${c.id}" data-holo="${o.holo?1:0}" data-sp="${o.special?1:0}" style="--r:${/^#[0-9a-f]{6}$/i.test(c.accent||'')?c.accent:'var(--rar-'+c.rarity+')'}"><div class="top"><span>#${c.id}</span><span class="tag" style="color:${/^#/.test(c.accent||'')?ink(c.accent):'var(--ink-'+c.rarity+')'}">${rl(c.rarity)}</span></div><div class="art${c.image_url?'':' goatart'}" ${u}></div><div class="nm">${esc(c.name)}${o.holo?' (holo)':''}${c.subtitle?`<div class="sub">${esc(c.subtitle)}</div>`:''}${limTag(c)?`<div class="lim">${limTag(c)}</div>`:''}</div>${o.n>1?`<span class="cnt">×${o.n}</span>`:''}${o.isNew?'<span class="new">NEW</span>':''}${o.holo?'<i class="hf"></i><i class="hs"></i>':''}${o.special?'<i class="spf"></i><span class="spb">SPECIAL</span>':''}</div>`;
+  return `<div class="card rr-${c.rarity} sty-${rr(c.rarity).style} ${o.holo?'holo':''} ${o.special?'special':''} ${o.lock?'locked':''} ${o.pop?'pop':''}" data-id="${c.id}" data-holo="${o.holo?1:0}" data-sp="${o.special?1:0}" style="--r:${/^#[0-9a-f]{6}$/i.test(c.accent||'')?c.accent:'var(--rar-'+c.rarity+')'}"><div class="top"><span>#${cnum(c)}${favMark(c)}</span><span class="tag" style="color:${/^#/.test(c.accent||'')?ink(c.accent):'var(--ink-'+c.rarity+')'}">${rl(c.rarity)}</span></div><div class="art${c.image_url?'':' goatart'}" ${u}></div><div class="nm">${esc(c.name)}${o.holo?' (holo)':''}${c.subtitle?`<div class="sub">${esc(c.subtitle)}</div>`:''}${limTag(c)?`<div class="lim">${limTag(c)}</div>`:''}</div>${o.n>1?`<span class="cnt">×${o.n}</span>`:''}${o.isNew?'<span class="new">NEW</span>':''}${o.holo?'<i class="hf"></i><i class="hs"></i>':''}${o.special?'<i class="spf"></i><span class="spb">SPECIAL</span>':''}</div>`;
 }
-const opts=rows=>rows.map(r=>`<option value="${r.card_id}|${r.holo}">#${r.card_id} ${cn(r.card_id)}${r.holo?' (holo)':''} ×${r.count}</option>`).join('')||'<option value="">(no cards)</option>';
+const opts=rows=>rows.map(r=>`<option value="${r.card_id}|${r.holo}">#${cnId(r.card_id)} ${cn(r.card_id)}${r.holo?' (holo)':''} ×${r.count}</option>`).join('')||'<option value="">(no cards)</option>';
 const pv=v=>{const [i,h]=v.split('|');return [+i,h==='true']};
 
 async function load(){
@@ -904,7 +922,7 @@ async function load(){
     sb.from('inventory').select('*').eq('user_id',S.user.id),
     sb.from('profiles').select('*'),
     sb.from('profiles').select('*').eq('id',S.user.id).single()]);
-  S.cards=c.data||[];S.byId=Object.fromEntries(S.cards.map(x=>[x.id,x]));
+  S.cards=sortCards(c.data||[]);S.byId=Object.fromEntries(S.cards.map(x=>[x.id,x]));
   S.inv=i.data||[];S.profiles=p.data||[];S.me=m.data;
   S.st=await rpc('get_my_status');S.stAt=Date.now();
   try{const {data}=await sb.from('settings').select('*');S.cfg=Object.fromEntries((data||[]).map(r=>[r.key,r.value]))}catch(e){S.cfg={}}
@@ -988,7 +1006,7 @@ const GUEST_ID='00000000-0000-0000-0000-000000000000';
 async function loadGuest(){
   S.guest=true;S.user={id:GUEST_ID};S.me={id:GUEST_ID,username:'Guest',packs_opened:0};
   S.inv=[];S.so=[];S.st={packs:0,max:0,seconds_to_next:null};S.stAt=Date.now();S.fr=[];S.nt=[];S.lt=[];S.ld=[];
-  try{const [c,p]=await Promise.all([sb.from('cards').select('*').order('id'),sb.from('profiles').select('*')]);S.cards=c.data||[];S.byId=Object.fromEntries(S.cards.map(x=>[x.id,x]));S.profiles=p.data||[]}catch(e){console.error(e)}
+  try{const [c,p]=await Promise.all([sb.from('cards').select('*').order('id'),sb.from('profiles').select('*')]);S.cards=sortCards(c.data||[]);S.byId=Object.fromEntries(S.cards.map(x=>[x.id,x]));S.profiles=p.data||[]}catch(e){console.error(e)}
   try{const {data}=await sb.from('settings').select('*');S.cfg=Object.fromEntries((data||[]).map(r=>[r.key,r.value]))}catch(e){S.cfg={}}
   await loadV6();await loadClans();await loadExtra();S.scAt=0;
 }
@@ -1057,9 +1075,12 @@ function inspect(id,holo,special){
   const c=S.byId[id];if(!c)return;const o=odds(c);
   const own=h=>S.inv.find(r=>r.card_id===id&&r.holo===h)?.count||0;
   const kv=(k,v)=>`<div class="kv"><span>${k}</span><b>${v}</b></div>`;
+  const fav=myFavs().includes(id);
+  const favBtn=(S.user&&!S.guest)?`<button class="sm fvb${fav?' on':''}" data-i="fav" title="${myFavs().length} / 6 favorites">${fav?'★ Favorited':'☆ Favorite'}</button>`:'';
+  const hostBox=(S.host&&!S.guest)?`<div class="hostnum"><b>Host: change this card's # (place)</b><div class="row"><input id="nm_in" type="number" min="1" max="99999" value="${esc(cnum(c))}"><button class="sm pri" data-i="numset">Move to #</button></div><small class="mu">The card takes that place and the cards in between shift by one.</small></div>`:'';
   const el=document.createElement('div');el.className='insp';
-  el.innerHTML=`<div class="ib"><div class="stage"><div class="tilt">${card(c,{holo,special})}<div class="cbk">${esc(SITE_NAME)}</div></div><div class="row"><button class="sm" data-i="flip">Flip</button><button class="sm" data-i="reset">Reset</button><button class="sm" data-i="holo">${holo?'Show normal':'Show holo'}</button></div></div>
-  <div class="info"><button class="sm x" data-i="x">Close</button><h2>#${c.id} ${esc(c.name)}</h2><span class="tag" style="--r:var(--rar-${c.rarity});color:var(--ink-${c.rarity})">${rl(c.rarity)}</span>
+  el.innerHTML=`<div class="ib"><div class="stage"><div class="tilt">${card(c,{holo,special})}<div class="cbk">${esc(SITE_NAME)}</div></div><div class="row"><button class="sm" data-i="flip">Flip</button><button class="sm" data-i="reset">Reset</button><button class="sm" data-i="holo">${holo?'Show normal':'Show holo'}</button>${favBtn}</div></div>
+  <div class="info"><button class="sm x" data-i="x">Close</button><h2>#${cnum(c)} ${esc(c.name)}</h2><span class="tag" style="--r:var(--rar-${c.rarity});color:var(--ink-${c.rarity})">${rl(c.rarity)}</span>
   ${c.subtitle?`<p class="mu">${esc(c.subtitle)}</p>`:''}
   ${kv('Score value',`${pts(c).toLocaleString()} (${(pts(c)*3).toLocaleString()} as a holo)`)}
   ${kv('Drop chance',`${pct(o.p)} per card (${oneIn(o.p)}) · ${pct(o.pack)} per pack`)}
@@ -1069,7 +1090,7 @@ function inspect(id,holo,special){
   ${soN(id)?kv('Special (shop)',soN(id)):''}
   ${c.tags?.length?kv('Tags',c.tags.map(t=>`<i class="chip">${esc(t)}</i>`).join(' ')):''}
   ${c.blurb?`<p>${esc(c.blurb)}</p>`:''}
-  <div class="owners"><button class="sm" data-i="owners">Who owns this card</button><div class="olist" hidden></div></div></div></div>`;
+  ${hostBox}<div class="owners"><button class="sm" data-i="owners">Who owns this card</button><div class="olist" hidden></div></div></div></div>`;
   const tl=el.querySelector('.tilt'),st=el.querySelector('.stage');let fl=0;
   st.onpointermove=e=>{const r=tl.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;tl.style.setProperty('--ry',x*26+'deg');tl.style.setProperty('--rx',-y*26+'deg')};
   st.onpointerleave=()=>{tl.style.setProperty('--rx','0deg');tl.style.setProperty('--ry','0deg')};
@@ -1079,8 +1100,43 @@ function inspect(id,holo,special){
     else if(a==='reset'){fl=0;tl.style.setProperty('--fl','0deg')}
     else if(a==='holo')inspect(id,!holo,special)
     else if(a==='owners')ownersToggle(el,id)
+    else if(a==='fav')toggleFav(id,el)
+    else if(a==='numset')setCardNum(id,el.querySelector('#nm_in')?.value,holo,special)
     else{const u=e.target.closest('.oi[data-u]');if(u){el.remove();act.pview({dataset:{id:u.dataset.u}})}}};
+  el.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='nm_in'){e.preventDefault();setCardNum(id,e.target.value,holo,special)}});
   document.body.append(el);
+}
+async function toggleFav(id,el){
+  if(S.guest||!S.user)return toast('Log in with Discord to favorite cards.',1);
+  const btn=el&&el.querySelector('[data-i=fav]'),cur0=myFavs(),has=cur0.includes(id);
+  if(!has){
+    if(!S.inv.some(r=>r.card_id===id)&&!soN(id))return toast('You can only favorite cards you own.',1);
+    if(cur0.length>=6)return toast('You can have up to 6 favorites. Un-favorite one first.',1);
+  }
+  const favs=has?cur0.filter(v=>v!==id):[...cur0,id],me=(S.profiles||[]).find(x=>x.id===S.user.id)||S.me||{};
+  if(btn)btn.disabled=true;
+  try{
+    await rpc('update_my_profile',{p_bio:me.bio||'',p_banner:me.banner_url||'',p_accent:hex(me.accent)?me.accent:'#f2f2f3',p_name_color:hex(me.name_color)?me.name_color:'',p_favs:favs});
+    try{await sb.from('profiles').update({favs}).eq('id',S.user.id)}catch(e){}
+    const p=(S.profiles||[]).find(x=>x.id===S.user.id);if(p)p.favs=favs;if(S.me)S.me.favs=favs;
+    if(S.pef)S.pef=favs.slice();pfavDraw();
+    if(btn){btn.textContent=has?'☆ Favorite':'★ Favorited';btn.classList.toggle('on',!has);btn.title=favs.length+' / 6 favorites'}
+    const sp=el&&el.querySelector('.tilt .card .top span'),cc=S.byId[id];if(sp&&cc)sp.innerHTML='#'+cnum(cc)+favMark(cc);
+    toast(has?'Removed from favorites':`Added to favorites (${favs.length} / 6)`);
+    if(['profile','collection','cards'].includes(cur()))route();
+  }catch(e){console.error(e)}
+  if(btn)btn.disabled=false;
+}
+async function setCardNum(id,val,holo,special){
+  if(!S.host)return toast('Hosts only.',1);
+  const want=Math.round(+val),c=S.byId[id];if(!c)return;
+  if(!(want>=1&&want<=99999))return toast('Enter a number from 1 to 99999.',1);
+  if(want===+cnum(c))return toast('This card is already #'+want+'.');
+  const r=await sb.rpc('oz_move_card',{p_card:id,p_to:want});
+  if(r.error){const m=String(r.error.message||'');toast(/could not find|schema cache|does not exist/i.test(m)?'Run cards-num.sql once in the Supabase SQL editor, then try again.':m,1);return}
+  try{await load()}catch(e){console.error(e)}
+  const now=S.byId[id];toast(`Card moved to #${now?cnum(now):want}`);
+  route();inspect(id,holo,special);
 }
 document.addEventListener('click',e=>{const c=e.target.closest('.card[data-id]');if(c&&!c.closest('.tilt'))inspect(+c.dataset.id,c.dataset.holo==='1',c.dataset.sp==='1')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelector('.insp')?.remove()});
@@ -1464,7 +1520,7 @@ views.profile=async()=>{
   const own=new Set(rows.map(r=>r.card_id)),hset=new Set(rows.filter(r=>r.holo).map(r=>r.card_id));
   const bimg=bgu(p.banner_url)||(best?cardBg(best.c):'');
   const bst=bimg?`background-image:linear-gradient(transparent 35%,rgba(8,8,10,.7)),${bimg}`:`background-image:linear-gradient(135deg,color-mix(in srgb,${acc} 50%,#000),#0b0b0d)`;
-  const bl=!p.banner_url&&best&&best.c.image_url?`<span class="pfl">#${best.c.id} ${esc(best.c.name)}</span>`:'';
+  const bl=!p.banner_url&&best&&best.c.image_url?`<span class="pfl">#${cnum(best.c)} ${esc(best.c.name)}</span>`:'';
   const owned=S.cards.filter(x=>own.has(x.id)).sort((a,b)=>pts(b)-pts(a));
   const favs=(Array.isArray(p.favs)?p.favs:[]).map(Number);
   const favCards=favs.map(id=>S.byId[id]).filter(Boolean);
@@ -1503,9 +1559,9 @@ function pCardMatch(c){
   return q.split(/\s+/).every(w=>hay.includes(w))}
 function pCardRows(){
   const l=S.cards.filter(pCardMatch),so=S.xs||'id';
-  l.sort(so==='name'?(a,b)=>String(a.name).localeCompare(String(b.name))||a.id-b.id:so==='rarity'?(a,b)=>RAR.indexOf(b.rarity)-RAR.indexOf(a.rarity)||a.id-b.id:so==='points'?(a,b)=>pts(b)-pts(a)||a.id-b.id:so==='new'?(a,b)=>b.id-a.id:(a,b)=>a.id-b.id);
+  l.sort(so==='name'?(a,b)=>String(a.name).localeCompare(String(b.name))||a.id-b.id:so==='rarity'?(a,b)=>RAR.indexOf(b.rarity)-RAR.indexOf(a.rarity)||(+cnum(a)-+cnum(b))||(a.id-b.id):so==='points'?(a,b)=>pts(b)-pts(a)||a.id-b.id:so==='new'?(a,b)=>b.id-a.id:(a,b)=>(+cnum(a)-+cnum(b))||(a.id-b.id));
   if(!l.length)return '<p class="mu">No cards match.</p>';
-  return `<p class="mu" style="margin:0 0 10px">Showing ${l.length} of ${S.cards.length} cards</p><div class="tw ctl"><table><tr><th>#</th><th>Card</th><th>Rarity</th><th>Weight</th><th>Points</th><th>Drop chance</th><th>Status</th><th></th></tr>${l.map(c=>{const o=odds(c);return `<tr><td>${c.id}</td><td><span class="mini" style="${esc(cardBg(c)?'background-image:'+cardBg(c):'')}"></span>${esc(c.name)}</td><td><span class="tag" style="--r:var(--rar-${c.rarity})">${rl(c.rarity)}</span></td><td>${c.weight??1}</td><td>${fmt(pts(c))}${c.points!=null?' *':''}</td><td>${pct(o.p)}</td><td>${c.enabled===false?'<span class="bdg lk">OFF</span>':'<span class="bdg">ON</span>'}</td><td><div class="acts"><button class="sm" data-a="xctog" data-id="${c.id}" data-v="${c.enabled===false?1:0}">${c.enabled===false?'Enable':'Disable'}</button><button class="sm pri" data-a="xcedit" data-id="${c.id}">Edit</button></div></td></tr>`}).join('')}</table></div><p class="mu" style="margin:10px 0 0">* custom point value</p>`;
+  return `<p class="mu" style="margin:0 0 10px">Showing ${l.length} of ${S.cards.length} cards</p><div class="tw ctl"><table><tr><th>#</th><th>Card</th><th>Rarity</th><th>Weight</th><th>Points</th><th>Drop chance</th><th>Status</th><th></th></tr>${l.map(c=>{const o=odds(c);return `<tr><td>${cnum(c)}</td><td><span class="mini" style="${esc(cardBg(c)?'background-image:'+cardBg(c):'')}"></span>${esc(c.name)}</td><td><span class="tag" style="--r:var(--rar-${c.rarity})">${rl(c.rarity)}</span></td><td>${c.weight??1}</td><td>${fmt(pts(c))}${c.points!=null?' *':''}</td><td>${pct(o.p)}</td><td>${c.enabled===false?'<span class="bdg lk">OFF</span>':'<span class="bdg">ON</span>'}</td><td><div class="acts"><button class="sm" data-a="xctog" data-id="${c.id}" data-v="${c.enabled===false?1:0}">${c.enabled===false?'Enable':'Disable'}</button><button class="sm pri" data-a="xcedit" data-id="${c.id}">Edit</button></div></td></tr>`}).join('')}</table></div><p class="mu" style="margin:10px 0 0">* custom point value</p>`;
 }
 function ceForm(c){
   return `<div id="cef" class="cform"><div class="fg">
@@ -1568,7 +1624,7 @@ function pRolesTab(){
 function pToolsTab(){
   const pl=S.profiles.slice().sort(byName),po=pl.map(p=>`<option value="${p.id}">${esc(p.username)}</option>`).join(''),ann=(S.cfg||{}).announcement||'';
   return `<div class="tg">
-  ${can('give')?`<section class="panel"><h3>Give cards</h3><div class="cform" style="display:grid;gap:10px"><select id="tg_u">${po}</select><select id="tg_c">${S.cards.map(c=>`<option value="${c.id}">#${c.id} ${esc(c.name)} (${rl(c.rarity)})</option>`).join('')}</select><label class="chk"><input id="tg_h" type="checkbox"> Holo version</label><label>Amount<input id="tg_n" type="number" min="1" max="1000" value="1"></label><div><button class="pri" data-a="xtcard">Give cards</button></div></div></section>`:''}
+  ${can('give')?`<section class="panel"><h3>Give cards</h3><div class="cform" style="display:grid;gap:10px"><select id="tg_u">${po}</select><select id="tg_c">${S.cards.map(c=>`<option value="${c.id}">#${cnum(c)} ${esc(c.name)} (${rl(c.rarity)})</option>`).join('')}</select><label class="chk"><input id="tg_h" type="checkbox"> Holo version</label><label>Amount<input id="tg_n" type="number" min="1" max="1000" value="1"></label><div><button class="pri" data-a="xtcard">Give cards</button></div></div></section>`:''}
   ${can('give')?`<section class="panel"><h3>Give packs</h3><div class="cform" style="display:grid;gap:10px"><select id="tp_u">${po}</select><label>Amount<input id="tp_n" type="number" min="1" max="100" value="1"></label><div><button class="pri" data-a="xtpack">Give packs</button></div></div></section>`:''}
   ${can('settings')?`<section class="panel"><h3>Announcement banner</h3><p class="mu">Shown at the top of the site for everyone.</p><div class="cform" style="display:grid;gap:10px"><input id="an_t" maxlength="200" value="${esc(ann)}" placeholder="Event this weekend: double holo chance!"><div class="row" style="margin:0"><button class="pri" data-a="xtann" data-v="1">Post</button><button data-a="xtann" data-v="0">Clear</button></div></div></section>`:''}
   ${can('moderate')?`<section class="panel"><h3>Reset a profile</h3><p class="mu">Clears a player's banner and favorite cards (moderation).</p><div class="cform" style="display:grid;gap:10px"><select id="tr_u">${po}</select><div><button class="dng" data-a="xtclear">Reset profile</button></div></div></section>`:''}</div>`;
@@ -1952,9 +2008,9 @@ function pPlayerView(){
   <div class="stats"><div class="stat"><b>${fmt(p.packs_stored??0)}</b>Stored packs</div><div class="stat"><b>${fmt(p.packs_opened??0)}</b>Packs opened</div><div class="stat"><b>${fmt(S.puInv.reduce((a,r)=>a+r.count,0))}</b>Cards</div><div class="stat"><b>${p.duel_wins??0} / ${p.duel_losses??0}</b>Duels W/L</div></div></section>
   ${!S.v6?needV6:`<div class="tg">
   ${can('give')?`<section class="panel"><h3>Packs</h3><div class="row"><input id="pu_n" type="number" min="0" value="${p.packs_stored??0}" style="width:110px"><button class="sm pri" data-a="pdo" data-w="setpacks">Set stored packs</button></div></section>
-  <section class="panel"><h3>Give a card</h3><div class="row"><select id="pu_c">${S.cards.map(c=>`<option value="${c.id}">#${c.id} ${esc(c.name)} (${rl(c.rarity)})</option>`).join('')}</select><label class="chk"><input id="pu_h" type="checkbox"> Holo</label><input id="pu_k" type="number" min="1" max="1000" value="1" style="width:80px"><button class="sm pri" data-a="pdo" data-w="give">Give</button></div></section>`:''}
+  <section class="panel"><h3>Give a card</h3><div class="row"><select id="pu_c">${S.cards.map(c=>`<option value="${c.id}">#${cnum(c)} ${esc(c.name)} (${rl(c.rarity)})</option>`).join('')}</select><label class="chk"><input id="pu_h" type="checkbox"> Holo</label><input id="pu_k" type="number" min="1" max="1000" value="1" style="width:80px"><button class="sm pri" data-a="pdo" data-w="give">Give</button></div></section>`:''}
   ${can('moderate')?`<section class="panel"><h3>Moderation</h3>${self||host?'<p class="mu">Hosts cannot be banned.</p>':S.puBan?`<p class="mu">Reason: ${esc(S.puBan.reason||'none given')}</p><button class="sm pri" data-a="pdo" data-w="unban">Unban</button>`:`<div class="row"><input id="pu_why" class="srch" maxlength="200" placeholder="Reason (the player sees this)">${sure('ban','Ban')}</div>`}<div class="row" style="margin:12px 0 0">${sure('profile','Reset profile')}${sure('reset_stats','Reset stats')}${sure('wipe_cards','Delete all cards')}</div></section>`:''}</div>
-  <section class="panel"><h3>Their cards</h3>${S.puInv.map(r=>`<div class="item"><span>#${r.card_id} ${cn(r.card_id)}${r.holo?' (holo)':''} <span class="mu">×${r.count} · ${rl(S.byId[r.card_id]?.rarity||'')}</span></span>${can('give')?`<span class="acts"><button class="sm" data-a="take" data-c="${r.card_id}" data-h="${r.holo?1:0}" data-n="1">Remove 1</button><button class="sm dng" data-a="take" data-c="${r.card_id}" data-h="${r.holo?1:0}" data-n="${r.count}">Remove all</button></span>`:''}</div>`).join('')||'<p class="mu">No cards yet.</p>'}</section>`}`;
+  <section class="panel"><h3>Their cards</h3>${S.puInv.map(r=>`<div class="item"><span>#${cnId(r.card_id)} ${cn(r.card_id)}${r.holo?' (holo)':''} <span class="mu">×${r.count} · ${rl(S.byId[r.card_id]?.rarity||'')}</span></span>${can('give')?`<span class="acts"><button class="sm" data-a="take" data-c="${r.card_id}" data-h="${r.holo?1:0}" data-n="1">Remove 1</button><button class="sm dng" data-a="take" data-c="${r.card_id}" data-h="${r.holo?1:0}" data-n="${r.count}">Remove all</button></span>`:''}</div>`).join('')||'<p class="mu">No cards yet.</p>'}</section>`}`;
 }
 const playersOld=pPlayerRows;
 pPlayersTab=()=>{
@@ -1967,7 +2023,7 @@ pPlayersTab=()=>{
 const toolsOld=pToolsTab;
 pToolsTab=()=>{
   let h=toolsOld();
-  if(can('give'))h+=`<section class="panel"><h3>Give everyone</h3><p class="mu">Goes to all ${S.profiles.length} players.</p><div class="row"><label>Packs <input id="ge_p" type="number" min="1" max="100" value="1" style="width:80px"></label><button class="sm pri" data-a="geall" data-w="packs">${S.pd==='gp'?'Click again to confirm':'Give packs to all'}</button></div><div class="row" style="margin:0"><select id="ge_c">${S.cards.map(c=>`<option value="${c.id}">#${c.id} ${esc(c.name)}</option>`).join('')}</select><button class="sm pri" data-a="geall" data-w="card">${S.pd==='gc'?'Click again to confirm':'Give card to all'}</button></div></section>`;
+  if(can('give'))h+=`<section class="panel"><h3>Give everyone</h3><p class="mu">Goes to all ${S.profiles.length} players.</p><div class="row"><label>Packs <input id="ge_p" type="number" min="1" max="100" value="1" style="width:80px"></label><button class="sm pri" data-a="geall" data-w="packs">${S.pd==='gp'?'Click again to confirm':'Give packs to all'}</button></div><div class="row" style="margin:0"><select id="ge_c">${S.cards.map(c=>`<option value="${c.id}">#${cnum(c)} ${esc(c.name)}</option>`).join('')}</select><button class="sm pri" data-a="geall" data-w="card">${S.pd==='gc'?'Click again to confirm':'Give card to all'}</button></div></section>`;
   if(can('give')){const po2=S.profiles.map(p=>`<option value="${p.id}">${esc(plainName(p.id))}${typeof p.packs_stored==='number'?' (now '+p.packs_stored+')':''}</option>`).join('');
     h+=`<section class="panel"><h3>Set pack count</h3><p class="mu">Sets the exact number of stored packs a player has.</p><div class="row"><select id="ts_u">${po2}</select><label>Packs <input id="ts_n" type="number" min="0" max="1000" value="0" style="width:90px"></label><button class="sm pri" data-a="xtset">Set</button></div></section>`}
   if(S.v6&&can('moderate')){const P=S.pend;
@@ -2067,7 +2123,7 @@ Object.assign(act,{
 Object.assign(S,{cq:'',cr:[],cs:'rank',cpg:1,co:'all'});
 views.cards=()=>{
   const CPP=50,ownN=new Map();S.inv.forEach(r=>ownN.set(r.card_id,(ownN.get(r.card_id)||0)+r.count));
-  const rk=new Map([...S.cards].sort((a,b)=>RAR.indexOf(b.rarity)-RAR.indexOf(a.rarity)||a.id-b.id).map((c,i)=>[c.id,i+1]));
+  const rk=new Map([...S.cards].sort((a,b)=>RAR.indexOf(b.rarity)-RAR.indexOf(a.rarity)||(+cnum(a)-+cnum(b))||(a.id-b.id)).map((c,i)=>[c.id,i+1]));
   app.innerHTML=`<h2>Cards</h2><div class="ctools"><input id="cq" type="search" placeholder="Search name or rank" value="${esc(S.cq)}"><div class="rchips">${RAR.map(r=>`<button type="button" class="rchip${S.cr.includes(r)?' on':''}" data-rc="${r}" style="--c:var(--rar-${r})"><i></i>${rl(r)}</button>`).join('')}</div><select id="co"><option value="all">All cards</option><option value="owned">Owned</option><option value="missing">Not owned</option></select></div>
   <div class="ctools2"><span class="mu" id="cn"></span><select id="cs"><option value="rank">Rank (highest first)</option><option value="rankr">Rank (lowest first)</option><option value="name">Name A to Z</option><option value="owned">Owned first</option></select></div><div id="ctab"></div>
   <p class="mu" style="margin-top:14px">Pack odds per card: ${oddsText()}. Holo chance is ${+(Math.min(1,((S.cfg||{}).holo_chance??.08)*num('holo_boost',1))*100).toFixed(1)}% unless a card has its own.</p>`;
@@ -2145,7 +2201,7 @@ views.trading=async()=>{
 };
 async function tdBuilder(){const T=S.tb;
   if(!T.theirs){const r=await sb.from('inventory').select('*').eq('user_id',T.to);T.theirs=r.data||[]}
-  const rk=new Map([...S.cards].sort((a,b)=>RAR.indexOf(b.rarity)-RAR.indexOf(a.rarity)||a.id-b.id).map((c,i)=>[c.id,i+1]));
+  const rk=new Map([...S.cards].sort((a,b)=>RAR.indexOf(b.rarity)-RAR.indexOf(a.rarity)||(+cnum(a)-+cnum(b))||(a.id-b.id)).map((c,i)=>[c.id,i+1]));
   const myOwn=new Map(),thOwn=new Map();S.inv.forEach(r=>myOwn.set(r.card_id,(myOwn.get(r.card_id)||0)+r.count));T.theirs.forEach(r=>thOwn.set(r.card_id,(thOwn.get(r.card_id)||0)+r.count));
   const on=plainName(T.to),F=T.f||(T.f={give:{q:'',s:'rank',r:'all',k:'all',dup:0,oth:0,lim:40},get:{q:'',s:'rank',r:'all',k:'all',dup:0,oth:0,lim:40}});
   const panel=sd=>`<section class="panel tbp"><h3>${sd==='give'?'You give':'You get from '+on}</h3><input class="srch tq" data-s="${sd}" placeholder="Search name or rank" value="${esc(F[sd].q)}"><div class="tbf"><select class="ts" data-s="${sd}"><option value="rank">Rank (highest first)</option><option value="rankr">Rank (lowest first)</option><option value="name">Name A to Z</option><option value="val">Value (highest first)</option></select><select class="tr" data-s="${sd}"><option value="all">All rarities</option>${RAR.map(r=>`<option value="${r}">${rl(r)}</option>`).join('')}</select><select class="tkk" data-s="${sd}"><option value="all">Normal + holo</option><option value="n">Normal only</option><option value="h">Holo only</option></select></div><div class="tbc"><label class="chk"><input type="checkbox" class="td" data-s="${sd}"> Duplicates only</label><label class="chk"><input type="checkbox" class="to" data-s="${sd}"> ${sd==='give'?on+" doesn't have it":"I don't have it"}</label></div><div class="tbg" data-s="${sd}"></div><button class="ghost sm tmore" data-s="${sd}" hidden>Show more</button></section>`;
@@ -2399,7 +2455,7 @@ const slPrev=()=>{const el=$('#sl_pv');if(!el||!$('#sl_card'))return;const id=pa
 
 /* ---------- home: best cards (top 20), shown under Recently pulled ---------- */
 function bestCardsHTML(){
-  const l=(S.cards||[]).filter(c=>c.enabled!==false).slice().sort((a,b)=>pts(b)-pts(a)||RAR.indexOf(b.rarity)-RAR.indexOf(a.rarity)||a.id-b.id).slice(0,20);
+  const l=(S.cards||[]).filter(c=>c.enabled!==false).slice().sort((a,b)=>pts(b)-pts(a)||RAR.indexOf(b.rarity)-RAR.indexOf(a.rarity)||(+cnum(a)-+cnum(b))||(a.id-b.id)).slice(0,20);
   if(!l.length)return '';
   return `<section class="panel bestsec"><h2>Best cards</h2><div class="strip bests">${l.map((c,i)=>`<div class="bi"><span class="bn">${i+1}</span>${card(c)}<div class="bpts">${fmt(pts(c))} pts</div></div>`).join('')}</div></section>`}
 {const _hb=views.home;views.home=function(){const r=_hb.apply(this,arguments);
@@ -2698,7 +2754,7 @@ function pQuestsTab(){
     <label>Task<select id="q_kind">${Object.entries(QK).map(([k,v])=>`<option value="${k}" ${e.kind===k?'selected':''}>${v}</option>`).join('')}</select></label>
     <label>How many<input id="q_target" type="number" min="1" value="${e.target}"></label>
     <label>Reward<select id="q_rar">${RAR.map(r=>`<option value="${r}" ${e.reward_rarity===r?'selected':''}>Random ${rl(r)}</option>`).join('')}</select></label>
-    <label>…or one exact card<select id="q_card"><option value="">No, use random</option>${S.cards.map(c=>`<option value="${c.id}" ${+e.reward_card===c.id?'selected':''}>#${c.id} ${esc(c.name)}</option>`).join('')}</select></label>
+    <label>…or one exact card<select id="q_card"><option value="">No, use random</option>${S.cards.map(c=>`<option value="${c.id}" ${+e.reward_card===c.id?'selected':''}>#${cnum(c)} ${esc(c.name)}</option>`).join('')}</select></label>
     <label>Copies<input id="q_count" type="number" min="1" max="20" value="${e.reward_count}"></label>
     <label class="chk"><input id="q_en" type="checkbox" ${e.enabled?'checked':''}> In the daily rotation</label></div>
     <div class="row" style="margin:12px 0 0"><button class="pri" data-a="qsave">Save quest</button><button data-a="qx">Cancel</button></div></div></section>`:'';
