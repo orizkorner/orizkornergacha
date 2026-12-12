@@ -760,6 +760,8 @@ main.pgin{animation:pgIn .14s ease-out}
 @media(max-width:560px){.sa{width:36px;height:36px}.sa.l{left:-6px}.sa.r{right:-6px}}
 /* rarity label no longer overlaps the number on small cards */
 .card .top{gap:6px}.card .top span:first-child{flex:none}.card .top .tag,.card .top span:last-child:not(:first-child){font-size:10px;padding:2px 6px;min-width:0;white-space:nowrap}
+#pcoll[hidden]{display:none}
+#pcoll .row{margin:0 0 14px}
 /* login warning */
 .lwo{position:fixed;inset:0;z-index:80;background:#000c;backdrop-filter:blur(6px);display:grid;place-items:center;padding:18px;overflow:auto}
 .lwb{max-width:520px;width:100%;box-sizing:border-box;background:linear-gradient(160deg,#171719,#0a0a0b);border:2px solid #ffd34d;border-radius:18px;padding:28px;box-shadow:0 0 60px rgba(255,211,77,.25);text-align:center}
@@ -2925,6 +2927,29 @@ function slEnhance(){app.querySelectorAll('.strip').forEach(st=>{if(st.parentEle
   st.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)&&st.scrollWidth>st.clientWidth+4){/* let page scroll normally */}},{passive:true});
   requestAnimationFrame(upd)})}
 {const _hs=views.home;views.home=function(){const r=_hs.apply(this,arguments);try{slEnhance()}catch(e){console.error(e)}return r}}
+
+/* ================= see another player's collection from their profile ================= */
+function pcDraw(uid){const g=$('#pcg');if(!g)return;const F=S.pcF||(S.pcF={own:'owned',rar:'all'});
+  const rows=S.invBy[uid]||[],m=new Map(rows.map(r=>[r.card_id+'|'+r.holo,r.count]));
+  const uniq=new Set(rows.map(r=>r.card_id)).size;
+  let h='',n=0;
+  for(const c of plGet().order){if(F.rar!=='all'&&c.rarity!==F.rar)continue;
+    const a=m.get(c.id+'|false'),b=m.get(c.id+'|true');
+    if(F.own==='holo'){if(b){h+=card(c,{holo:1,n:b});n++}}
+    else{if(a){h+=card(c,{n:a});n++}if(b){h+=card(c,{holo:1,n:b});n++}}}
+  g.innerHTML=h||'<p class="mu">Nothing here yet.</p>';
+  const t=$('#pcn');if(t)t.textContent=uniq+' unique card'+(uniq===1?'':'s')+' · showing '+n}
+{const _pf2=views.profile;views.profile=async function(){await _pf2.apply(this,arguments);
+  try{const uid=S.pvid&&prof(S.pvid)?S.pvid:S.user.id;if(uid===S.user.id)return;
+    if(S.pcU!==uid){S.pcU=uid;S.pcO=0;S.pcF={own:'owned',rar:'all'}}
+    const pfa=app.querySelector('.pfa');if(pfa)pfa.insertAdjacentHTML('afterbegin','<button class="pri" data-pcoll>View collection</button>');
+    app.insertAdjacentHTML('beforeend',`<section class="panel" id="pcoll" ${S.pcO?'':'hidden'}><h2>${esc(prof(uid).username)}'s collection</h2><p class="mu" id="pcn"></p><div class="row"><select id="pc_o"><option value="owned">Owned</option><option value="holo">Holo only</option></select><select id="pc_r"><option value="all">All rarities</option>${RAR.map(r=>`<option value="${r}">${rl(r)}</option>`).join('')}</select></div><div class="grid" id="pcg"></div></section>`);
+    $('#pc_o').value=S.pcF.own;$('#pc_r').value=S.pcF.rar;pcDraw(uid)}catch(e){console.error(e)}}}
+document.addEventListener('change',e=>{if(e.target.id!=='pc_o'&&e.target.id!=='pc_r')return;
+  S.pcF={own:$('#pc_o').value,rar:$('#pc_r').value};pcDraw(S.pcU)});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pcoll]');if(!b)return;
+  const sec=$('#pcoll');if(!sec)return;S.pcO=sec.hidden?1:0;sec.hidden=!S.pcO;b.textContent=S.pcO?'Hide collection':'View collection';
+  if(S.pcO)sec.scrollIntoView({behavior:'smooth',block:'start'})});
 
 /* ================= login warning before Discord ================= */
 {const _login=act.login;
