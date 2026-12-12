@@ -51,7 +51,7 @@ h2{margin:0 0 14px}.mu{color:var(--mu)}
 .locked{filter:grayscale(1) brightness(.3)}
 .back{--r:#4a4a52;cursor:pointer;display:grid;place-items:center;font-size:56px;color:#4a4a52;background:repeating-linear-gradient(45deg,#0d0d0f,#0d0d0f 10px,#151518 10px,#151518 20px)}
 .pop{animation:pop .35s ease-out}@keyframes pop{from{transform:scale(.7) rotateY(90deg);opacity:0}}
-.legendary.pop,.epic.pop{box-shadow:0 0 28px var(--r)}
+.rr-legendary.pop,.rr-epic.pop{box-shadow:0 0 28px var(--r)}
 .ov{position:fixed;inset:0;background:#000d;z-index:20;overflow:auto;padding:30px 18px}
 .ov .grid{max-width:900px;margin:0 auto 20px}
 table{width:100%;border-collapse:collapse}td,th{padding:10px;text-align:left;border-bottom:1px solid var(--line)}th{color:var(--mu)}
@@ -118,6 +118,18 @@ td img{width:28px;height:28px;border-radius:6px;vertical-align:middle;margin-rig
 .ubtn .row{margin:0}
 .upl.busy .ubox{opacity:.6;pointer-events:none}
 .upl small{font-size:11px;color:var(--mu)}
+
+.card .tag{white-space:nowrap}
+.card .lim{font-size:10px;font-weight:700;color:var(--r);letter-spacing:.02em}
+.card.sty-glow{animation:szg 1.8s ease-in-out infinite}
+@keyframes szg{50%{box-shadow:0 0 34px var(--r),0 0 8px var(--r)}}
+.card.sty-shine .art{position:relative}
+.card.sty-shine .art::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);background-size:300% 100%;animation:szs 2.6s linear infinite;pointer-events:none}
+@keyframes szs{from{background-position:150% 0}to{background-position:-50% 0}}
+.card.sty-rainbow{animation:szr 4s linear infinite;box-shadow:0 0 24px var(--r)}
+@keyframes szr{to{filter:hue-rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.card.sty-glow,.card.sty-rainbow,.card.sty-shine .art::after{animation:none}}
+.panel h3 .pav{vertical-align:middle}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
@@ -530,6 +542,29 @@ function demoClient(){
     host_set_user_role:a=>{if(!isH())throw Error('Hosts only');T.user_roles=T.user_roles.filter(x=>!(x.user_id===a.p_user&&x.role_id===a.p_role));if(a.p_on)T.user_roles.push({user_id:a.p_user,role_id:a.p_role})},
     host_clear_profile:a=>{if(!isH())throw Error('Hosts only');const p=profiles.find(x=>x.id===a.p_user);if(p)Object.assign(p,{bio:'',banner_url:null,favs:[]})},host_set_role_perms:a=>{if(!isH())throw Error('Hosts only');const r=T.roles.find(x=>x.id===a.p_id);if(r)r.perms=a.p_perms},oz_my_perms:()=>isH()?['*']:[...new Set(T.user_roles.filter(x=>x.user_id===ME).flatMap(x=>(T.roles.find(r=>r.id===x.role_id)||{}).perms||[]))]
   };
+
+  /* v6 demo data */
+  T.oz_rarities=[['common','#9aa0a6',60,10,10,0,'none'],['uncommon','#22c55e',25,25,20,1,'none'],['rare','#4da3ff',10,100,35,2,'none'],['epic','#a855f7',4,300,55,3,'none'],['legendary','#f5b301',1,1000,80,4,'none'],['mythic','#ff3b5c',.3,2500,110,4,'glow'],['godlike','#7df9ff',.05,10000,160,4,'rainbow'],['limited','#ff8a1f',.2,5000,100,4,'shine']].map((r,i)=>({id:r[0],label:r[0],color:r[1],weight:r[2],points:r[3],duel_power:r[4],fx:r[5],style:r[6],sort:(i+1)*10,builtin:i<5}));
+  T.oz_config=[];T.oz_bans=[];
+  [['The Phoenix','mythic'],['The Omniscient','godlike'],['Launch Day Goat','limited']].forEach(([name,rarity],i)=>cards.push({id:21+i,name,rarity,blurb:'Sample card for the preview.',weight:1,tags:['sample'],...(rarity==='limited'?{max_supply:50}:{})}));
+  profiles.forEach((p,i)=>Object.assign(p,{packs_stored:i?3+i:7,duel_wins:p.duel_wins??0,duel_losses:p.duel_losses??0}));
+  const H6=()=>{if(!isH())throw Error('Hosts only')},pr=u=>profiles.find(p=>p.id===u);
+  const give=(u,c,h,n)=>{const r=T.inventory.find(x=>x.user_id===u&&x.card_id===c&&x.holo===h);if(r)r.count+=n;else T.inventory.push({user_id:u,card_id:c,holo:h,count:n})};
+  Object.assign(HX,{
+    oz_supply:()=>cards.filter(c=>c.max_supply!=null).map(c=>({card_id:c.id,minted:T.inventory.filter(r=>r.card_id===c.id).reduce((a,r)=>a+r.count,0)})),
+    oz_save_rarity:a=>{H6();let r=T.oz_rarities.find(x=>x.id===a.p_id);if(!r)T.oz_rarities.push(r={id:a.p_id,builtin:false});Object.assign(r,a.p_data)},
+    oz_delete_rarity:a=>{H6();T.cards.forEach(c=>{if(c.rarity===a.p_id)c.rarity=a.p_move_to});T.oz_rarities=T.oz_rarities.filter(r=>r.id!==a.p_id)},
+    oz_set_card_extra:a=>{H6();Object.assign(T.cards.find(c=>c.id===a.p_card),{rarity:a.p_rarity,max_supply:a.p_max,available_until:a.p_until})},
+    oz_bulk_cards:a=>{H6();T.cards.forEach(c=>{if(a.p_ids.includes(c.id)){if(a.p_rarity)c.rarity=a.p_rarity;if(a.p_enabled!=null)c.enabled=a.p_enabled}})},
+    oz_set_config:a=>{H6();T.oz_config=T.oz_config.filter(x=>x.key!==a.p_key);T.oz_config.push({key:a.p_key,value:a.p_value})},
+    oz_ban:a=>{H6();if(a.p_on&&T.staff.some(s=>s.user_id===a.p_user))throw Error('You cannot ban a host');T.oz_bans=T.oz_bans.filter(x=>x.user_id!==a.p_user);if(a.p_on)T.oz_bans.push({user_id:a.p_user,reason:a.p_reason})},
+    oz_take_card:a=>{H6();const r=T.inventory.find(x=>x.user_id===a.p_user&&x.card_id===a.p_card&&x.holo===a.p_holo);if(!r)return;r.count-=a.p_count;if(r.count<=0)T.inventory.splice(T.inventory.indexOf(r),1)},
+    oz_player_action:a=>{H6();const p=pr(a.p_user);if(a.p_action==='set_packs')p.packs_stored=a.p_value;if(a.p_action==='reset_stats')Object.assign(p,{packs_opened:0,duel_wins:0,duel_losses:0});if(a.p_action==='wipe_cards')T.inventory=T.inventory.filter(r=>r.user_id!==a.p_user)},
+    oz_pending:()=>({trades:T.trades.filter(t=>t.status==='pending'),duels:T.duels.filter(t=>t.status==='pending')}),
+    oz_cancel:a=>{H6();const x=T[a.p_kind+'s'].find(t=>t.id===a.p_id);if(x)x.status='cancelled'},
+    host_give_card:a=>{H6();give(a.p_user,a.p_card,a.p_holo,a.p_count)},
+    host_give_packs:a=>{H6();pr(a.p_user).packs_stored+=a.p_count}
+  });
   const q=t=>{let rows=T[t]||[],one=false;const o={range:()=>o,select:()=>o,eq:(k,v)=>{rows=rows.filter(r=>r[k]===v);return o},order:()=>o,limit:()=>o,or:()=>o,single:()=>{one=true;return o},then:(a,b)=>Promise.resolve({data:one?rows[0]:rows,error:null}).then(a,b)};return o};
   const blobs={};
   return {from:q,
@@ -563,7 +598,7 @@ const RAR=['common','uncommon','rare','epic','legendary'];
 
 function card(c,o={}){
   const u=c.image_url?`style="background-image:url('${esc(encodeURI(c.image_url).replace(/'/g,'%27'))}')"`:'';
-  return `<div class="card ${c.rarity} ${o.holo?'holo':''} ${o.lock?'locked':''} ${o.pop?'pop':''}" data-id="${c.id}" data-holo="${o.holo?1:0}" style="--r:${/^#[0-9a-f]{6}$/i.test(c.accent||'')?c.accent:'var(--'+c.rarity+')'}"><div class="top"><span>#${c.id}</span><span class="tag">${c.rarity}</span></div><div class="art${c.image_url?'':' goatart'}" ${u}></div><i class="gb"></i><div class="nm">${esc(c.name)}${o.holo?' (holo)':''}${c.subtitle?`<div class="sub">${esc(c.subtitle)}</div>`:''}</div>${o.n>1?`<span class="cnt">×${o.n}</span>`:''}${o.isNew?'<span class="new">NEW</span>':''}</div>`;
+  return `<div class="card rr-${c.rarity} sty-${rr(c.rarity).style} ${o.holo?'holo':''} ${o.lock?'locked':''} ${o.pop?'pop':''}" data-id="${c.id}" data-holo="${o.holo?1:0}" style="--r:${/^#[0-9a-f]{6}$/i.test(c.accent||'')?c.accent:'var(--rar-'+c.rarity+')'}"><div class="top"><span>#${c.id}</span><span class="tag" style="color:${/^#/.test(c.accent||'')?ink(c.accent):'var(--ink-'+c.rarity+')'}">${rl(c.rarity)}</span></div><div class="art${c.image_url?'':' goatart'}" ${u}></div><i class="gb"></i><div class="nm">${esc(c.name)}${o.holo?' (holo)':''}${c.subtitle?`<div class="sub">${esc(c.subtitle)}</div>`:''}${limTag(c)?`<div class="lim">${limTag(c)}</div>`:''}</div>${o.n>1?`<span class="cnt">×${o.n}</span>`:''}${o.isNew?'<span class="new">NEW</span>':''}</div>`;
 }
 const opts=rows=>rows.map(r=>`<option value="${r.card_id}|${r.holo}">#${r.card_id} ${cn(r.card_id)}${r.holo?' (holo)':''} ×${r.count}</option>`).join('')||'<option value="">(no cards)</option>';
 const pv=v=>{const [i,h]=v.split('|');return [+i,h==='true']};
@@ -578,7 +613,7 @@ async function load(){
   S.inv=i.data||[];S.profiles=p.data||[];S.me=m.data;
   S.st=await rpc('get_my_status');S.stAt=Date.now();
   try{const {data}=await sb.from('settings').select('*');S.cfg=Object.fromEntries((data||[]).map(r=>[r.key,r.value]))}catch(e){S.cfg={}}
-  await loadClans();await loadExtra();await loadSocial();S.scAt=0;
+  await loadV6();await loadClans();await loadExtra();await loadSocial();S.scAt=0;
 }
 
 const cur=()=>{const h=location.hash.slice(1);return views[h]?h:'home'};
@@ -602,7 +637,7 @@ const views={
   },
   collection(){
     const m=new Map(S.inv.map(r=>[r.card_id+'|'+r.holo,r.count]));
-    app.innerHTML=`<h2>Collection</h2><div class="row"><select id="fo"><option value="all">All cards</option><option value="owned">Owned</option><option value="missing">Missing</option><option value="holo">Holo only</option></select><select id="fr"><option value="all">All rarities</option>${RAR.map(r=>`<option>${r}</option>`).join('')}</select></div><div class="grid" id="g"></div>`;
+    app.innerHTML=`<h2>Collection</h2><div class="row"><select id="fo"><option value="all">All cards</option><option value="owned">Owned</option><option value="missing">Missing</option><option value="holo">Holo only</option></select><select id="fr"><option value="all">All rarities</option>${RAR.map(r=>`<option value="${r}">${rl(r)}</option>`).join('')}</select></div><div class="grid" id="g"></div>`;
     $('#fo').value=F.own;$('#fr').value=F.rar;
     const draw=()=>{F.own=$('#fo').value;F.rar=$('#fr').value;let h='';
       for(const c of S.cards){if(F.rar!=='all'&&c.rarity!==F.rar)continue;
@@ -615,7 +650,7 @@ const views={
     $('#fo').onchange=$('#fr').onchange=draw;draw();
   },
   cards(){
-    app.innerHTML=`<h2>All cards</h2><p class="mu">Pack odds per card: legendary 1%, epic 4%, rare 10%, uncommon 25%, common 60%. Every card has an 8% chance to be holo.</p><div class="grid">${S.cards.map(c=>card(c)).join('')}</div>`;
+    app.innerHTML=`<h2>All cards</h2><p class="mu">Pack odds per card: ${oddsText()}. Holo chance is ${+(Math.min(1,((S.cfg||{}).holo_chance??.08)*num('holo_boost',1))*100).toFixed(1)}% unless a card has its own.</p><div class="grid">${S.cards.map(c=>card(c)).join('')}</div>`;
   },
   async leaderboard(){
     const {data}=await sb.from('leaderboard').select('*').order('unique_cards',{ascending:false}).order('holo_cards',{ascending:false});
@@ -668,7 +703,7 @@ const act={
     await rpc('respond_duel',args);toast('Done');route()}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.closest('.ov'))return;act[b.dataset.a]?.(b)});
-window.addEventListener('hashchange',route);
+const routeRef=()=>route();window.addEventListener('hashchange',routeRef);
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const p=e.target.closest?.('.packs.click');if(p){e.preventDefault();act.open(p)}});
 
 setInterval(()=>{
@@ -683,7 +718,7 @@ const ico=n=>`<svg class="ico" viewBox="0 0 24 24"><path d="${IC[n]}"/></svg>`;
 const tiles=()=>`<div class="tiles">${[['collection','Collection','Browse everything you own'],['trading','Trading','Swap cards with friends'],['duels','Duels','Battle with your best card'],['leaderboard','Leaderboard','See who is on top']].map(t=>`<a class="tile" href="#${t[0]}">${ico(t[0])}<b>${t[1]}</b><span>${t[2]}</span></a>`).join('')}</div>`;
 function rarityPanel(){const own=new Set(S.inv.map(r=>r.card_id));
   return `<section class="panel"><h2>Rarity progress</h2>${RAR.slice().reverse().map(r=>{const all=S.cards.filter(c=>c.rarity===r),have=all.filter(c=>own.has(c.id)).length;
-    return `<div class="rb" style="--c:var(--${r})"><b style="color:var(--${r})">${r}</b><div class="bar"><div style="width:${all.length?have/all.length*100:0}%"></div></div><span class="mu">${have} / ${all.length}</span></div>`}).join('')}</section>`}
+    return `<div class="rb" style="--c:var(--rar-${r})"><b style="color:var(--rar-${r})">${rl(r)}</b><div class="bar"><div style="width:${all.length?have/all.length*100:0}%"></div></div><span class="mu">${have} / ${all.length}</span></div>`}).join('')}</section>`}
 function recentStrip(){const l=S.last||[];
   return `<section class="panel"><h2>Recently pulled</h2>${l.length?`<div class="strip">${l.map(r=>card(S.byId[r.card_id],{holo:r.holo,isNew:r.is_new})).join('')}</div>`:'<p class="mu">Open a pack and your newest cards show up here.</p>'}</section>`}
 
@@ -705,11 +740,12 @@ function inspect(id,holo){
   const kv=(k,v)=>`<div class="kv"><span>${k}</span><b>${v}</b></div>`;
   const el=document.createElement('div');el.className='insp';
   el.innerHTML=`<div class="ib"><div class="stage"><div class="tilt">${card(c,{holo})}<div class="cbk">${esc(SITE_NAME)}</div></div><div class="row"><button class="sm" data-i="flip">Flip</button><button class="sm" data-i="reset">Reset</button><button class="sm" data-i="holo">${holo?'Show normal':'Show holo'}</button></div></div>
-  <div class="info"><button class="sm x" data-i="x">Close</button><h2>#${c.id} ${esc(c.name)}</h2><span class="tag" style="--r:var(--${c.rarity})">${c.rarity}</span>
+  <div class="info"><button class="sm x" data-i="x">Close</button><h2>#${c.id} ${esc(c.name)}</h2><span class="tag" style="--r:var(--rar-${c.rarity});color:var(--ink-${c.rarity})">${rl(c.rarity)}</span>
   ${c.subtitle?`<p class="mu">${esc(c.subtitle)}</p>`:''}
   ${kv('Score value',`${pts(c).toLocaleString()} (${(pts(c)*3).toLocaleString()} as a holo)`)}
   ${kv('Drop chance',`${pct(o.p)} per card (${oneIn(o.p)}) · ${pct(o.pack)} per pack`)}
   ${kv('Holo chance',`${pct(o.h)} per drop (${oneIn(o.p*o.h)} per card)`)}
+  ${limTag(c)?kv('Limited',limTag(c)):''}
   ${kv('You own',`${own(false)} normal · ${own(true)} holo`)}
   ${c.tags?.length?kv('Tags',c.tags.map(t=>`<i class="chip">${esc(t)}</i>`).join(' ')):''}
   ${c.blurb?`<p>${esc(c.blurb)}</p>`:''}</div></div>`;
@@ -913,20 +949,20 @@ function pPlayerRows(){
     const a2=self||!S.host?'':`<button class="sm" data-a="pstaff" data-u="${p.id}" data-v="${isH?0:1}">${isH?'Remove host':'Make host'}</button>`;
     return `<tr><td>${pAv(p.id)} ${nameH(p.id)}${isH?' <span class="bdg host">HOST</span>':''}${roleChips(p.id)?' '+roleChips(p.id):''}</td><td>${cell}</td><td><div class="acts">${a1}${a2}</div></td></tr>`}).join('')}</table></div>`;
 }
-const pPlayersTab=()=>`<div class="row"><input id="pq" class="srch" placeholder="Search players" value="${esc(S.pq)}"></div><section class="panel"><div id="pl">${pPlayerRows()}</div></section>`;
+let pPlayersTab=()=>`<div class="row"><input id="pq" class="srch" placeholder="Search players" value="${esc(S.pq)}"></div><section class="panel"><div id="pl">${pPlayerRows()}</div></section>`;
 const pRequestsTab=()=>`<section class="panel"><h3>All pending requests <span class="bdg">${S.creq.length}</span></h3>${S.creq.map(r=>reqItem(r,1)).join('')||'<p class="mu">No pending requests.</p>'}</section>`;
 const pLogTab=()=>`<section class="panel"><h3>Activity log</h3>${S.log.map(l=>`<div class="item"><span>${logLine(l)}</span><span class="mu">${new Date(l.created_at).toLocaleString()}</span></div>`).join('')||'<p class="mu">Nothing logged yet.</p>'}</section>`;
 
 views.panel=()=>{
   if(!S.cOK){app.innerHTML=setupNote('Panel');return}
   if(!panelOK()){app.innerHTML=`<div class="panel"><h2>Hosts only</h2><p class="mu">You need host access to open the panel. If this is your site, log in with your Discord account and run <b>upgrade-v5.sql</b> in the Supabase SQL editor.</p><p class="mu">Your account id: <code>${esc(S.user.id)}</code></p></div>`;return}
-  const TP={clans:'clans',players:null,requests:'clans',cards:'cards',drops:'settings',roles:'roles',tools:['give','moderate','settings'],log:'*'};
+  const TP={clans:'clans',players:null,requests:'clans',cards:'cards',rarities:'cards',site:'settings',drops:'settings',roles:'roles',tools:['give','moderate','settings'],log:'*'};
   const okTab=k=>{const r=TP[k];return r===undefined||r===null?true:r==='*'?S.host:Array.isArray(r)?r.some(can):can(r)};
   if(!okTab(S.pt))S.pt='overview';
   const tab=S.pt,locked=S.clans.filter(c=>c.locked).length;
-  const tabs=[['overview','Overview'],['clans','Clans'],['players','Players'],['requests','Requests'+(S.creq.length?` (${S.creq.length})`:'')],['cards','Cards'],['drops','Drops & points'],['roles','Roles'],['tools','Tools'],['log','Activity log']];
+  const tabs=[['overview','Overview'],['clans','Clans'],['players','Players'],['requests','Requests'+(S.creq.length?` (${S.creq.length})`:'')],['cards','Cards'],['rarities','Rarities'],['site','Site controls'],['drops','Drops & points'],['roles','Roles'],['tools','Tools'],['log','Activity log']];
   const manage=tab==='clans'&&S.pc&&cl(S.pc);
-  const body=tab==='clans'?(manage?pManage(cl(S.pc)):pClansTab()):tab==='players'?pPlayersTab():tab==='requests'?pRequestsTab():tab==='cards'?pCardsTab():tab==='drops'?pDropsTab():tab==='roles'?pRolesTab():tab==='tools'?pToolsTab():tab==='log'?pLogTab():pOverview();
+  const body=tab==='clans'?(manage?pManage(cl(S.pc)):pClansTab()):tab==='players'?pPlayersTab():tab==='requests'?pRequestsTab():tab==='cards'?pCardsTab():tab==='rarities'?pRarTab():tab==='site'?pSiteTab():tab==='drops'?pDropsTab():tab==='roles'?pRolesTab():tab==='tools'?pToolsTab():tab==='log'?pLogTab():pOverview();
   app.innerHTML=`<div class="phead"><div><h1 class="ptitle">Panel</h1><p class="mu" style="margin:4px 0 0">${S.profiles.length} profiles · ${S.clans.length} clans · ${S.cm.length} clan members · ${S.creq.length} pending${locked?` · ${locked} locked`:''}</p></div><button class="qsbtn" data-a="qs">QUICK SEARCH · CTRL K</button></div>
   <div class="ptabs">${tabs.filter(([k])=>okTab(k)).map(([k,l])=>`<button class="ptab ${tab===k?'on':''}" data-a="ptab" data-t="${k}">${l}</button>`).join('')}</div>${body}`;
   if(manage)prevUpd();
@@ -1032,7 +1068,7 @@ document.addEventListener('change',async e=>{const f=e.target;if(!(f instanceof 
 /* ================= v3: points, leaderboard, profiles, roles, host tools ================= */
 Object.assign(S,{sc:null,scAt:0,invBy:{},rankIds:[],rk:{},roles:[],ur:[],lq:'',lp:1,pvid:null,pe:0,xq:'',xr:'all',xe:null,xd:null,re:null,rd:null});
 const LB_PAGE=20;
-const PV=()=>({...PTS,...((S.cfg||{}).point_values||{})});
+const PV=()=>S.v6?Object.fromEntries(RAR.map(r=>[r,rr(r).points])):({...PTS,...((S.cfg||{}).point_values||{})});
 const safeU=u=>{u=String(u||'').trim();return /^https:\/\/[^\s'"<>\\]+$/i.test(u)||(DEMO&&/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(u))?u:''};
 const bgu=u=>{u=safeU(u);return u?`url('${u.replace(/'/g,'%27')}')`:''};
 const cardBg=c=>c&&c.image_url?`url('${encodeURI(c.image_url).replace(/'/g,'%27')}')`:'';
@@ -1085,7 +1121,7 @@ function lbRows(){
 views.leaderboard=async()=>{
   if(!S.sc||Date.now()-S.scAt>=60000){app.innerHTML='<p class="mu">Loading…</p>';await loadScores()}
   const P=PV(),me=S.user.id;
-  app.innerHTML=`<h2>Leaderboard</h2><p class="mu lbintro">Ranked by score: your first copy of a card is worth its rarity value (${RAR.map(r=>`${r} ${fmt(P[r])}`).join(', ')}), and every extra copy adds less: ½ for the 2nd, ⅓ for the 3rd, and so on. Holo copies count first and are worth 3×. Updates every minute.</p>
+  app.innerHTML=`<h2>Leaderboard</h2><p class="mu lbintro">Ranked by score: your first copy of a card is worth its rarity value (${RAR.map(r=>`${rl(r)} ${fmt(P[r])}`).join(', ')}), and every extra copy adds less: ½ for the 2nd, ⅓ for the 3rd, and so on. Holo copies count first and are worth 3×. Updates every minute.</p>
   <section class="panel lbsrch"><label class="mu" style="display:grid;gap:6px;font-size:13px">Search players<input id="lq" class="srch" style="max-width:none" placeholder="Username" value="${esc(S.lq)}"></label></section>
   <p>You're <a href="#profile" data-a="pview" data-id="${me}" style="color:#fff;font-weight:700">#${S.rk[me]||'?'}</a> of ${S.profiles.length} players.</p><div id="lbl">${lbRows()}</div>`;
 };
@@ -1121,42 +1157,46 @@ views.profile=async()=>{
   ${editor}
   <h2 class="sec" style="margin-top:6px">Collection progress</h2><div class="bar"><div style="width:${s.uniq/T*100}%"></div></div>
   <div class="stats s5"><div class="stat"><b>${fmt(s.score)}</b>Points</div><div class="stat"><b>${(s.uniq/T*100).toFixed(2)}%</b>Completion (${fmt(s.uniq)} / ${fmt(T)})</div><div class="stat"><b>${fmt(s.total)}</b>Cards owned</div><div class="stat"><b>${(s.holoU/T*100).toFixed(2)}%</b>Holo (${fmt(s.holoU)} / ${fmt(T)})</div><div class="stat"><b>${p.packs_opened!=null?fmt(p.packs_opened):'—'}</b>Packs opened</div></div>
-  <h2 class="sec">Best cards</h2>${s.best.length?`<div class="bcs">${s.best.slice(0,6).map(b=>`<div>${card(b.c,{holo:b.holo})}<div class="bpts">${fmt(b.v)} pts<small>${b.holo?'holo · 3× value':b.c.rarity}</small></div></div>`).join('')}</div>`:'<p class="mu">No cards yet.</p>'}
+  <h2 class="sec">Best cards</h2>${s.best.length?`<div class="bcs">${s.best.slice(0,6).map(b=>`<div>${card(b.c,{holo:b.holo})}<div class="bpts">${fmt(b.v)} pts<small>${b.holo?'holo · 3× value':rl(b.c.rarity)}</small></div></div>`).join('')}</div>`:'<p class="mu">No cards yet.</p>'}
   ${favCards.length?`<h2 class="sec">Favorite cards</h2><div class="bcs">${favCards.map(x=>card(x,{holo:hset.has(x.id)})).join('')}</div>`:''}
-  <h2 class="sec">Rarity progress</h2><section class="panel">${RAR.slice().reverse().map(r=>{const all=S.cards.filter(x=>x.rarity===r),have=all.filter(x=>own.has(x.id)).length;return `<div class="rb" style="--c:var(--${r})"><b style="color:var(--${r})">${r}</b><div class="bar"><div style="width:${all.length?have/all.length*100:0}%"></div></div><span class="mu">${have} / ${all.length}</span></div>`}).join('')}</section>`;
+  <h2 class="sec">Rarity progress</h2><section class="panel">${RAR.slice().reverse().map(r=>{const all=S.cards.filter(x=>x.rarity===r),have=all.filter(x=>own.has(x.id)).length;return `<div class="rb" style="--c:var(--rar-${r})"><b style="color:var(--rar-${r})">${rl(r)}</b><div class="bar"><div style="width:${all.length?have/all.length*100:0}%"></div></div><span class="mu">${have} / ${all.length}</span></div>`}).join('')}</section>`;
 };
 
 /* ---------- panel: cards ---------- */
 function pCardRows(){
   const q=S.xq.toLowerCase().trim(),l=S.cards.filter(c=>(S.xr==='all'||c.rarity===S.xr)&&(!q||(c.name+' #'+c.id+' '+(c.subtitle||'')).toLowerCase().includes(q)));
   if(!l.length)return '<p class="mu">No cards match.</p>';
-  return `<div class="tw"><table><tr><th>#</th><th>Card</th><th>Rarity</th><th>Weight</th><th>Points</th><th>Drop chance</th><th>Status</th><th></th></tr>${l.slice(0,60).map(c=>{const o=odds(c);return `<tr><td>${c.id}</td><td><span class="mini" style="${esc(cardBg(c)?'background-image:'+cardBg(c):'')}"></span>${esc(c.name)}</td><td><span class="tag" style="--r:var(--${c.rarity})">${c.rarity}</span></td><td>${c.weight??1}</td><td>${fmt(pts(c))}${c.points!=null?' *':''}</td><td>${pct(o.p)}</td><td>${c.enabled===false?'<span class="bdg lk">OFF</span>':'<span class="bdg">ON</span>'}</td><td><div class="acts"><button class="sm" data-a="xctog" data-id="${c.id}" data-v="${c.enabled===false?1:0}">${c.enabled===false?'Enable':'Disable'}</button><button class="sm pri" data-a="xcedit" data-id="${c.id}">Edit</button></div></td></tr>`}).join('')}</table></div>${l.length>60?`<p class="mu">Showing 60 of ${l.length}. Search to narrow it down.</p>`:''}<p class="mu" style="margin:10px 0 0">* custom point value</p>`;
+  return `<div class="tw"><table><tr><th>#</th><th>Card</th><th>Rarity</th><th>Weight</th><th>Points</th><th>Drop chance</th><th>Status</th><th></th></tr>${l.slice(0,60).map(c=>{const o=odds(c);return `<tr><td>${c.id}</td><td><span class="mini" style="${esc(cardBg(c)?'background-image:'+cardBg(c):'')}"></span>${esc(c.name)}</td><td><span class="tag" style="--r:var(--rar-${c.rarity})">${rl(c.rarity)}</span></td><td>${c.weight??1}</td><td>${fmt(pts(c))}${c.points!=null?' *':''}</td><td>${pct(o.p)}</td><td>${c.enabled===false?'<span class="bdg lk">OFF</span>':'<span class="bdg">ON</span>'}</td><td><div class="acts"><button class="sm" data-a="xctog" data-id="${c.id}" data-v="${c.enabled===false?1:0}">${c.enabled===false?'Enable':'Disable'}</button><button class="sm pri" data-a="xcedit" data-id="${c.id}">Edit</button></div></td></tr>`}).join('')}</table></div>${l.length>60?`<p class="mu">Showing 60 of ${l.length}. Search to narrow it down.</p>`:''}<p class="mu" style="margin:10px 0 0">* custom point value</p>`;
 }
 function ceForm(c){
   return `<div id="cef" class="cform"><div class="fg">
   <label>Name<input id="ce_name" maxlength="40" value="${esc(c.name)}"></label>
   <label>Subtitle (optional)<input id="ce_sub" maxlength="40" value="${esc(c.subtitle||'')}"></label>
-  <label>Rarity<select id="ce_rar">${RAR.map(r=>`<option ${c.rarity===r?'selected':''}>${r}</option>`).join('')}</select></label>
+  <label>Rarity<select id="ce_rar">${RAR.map(r=>`<option value="${r}" ${c.rarity===r?'selected':''}>${rl(r)}</option>`).join('')}</select></label>
   ${imgField('ce_img','Card image (none = goat)',c.image_url,{shape:'card',max:900})}
   <label>Accent color<input id="ce_acc" type="color" value="${safeC(c.accent)}"></label>
   <label class="chk"><input id="ce_noacc" type="checkbox" ${hex(c.accent)?'':'checked'}> Use the rarity color</label>
   <label>Drop weight<input id="ce_w" type="number" min="0" step="0.1" value="${c.weight??1}"></label>
   <label>Points (blank = rarity default)<input id="ce_pts" type="number" min="0" value="${c.points??''}"></label>
   <label>Holo chance % (blank = global)<input id="ce_hc" type="number" min="0" max="100" step="0.1" value="${c.holo_chance!=null?+(c.holo_chance*100).toFixed(3):''}"></label>
-  <label class="chk"><input id="ce_en" type="checkbox" ${c.enabled===false?'':'checked'}> Can drop from packs</label></div>
+  <label class="chk"><input id="ce_en" type="checkbox" ${c.enabled===false?'':'checked'}> Can drop from packs</label>
+  ${S.v6?`<label>Limited stock (blank = unlimited)<input id="ce_max" type="number" min="0" value="${c.max_supply??''}"></label>
+  <label>Stops dropping after (blank = never)<input id="ce_until" type="datetime-local" value="${localDT(c.available_until)}"></label>`:''}</div>
   <label class="fw">Tags (comma separated)<input id="ce_tags" value="${esc((c.tags||[]).join(', '))}"></label>
   <label class="fw" style="margin-top:12px">Description<textarea id="ce_blurb" rows="3" maxlength="300">${esc(c.blurb||'')}</textarea></label></div>`;
 }
+const localDT=d=>{if(!d)return '';const x=new Date(d);return new Date(x-x.getTimezoneOffset()*6e4).toISOString().slice(0,16)};
+const readExtra=()=>({max_supply:$('#ce_max')?.value.trim()?Math.max(0,Math.round(+$('#ce_max').value)):null,available_until:$('#ce_until')?.value?new Date($('#ce_until').value).toISOString():null});
 const readCard=()=>{const v=id=>$('#'+id).value.trim(),hc=v('ce_hc'),pt=v('ce_pts');
   return {name:v('ce_name'),subtitle:v('ce_sub')||null,rarity:$('#ce_rar').value,image_url:v('ce_img')||null,accent:$('#ce_noacc').checked?null:$('#ce_acc').value,weight:Math.max(0,+v('ce_w')||0),points:pt===''?null:Math.max(0,Math.round(+pt)),holo_chance:hc===''?null:Math.min(1,Math.max(0,+hc/100)),enabled:$('#ce_en').checked,tags:v('ce_tags').split(',').map(t=>t.trim()).filter(Boolean).slice(0,8),blurb:v('ce_blurb')}};
-const cePrev=()=>{const el=$('#cepv');if(!el||!$('#ce_name'))return;const d=readCard();el.innerHTML=card({id:S.xe==='new'?'new':S.xe,...d,name:d.name||'Card name',tags:d.tags});};
+const cePrev=()=>{const el=$('#cepv');if(!el||!$('#ce_name'))return;const d=readCard();el.innerHTML=card({id:S.xe==='new'?'new':S.xe,...d,...readExtra(),name:d.name||'Card name',tags:d.tags});};
 function pCardsTab(){
   if(S.xe!=null){
     const isNew=S.xe==='new',c=isNew?{name:'',rarity:'common',weight:1,enabled:true,tags:[]}:S.byId[S.xe];
     if(c)return `<p><button class="sm ghost" data-a="xcx">← All cards</button></p><section class="panel"><h3>${isNew?'New card':'Edit card #'+c.id}</h3><div class="edrow">${ceForm(c)}<div class="cepv" id="cepv"></div></div><div class="row" style="margin:16px 0 0"><button class="pri" data-a="xcsave">${isNew?'Create card':'Save card'}</button><button data-a="xcx">Cancel</button>${isNew?'':`<span class="sp"></span><button class="dng" data-a="xcdel">${S.xd===c.id?'Click again to delete':'Delete card'}</button>`}</div></section>`;
     S.xe=null;
   }
-  return `<div class="row"><input id="pcdq" class="srch" placeholder="Search cards" value="${esc(S.xq)}"><select id="pcdr"><option value="all">All rarities</option>${RAR.map(r=>`<option ${S.xr===r?'selected':''}>${r}</option>`).join('')}</select><span class="sp"></span><button class="pri" data-a="xcnew">New card</button></div><section class="panel"><div id="pcdl">${pCardRows()}</div></section>`;
+  return `<div class="row"><input id="pcdq" class="srch" placeholder="Search cards" value="${esc(S.xq)}"><select id="pcdr"><option value="all">All rarities</option>${RAR.map(r=>`<option value="${r}" ${S.xr===r?'selected':''}>${rl(r)}</option>`).join('')}</select><span class="sp"></span><button class="pri" data-a="xcnew">New card</button></div><section class="panel"><div id="pcdl">${pCardRows()}</div></section>`;
 }
 
 /* ---------- panel: drops & points ---------- */
@@ -1188,7 +1228,7 @@ function pRolesTab(){
 function pToolsTab(){
   const pl=S.profiles.slice().sort(byName),po=pl.map(p=>`<option value="${p.id}">${esc(p.username)}</option>`).join(''),ann=(S.cfg||{}).announcement||'';
   return `<div class="tg">
-  ${can('give')?`<section class="panel"><h3>Give cards</h3><div class="cform" style="display:grid;gap:10px"><select id="tg_u">${po}</select><select id="tg_c">${S.cards.map(c=>`<option value="${c.id}">#${c.id} ${esc(c.name)} (${c.rarity})</option>`).join('')}</select><label class="chk"><input id="tg_h" type="checkbox"> Holo version</label><label>Amount<input id="tg_n" type="number" min="1" max="1000" value="1"></label><div><button class="pri" data-a="xtcard">Give cards</button></div></div></section>`:''}
+  ${can('give')?`<section class="panel"><h3>Give cards</h3><div class="cform" style="display:grid;gap:10px"><select id="tg_u">${po}</select><select id="tg_c">${S.cards.map(c=>`<option value="${c.id}">#${c.id} ${esc(c.name)} (${rl(c.rarity)})</option>`).join('')}</select><label class="chk"><input id="tg_h" type="checkbox"> Holo version</label><label>Amount<input id="tg_n" type="number" min="1" max="1000" value="1"></label><div><button class="pri" data-a="xtcard">Give cards</button></div></div></section>`:''}
   ${can('give')?`<section class="panel"><h3>Give packs</h3><div class="cform" style="display:grid;gap:10px"><select id="tp_u">${po}</select><label>Amount<input id="tp_n" type="number" min="1" max="100" value="1"></label><div><button class="pri" data-a="xtpack">Give packs</button></div></div></section>`:''}
   ${can('settings')?`<section class="panel"><h3>Announcement banner</h3><p class="mu">Shown at the top of the site for everyone.</p><div class="cform" style="display:grid;gap:10px"><input id="an_t" maxlength="200" value="${esc(ann)}" placeholder="Event this weekend: double holo chance!"><div class="row" style="margin:0"><button class="pri" data-a="xtann" data-v="1">Post</button><button data-a="xtann" data-v="0">Clear</button></div></div></section>`:''}
   ${can('moderate')?`<section class="panel"><h3>Reset a profile</h3><p class="mu">Clears a player's bio, banner and favorite cards (moderation).</p><div class="cform" style="display:grid;gap:10px"><select id="tr_u">${po}</select><div><button class="dng" data-a="xtclear">Reset profile</button></div></div></section>`:''}</div>`;
@@ -1215,7 +1255,11 @@ Object.assign(act,{
   xcx:()=>{S.xe=null;S.xd=null;route()},
   xctog:b=>go(()=>rpc('host_upsert_card',{p_id:+b.dataset.id,p_data:{enabled:b.dataset.v==='1'}}),'Card updated'),
   xcsave:()=>{const d=readCard();if(!d.name)return toast('Give the card a name.',1);
-    go(async()=>{await rpc('host_upsert_card',{p_id:S.xe==='new'?null:S.xe,p_data:d});S.xe=null;S.xd=null},'Card saved')},
+    const x=readExtra();go(async()=>{const nu=S.xe==='new',safe=S.v6&&!CLASSIC.includes(d.rarity);
+      let id=await rpc('host_upsert_card',{p_id:nu?null:S.xe,p_data:safe?{...d,rarity:'common'}:d});
+      if(S.v6){if(nu&&!(+id)){const {data}=await sb.from('cards').select('*').eq('name',d.name).order('id');id=data?.at(-1)?.id}
+        await rpc('oz_set_card_extra',{p_card:nu?+id:S.xe,p_rarity:d.rarity,p_max:x.max_supply,p_until:x.available_until})}
+      S.xe=null;S.xd=null},'Card saved')},
   xcdel:()=>{const id=S.xe;if(S.xd!==id){S.xd=id;route();return}go(async()=>{await rpc('host_delete_card',{p_id:id});S.xe=null;S.xd=null},'Card deleted')},
   /* drops */
   xdsave:()=>{const odds={};RAR.forEach(r=>odds[r]=Math.max(0,+$('#do_'+r).value||0));
@@ -1258,14 +1302,14 @@ const packStack=n=>(n>=3?fpHTML('g2'):'')+(n>=2?fpHTML('g1'):'')+fpHTML('top'+(n
 
 /* ---------- pack reveal v4 ---------- */
 
-const rcol=c=>hex(c?.accent)?c.accent:(getComputedStyle(document.documentElement).getPropertyValue('--'+(c?.rarity||'common')).trim()||'#fff');
+const rcol=c=>hex(c?.accent)?c.accent:(getComputedStyle(document.documentElement).getPropertyValue('--rar-'+(c?.rarity||'common')).trim()||'#fff');
 function burst(host,col,n){for(let i=0;i<n;i++){const s=document.createElement('i'),a=Math.random()*Math.PI*2,d=70+Math.random()*130;s.className='ptc';s.style.cssText=`--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d}px;--pc:${col};animation-delay:${Math.random()*120}ms`;host.append(s);setTimeout(()=>s.remove(),1200)}}
 function ring(host,col){const r=document.createElement('i');r.className='ring';r.style.setProperty('--g',col);host.append(r);setTimeout(()=>r.remove(),1000)}
 function bits(host){for(let i=0;i<22;i++){const s=document.createElement('i');s.className='bit';s.style.cssText=`left:${10+Math.random()*180}px;top:50px;--dx:${(Math.random()-.3)*160}px;--dy:${-60-Math.random()*110}px;--rot:${Math.random()*540-270}deg;animation-delay:${Math.random()*160}ms`;host.append(s);setTimeout(()=>s.remove(),1200)}}
 function reveal(res,n){
   const bulk=(n||1)>1,ov=document.createElement('div');ov.className='ov rv'+(bulk?' bulk':'');
-  const info=res.map(r=>{const c=S.byId[r.card_id];return {r,c,k:RAR.indexOf(c.rarity),col:rcol(c)}});
-  const score=x=>x.k+(x.r.holo?.5:0),top=info.reduce((m,x)=>score(x)>score(m)?x:m,info[0]);
+  const info=res.map(r=>{const c=S.byId[r.card_id];return {r,c,k:S.v6?rr(c.rarity).fx:RAR.indexOf(c.rarity),o:RAR.indexOf(c.rarity),col:rcol(c)}});
+  const score=x=>x.o+(x.r.holo?.5:0),top=info.reduce((m,x)=>score(x)>score(m)?x:m,info[0]);
   ov.innerHTML=`<div class="rvfx"></div><button class="sm rvskipb" data-r="skip">Skip</button>
   <div class="rvstage">${fpHTML('')}<p class="rvhint" id="rvh">${bulk?'Opening '+n+' packs. ':''}Pull the strip across to tear the pack</p></div><div class="rvmain" hidden></div>`;
   const stage=ov.querySelector('.rvstage'),fp=stage.querySelector('.fp'),main=ov.querySelector('.rvmain'),fxl=ov.querySelector('.rvfx');
@@ -1278,15 +1322,15 @@ function reveal(res,n){
     if(x.r.holo){burst(el,'#ff5ad9',10);burst(el,'#5ae6ff',10)}};
   const faceHTML=(x,i)=>`<div class="fl" data-i="${i}" style="--g:${x.col}"><div class="fli"><div class="flb card back"><span class="gm"></span></div><div class="flf">${card(x.c,{holo:x.r.holo,isNew:x.r.is_new})}</div></div></div>`;
   const chipsHTML=()=>{const cnt={};info.forEach(x=>cnt[x.c.rarity]=(cnt[x.c.rarity]||0)+1);const hn=info.filter(x=>x.r.holo).length,nn=info.filter(x=>x.r.is_new).length;
-    return `<div class="rvchips">${RAR.slice().reverse().filter(r=>cnt[r]).map(r=>`<i style="--c:var(--${r})">${cnt[r]} ${r}</i>`).join('')}${hn?`<i style="--c:#ff7ad9">${hn} holo</i>`:''}${nn?`<i style="--c:#ef4444">${nn} new</i>`:''}</div>`};
+    return `<div class="rvchips">${RAR.slice().reverse().filter(r=>cnt[r]).map(r=>`<i style="--c:var(--rar-${r})">${cnt[r]} ${rl(r)}</i>`).join('')}${hn?`<i style="--c:#ff7ad9">${hn} holo</i>`:''}${nn?`<i style="--c:#ef4444">${nn} new</i>`:''}</div>`};
   let phase='tear',skipped=false;
   const hideSkip=()=>{const b=ov.querySelector('.rvskipb');if(b)b.hidden=true};
   const cleanup=()=>{tm.forEach(clearTimeout);window.removeEventListener('resize',fit);document.removeEventListener('keydown',key)};
   /* bulk: everything face up, duplicates grouped, best first */
   const summary=()=>{phase='sum';hideSkip();tm.forEach(clearTimeout);stage.remove();main.hidden=false;
-    let list=info.map(x=>({c:x.c,holo:!!x.r.holo,isNew:!!x.r.is_new,n:1,k:x.k}));
+    let list=info.map(x=>({c:x.c,holo:!!x.r.holo,isNew:!!x.r.is_new,n:1,k:x.k,o:x.o}));
     const g=new Map();list.forEach(x=>{const key=x.c.id+'|'+x.holo,e=g.get(key);if(e){e.n++;e.isNew=e.isNew||x.isNew}else g.set(key,{...x})});
-    list=[...g.values()].sort((a,b)=>(b.k+(b.holo?.5:0))-(a.k+(a.holo?.5:0))||a.c.id-b.c.id);
+    list=[...g.values()].sort((a,b)=>(b.o+(b.holo?.5:0))-(a.o+(a.holo?.5:0))||a.c.id-b.c.id);
     main.innerHTML=`<div class="rvsum"><h2>You opened ${n} packs</h2>${chipsHTML()}<div class="grid">${list.map((x,i)=>`<div style="--d:${Math.min(i*22,900)}ms">${card(x.c,{holo:x.holo,isNew:x.isNew,n:x.n})}</div>`).join('')}</div><button class="pri" data-r="close">Done</button></div>`;
     if(top.k>=3)flash(top.col)};
   /* single pack: cards are thrown onto the screen, then flip by themselves one at a time */
@@ -1402,6 +1446,190 @@ views.friends=async()=>{
   ${out.length?`<section class="panel"><h3>Sent requests</h3>${out.map(f=>`<div class="frrow">${pAv(f.addressee)}<div class="who">${nameH(f.addressee)}<small>waiting for a reply</small></div><div class="acts"><button class="sm" data-a="frem" data-id="${f.addressee}">Cancel</button></div></div>`).join('')}</section>`:''}`;
 };
 document.addEventListener('input',e=>{if(e.target.id==='fq'){S.fq=e.target.value;$('#fres').innerHTML=fRes()}});
+
+/* ================= v6: custom rarities, limited cards, host controls ================= */
+const CLASSIC=['common','uncommon','rare','epic','legendary'];
+const BASE_R=[['common','#9aa0a6',60,10,10,0,'none'],['uncommon','#22c55e',25,25,20,1,'none'],['rare','#4da3ff',10,100,35,2,'none'],['epic','#a855f7',4,300,55,3,'none'],['legendary','#f5b301',1,1000,80,4,'none'],['mythic','#ff3b5c',.3,2500,110,4,'glow'],['godlike','#7df9ff',.05,10000,160,4,'rainbow'],['limited','#ff8a1f',.2,5000,100,4,'shine']]
+  .map((r,i)=>({id:r[0],label:r[0],color:r[1],weight:r[2],points:r[3],duel_power:r[4],fx:r[5],style:r[6],sort:(i+1)*10,builtin:i<5}));
+Object.assign(S,{v6:false,rar:{},oc:{},supply:{},ban:null,re6:null,rd6:null,rmv:'common',pu:null,puInv:[],pend:null,sel:new Set()});
+const rr=id=>S.rar[id]||{id,label:id,color:'#9aa0a6',weight:0,points:0,fx:0,style:'none'};
+const rl=id=>esc(rr(id).label);
+const ink=h=>{const n=parseInt(h.slice(1),16);return ((n>>16)*299+((n>>8)&255)*587+(n&255)*114)/1000<95?'#fff':'#000'};
+function applyRar(list){
+  list=list.slice().sort((a,b)=>a.sort-b.sort||a.id.localeCompare(b.id));
+  S.rar=Object.fromEntries(list.map(r=>[r.id,{...r,weight:+r.weight,color:hex(r.color)?r.color:'#9aa0a6'}]));
+  RAR.splice(0,RAR.length,...list.map(r=>r.id));
+  for(const id of RAR){const s=document.documentElement.style;s.setProperty('--rar-'+id,S.rar[id].color);s.setProperty('--ink-'+id,ink(S.rar[id].color))}
+}
+applyRar(DEMO?BASE_R:BASE_R.slice(0,5));
+async function loadV6(){
+  try{
+    const r=await sb.from('oz_rarities').select('*');
+    S.v6=!r.error&&!!r.data?.length;
+    if(!S.v6){applyRar(BASE_R.slice(0,5));S.oc={};S.ban=null;return}
+    applyRar(r.data);
+    const [c,b,s]=await Promise.all([sb.from('oz_config').select('*'),sb.from('oz_bans').select('*').eq('user_id',S.user.id),sb.rpc('oz_supply')]);
+    S.oc=Object.fromEntries((c.data||[]).map(x=>[x.key,x.value]));
+    S.ban=(b.data||[])[0]||null;
+    S.supply=Object.fromEntries((s.data||[]).map(x=>[x.card_id,+x.minted]));
+  }catch(e){console.error(e);S.v6=false}
+}
+const flag=(k,d=true)=>{const v=S.oc[k];return v===undefined||v===null?d:v===true||v==='true'};
+const num=(k,d)=>{const v=+S.oc[k];return Number.isFinite(v)?v:d};
+const isStaff=()=>S.host||(S.perms||[]).length>0;
+const soldOut=c=>c.max_supply!=null&&(S.supply[c.id]||0)>=c.max_supply;
+const expired=c=>!!c.available_until&&new Date(c.available_until)<=new Date();
+const canDrop=c=>c.enabled!==false&&+(c.weight??1)>0&&!soldOut(c)&&!expired(c);
+const limTag=c=>{const a=[];if(c.max_supply!=null)a.push(soldOut(c)?'SOLD OUT':`${fmt(S.supply[c.id]||0)} / ${fmt(c.max_supply)}`);if(c.available_until)a.push(expired(c)?'ENDED':'until '+fdate(c.available_until));return a.join(' · ')};
+
+/* odds now come from the rarity table */
+const oddsOld=odds;
+odds=c=>{
+  if(!S.v6)return oddsOld(c);
+  const by={};S.cards.forEach(x=>{if(canDrop(x))by[x.rarity]=(by[x.rarity]||0)+ +(x.weight??1)});
+  const top=RAR.reduce((m,r)=>rr(r).weight>rr(m).weight?r:m,RAR[0]),luck=num('luck',1);
+  const w=r=>rr(r).weight*(r===top?1:Math.max(luck,.01));
+  const tot=RAR.filter(r=>by[r]).reduce((a,r)=>a+w(r),0)||1;
+  const p=canDrop(c)?(w(c.rarity)/tot)*(+(c.weight??1)/by[c.rarity]):0,h=Math.min(1,(c.holo_chance??(S.cfg||{}).holo_chance??.08)*num('holo_boost',1));
+  return {p,h,pack:1-Math.pow(1-p,(S.cfg||{}).pack_size||5)};
+};
+const oddsText=()=>{const l=RAR.filter(r=>rr(r).weight>0&&S.cards.some(c=>c.rarity===r&&canDrop(c))),t=l.reduce((a,r)=>a+rr(r).weight,0)||1;
+  return l.slice().reverse().map(r=>`${rl(r)} ${+(rr(r).weight/t*100).toFixed(2)}%`).join(', ')};
+
+/* feature switches, bans, maintenance */
+const FEAT={trading:'Trading',duels:'Duels',clans:'Clans',friends:'Friends'};
+{const _r=renderNav;renderNav=()=>{_r();for(const k in FEAT)if(!flag(k)&&!isStaff())nav.querySelector(`a[href="#${k}"]`)?.remove()}}
+{const _rt=route;route=async()=>{
+  if(S.user&&S.v6&&!S.host&&(S.ban||(flag('maintenance',false)&&!isStaff()))){renderNav();
+    app.innerHTML=`<section class="panel" style="text-align:center"><h2>${S.ban?'You are banned':'Down for maintenance'}</h2><p class="mu">${esc(S.ban?(S.ban.reason||'A host has blocked your account.'):(S.oc.maintenance_text||'We will be back soon.'))}</p></section>`;return}
+  if(S.user&&FEAT[cur()]&&!flag(cur())&&!isStaff()){renderNav();app.innerHTML=`<section class="panel"><h2>${FEAT[cur()]} is turned off</h2><p class="mu">A host has switched this off for now.</p></section>`;return}
+  await _rt()}}
+window.removeEventListener('hashchange',routeRef);window.addEventListener('hashchange',()=>route());
+
+/* ---------- panel: rarities ---------- */
+const needV6='<section class="panel"><h3>One setup step left</h3><p class="mu">Run <b>upgrade-v6.sql</b> in the Supabase SQL editor, then reload this page.</p></section>';
+const FXN=['No effect','Sparks','Ring + sparks','Big ring','Screen flash + shake'],STY={none:'Plain',glow:'Pulsing glow',shine:'Moving shine',rainbow:'Rainbow'};
+function pRarTab(){
+  if(!S.v6)return needV6;
+  const e=S.re6==='new'?{id:'',label:'',color:'#00ffc8',weight:1,points:500,duel_power:50,fx:2,style:'none',sort:(Math.max(...RAR.map(r=>rr(r).sort))+10)}:S.rar[S.re6];
+  const f=(id,l,v,a='type="number" min="0" step="any"')=>`<label>${l}<input id="${id}" ${a} value="${esc(v)}"></label>`;
+  const form=e?`<section class="panel"><h3>${S.re6==='new'?'New rarity':'Edit '+esc(e.label)}</h3><div class="edrow"><div class="cform" id="rf"><div class="fg">
+    ${f('rf_label','Name',e.label,'maxlength="20" placeholder="Cosmic"')}${f('rf_color','Color',e.color,'type="color"')}
+    ${f('rf_weight','Drop weight (0 = never drops)',e.weight)}${f('rf_points','Points per card',e.points)}${f('rf_power','Duel power',e.duel_power)}${f('rf_sort','Order (higher = rarer)',e.sort,'type="number"')}
+    <label>Card style<select id="rf_style">${Object.entries(STY).map(([k,v])=>`<option value="${k}" ${e.style===k?'selected':''}>${v}</option>`).join('')}</select></label>
+    <label>Pack opening effect<select id="rf_fx">${FXN.map((v,i)=>`<option value="${i}" ${e.fx===i?'selected':''}>${v}</option>`).join('')}</select></label></div></div><div class="cepv" id="rfpv"></div></div>
+    <div class="row" style="margin:16px 0 0"><button class="pri" data-a="r6save">${S.re6==='new'?'Create rarity':'Save rarity'}</button><button data-a="r6x">Cancel</button></div></section>`:'';
+  const total=RAR.reduce((a,r)=>a+rr(r).weight,0)||1;
+  return `<div class="row"><button class="pri" data-a="r6new">New rarity</button></div>${form}<section class="panel"><p class="mu">Drop weights are relative: a rarity with double the weight drops twice as often. A rarity only drops once at least one enabled card uses it.</p><div class="tw"><table><tr><th>Rarity</th><th>Weight</th><th>Share</th><th>Points</th><th>Duel</th><th>Cards</th><th></th></tr>${RAR.slice().reverse().map(id=>{const r=rr(id),n=S.cards.filter(c=>c.rarity===id).length;
+    const del=r.builtin?'':S.rd6===id?`<select id="r6mv">${RAR.filter(x=>x!==id).map(x=>`<option value="${x}">move cards to ${rl(x)}</option>`).join('')}</select><button class="sm dng" data-a="r6del" data-id="${id}">Confirm delete</button>`:`<button class="sm dng" data-a="r6del" data-id="${id}">Delete</button>`;
+    return `<tr><td><span class="tag" style="--r:var(--rar-${id});color:var(--ink-${id})">${rl(id)}</span></td><td>${r.weight}</td><td>${n?+(r.weight/total*100).toFixed(2)+'%':'<span class="mu">no cards</span>'}</td><td>${fmt(r.points)}</td><td>${r.duel_power}</td><td>${n}</td><td><div class="acts"><button class="sm" data-a="r6edit" data-id="${id}">Edit</button>${del}</div></td></tr>`}).join('')}</table></div></section>`;
+}
+const readRar=()=>({label:$('#rf_label').value.trim(),color:$('#rf_color').value,weight:Math.max(0,+$('#rf_weight').value||0),points:Math.max(0,Math.round(+$('#rf_points').value||0)),duel_power:Math.max(0,Math.round(+$('#rf_power').value||0)),sort:Math.round(+$('#rf_sort').value||0),style:$('#rf_style').value,fx:+$('#rf_fx').value});
+function rarPrev(){const el=$('#rfpv');if(!el||!$('#rf_label'))return;const d=readRar(),l=esc(d.label||'New rarity');
+  el.innerHTML=`<div class="card sty-${d.style}" style="--r:${d.color}"><div class="top"><span>#1</span><span class="tag" style="color:${ink(d.color)}">${l}</span></div><div class="art goatart"></div><i class="gb"></i><div class="nm">Example card</div></div>`}
+
+/* ---------- panel: site controls ---------- */
+function pSiteTab(){
+  if(!S.v6)return needV6;
+  const sw=(k,l,d,def=true)=>`<div class="item"><span><b>${l}</b><br><small class="mu">${d}</small></span><button class="sm ${flag(k,def)?'pri':''}" data-a="cfg" data-k="${k}" data-v="${flag(k,def)?0:1}">${flag(k,def)?'ON':'OFF'}</button></div>`;
+  return `<section class="panel"><h3>Switches</h3><p class="mu">Hosts can still use everything while it is off.</p>${sw('packs','Pack opening','Players can open packs')}${sw('trading','Trading','Send and accept trades')}${sw('duels','Duels','Challenge and accept duels')}${sw('clans','Clans','Create, join and edit clans')}${sw('friends','Friends','Send friend requests')}${sw('maintenance','Maintenance mode','Locks the whole site for players',false)}
+    <div class="row" style="margin:14px 0 0"><input id="mt" class="srch" maxlength="200" placeholder="Maintenance message" value="${esc(S.oc.maintenance_text||'')}"><button class="sm" data-a="mtsave">Save message</button></div></section>
+  <section class="panel"><h3>Events</h3><p class="mu">1 is normal. Luck 3 makes every rarity except the most common one 3 times heavier. Holo boost 2 doubles holo chance.</p><div class="cform"><div class="fg"><label>Luck multiplier<input id="ev_luck" type="number" min="0.1" max="1000" step="0.1" value="${num('luck',1)}"></label><label>Holo boost<input id="ev_holo" type="number" min="0" max="100" step="0.1" value="${num('holo_boost',1)}"></label></div><div class="row" style="margin:0"><button class="pri" data-a="evsave">Apply</button><button data-a="evreset">Back to normal</button></div></div></section>`;
+}
+
+/* ---------- panel: drops (odds + points moved to Rarities) ---------- */
+const dropsOld=pDropsTab;
+pDropsTab=()=>{
+  if(!S.v6)return dropsOld();
+  const cf=S.cfg||{};
+  return `<section class="panel"><h3>Packs & holos</h3><p class="mu">Odds and point values for each rarity are in the Rarities tab.</p><div class="cform"><div class="fg">
+    <label>Holo chance per card (%)<input id="ds_holo" type="number" min="0" max="100" step="0.1" value="${+((cf.holo_chance??.08)*100).toFixed(3)}"></label>
+    <label>Cards per pack<input id="ds_size" type="number" min="1" max="20" value="${cf.pack_size||5}"></label>
+    <label>Minutes between free packs<input id="ds_int" type="number" min="1" value="${Math.round((cf.pack_interval||600)/60)}"></label></div></div></section><div class="row"><button class="pri" data-a="dsave6">Save</button></div>`;
+};
+
+/* ---------- panel: bulk card edits ---------- */
+const cardsOld=pCardsTab;
+pCardsTab=()=>{let h=cardsOld();if(!S.v6||S.xe!=null)return h;
+  return h+`<section class="panel"><h3>Change many cards at once</h3><p class="mu">Applies to every card matching the search and rarity filter above.</p><div class="row" style="margin:0"><select id="bk_r">${RAR.map(r=>`<option value="${r}">${rl(r)}</option>`).join('')}</select><button class="sm" data-a="bulk" data-w="rar">Move to this rarity</button><button class="sm" data-a="bulk" data-w="on">Enable all</button><button class="sm dng" data-a="bulk" data-w="off">Disable all</button></div></section>`};
+const cardFilter=()=>{const q=S.xq.toLowerCase().trim();return S.cards.filter(c=>(S.xr==='all'||c.rarity===S.xr)&&(!q||(c.name+' #'+c.id+' '+(c.subtitle||'')).toLowerCase().includes(q)))};
+
+/* ---------- panel: players ---------- */
+async function openPlayer(id){
+  S.pu=id;S.pd=null;S.puBan=null;
+  const [i,b]=await Promise.all([sb.from('inventory').select('*').eq('user_id',id),S.v6?sb.from('oz_bans').select('*').eq('user_id',id):{data:[]}]);
+  S.puInv=(i.data||[]).sort((a,b)=>a.card_id-b.card_id||a.holo-b.holo);S.puBan=(b.data||[])[0]||null;route();
+}
+function pPlayerView(){
+  const p=prof(S.pu),id=S.pu,self=id===S.user.id,host=S.staff.some(x=>x.user_id===id);
+  const sure=(a,l)=>`<button class="sm dng" data-a="pdo" data-w="${a}">${S.pd===a?'Click again to confirm':l}</button>`;
+  return `<p><button class="sm ghost" data-a="puback">← All players</button></p>
+  <section class="panel"><h3>${pAv(id)} ${nameH(id)} ${host?'<span class="bdg host">HOST</span>':''} ${S.puBan?'<span class="bdg lk">BANNED</span>':''}</h3>
+  <div class="stats"><div class="stat"><b>${fmt(p.packs_stored??0)}</b>Stored packs</div><div class="stat"><b>${fmt(p.packs_opened??0)}</b>Packs opened</div><div class="stat"><b>${fmt(S.puInv.reduce((a,r)=>a+r.count,0))}</b>Cards</div><div class="stat"><b>${p.duel_wins??0} / ${p.duel_losses??0}</b>Duels W/L</div></div></section>
+  ${!S.v6?needV6:`<div class="tg">
+  ${can('give')?`<section class="panel"><h3>Packs</h3><div class="row"><input id="pu_n" type="number" min="0" value="${p.packs_stored??0}" style="width:110px"><button class="sm pri" data-a="pdo" data-w="setpacks">Set stored packs</button></div></section>
+  <section class="panel"><h3>Give a card</h3><div class="row"><select id="pu_c">${S.cards.map(c=>`<option value="${c.id}">#${c.id} ${esc(c.name)} (${rl(c.rarity)})</option>`).join('')}</select><label class="chk"><input id="pu_h" type="checkbox"> Holo</label><input id="pu_k" type="number" min="1" max="1000" value="1" style="width:80px"><button class="sm pri" data-a="pdo" data-w="give">Give</button></div></section>`:''}
+  ${can('moderate')?`<section class="panel"><h3>Moderation</h3>${self||host?'<p class="mu">Hosts cannot be banned.</p>':S.puBan?`<p class="mu">Reason: ${esc(S.puBan.reason||'none given')}</p><button class="sm pri" data-a="pdo" data-w="unban">Unban</button>`:`<div class="row"><input id="pu_why" class="srch" maxlength="200" placeholder="Reason (the player sees this)">${sure('ban','Ban')}</div>`}<div class="row" style="margin:12px 0 0">${sure('profile','Reset profile')}${sure('reset_stats','Reset stats')}${sure('wipe_cards','Delete all cards')}</div></section>`:''}</div>
+  <section class="panel"><h3>Their cards</h3>${S.puInv.map(r=>`<div class="item"><span>#${r.card_id} ${cn(r.card_id)}${r.holo?' (holo)':''} <span class="mu">×${r.count} · ${rl(S.byId[r.card_id]?.rarity||'')}</span></span>${can('give')?`<span class="acts"><button class="sm" data-a="take" data-c="${r.card_id}" data-h="${r.holo?1:0}" data-n="1">Remove 1</button><button class="sm dng" data-a="take" data-c="${r.card_id}" data-h="${r.holo?1:0}" data-n="${r.count}">Remove all</button></span>`:''}</div>`).join('')||'<p class="mu">No cards yet.</p>'}</section>`}`;
+}
+const playersOld=pPlayerRows;
+pPlayersTab=()=>{
+  if(S.pu&&prof(S.pu))return pPlayerView();
+  const can_=can('give')||can('moderate');
+  return `${can_?`<div class="row"><select id="pu_pick">${S.profiles.slice().sort(byName).map(p=>`<option value="${p.id}">${esc(p.username)}</option>`).join('')}</select><button class="pri" data-a="puopen">Manage player</button></div>`:''}<div class="row"><input id="pq" class="srch" placeholder="Search players" value="${esc(S.pq)}"></div><section class="panel"><div id="pl">${playersOld()}</div></section>`;
+};
+
+/* ---------- panel: extra tools ---------- */
+const toolsOld=pToolsTab;
+pToolsTab=()=>{
+  let h=toolsOld();
+  if(can('give'))h+=`<section class="panel"><h3>Give everyone</h3><p class="mu">Goes to all ${S.profiles.length} players.</p><div class="row"><label>Packs <input id="ge_p" type="number" min="1" max="100" value="1" style="width:80px"></label><button class="sm pri" data-a="geall" data-w="packs">${S.pd==='gp'?'Click again to confirm':'Give packs to all'}</button></div><div class="row" style="margin:0"><select id="ge_c">${S.cards.map(c=>`<option value="${c.id}">#${c.id} ${esc(c.name)}</option>`).join('')}</select><button class="sm pri" data-a="geall" data-w="card">${S.pd==='gc'?'Click again to confirm':'Give card to all'}</button></div></section>`;
+  if(S.v6&&can('moderate')){const P=S.pend;
+    h+=`<section class="panel"><h3>Pending trades and duels</h3><button class="sm" data-a="pendload">${P?'Refresh':'Show them'}</button>${P?[...P.trades.map(t=>['trade',t.id,`${plainName(t.from_user)} → ${plainName(t.to_user)}: ${cn(t.offer_card)} for ${cn(t.want_card)}`]),...P.duels.map(d=>['duel',d.id,`${plainName(d.challenger)} vs ${plainName(d.opponent)}`])].map(([k,id,t])=>`<div class="item"><span><span class="bdg">${k.toUpperCase()}</span> ${t}</span><button class="sm dng" data-a="pendx" data-k="${k}" data-id="${id}">Cancel</button></div>`).join('')||'<p class="mu">Nothing pending.</p>':''}</section>`}
+  return h;
+};
+
+/* ---------- actions ---------- */
+const cfgSet=(k,v)=>rpc('oz_set_config',{p_key:k,p_value:v});
+const pendLoad=async()=>{S.pend=await rpc('oz_pending',{})};
+const again=async()=>{await load();if(S.pu)await openPlayer(S.pu);else route()};
+const run=async(fn,msg)=>{try{await fn();if(msg)toast(msg);await again()}catch(e){console.error(e)}};
+Object.assign(act,{
+  r6new:()=>{S.re6='new';S.rd6=null;route()},
+  r6edit:b=>{S.re6=b.dataset.id;S.rd6=null;route()},
+  r6x:()=>{S.re6=null;route()},
+  r6save:()=>{const d=readRar();if(!d.label)return toast('Give the rarity a name.',1);
+    let id=S.re6;if(id==='new'){id=d.label.toLowerCase().replace(/[^a-z0-9_-]+/g,'-').replace(/^[^a-z]+|-+$/g,'').slice(0,20);
+      if(id.length<2)return toast('The name needs at least 2 letters (a-z).',1);if(S.rar[id])return toast('That rarity already exists.',1)}
+    go(async()=>{await rpc('oz_save_rarity',{p_id:id,p_data:d});S.re6=null;S.scAt=0},'Rarity saved')},
+  r6del:b=>{const id=b.dataset.id;if(S.rd6!==id){S.rd6=id;route();return}const mv=$('#r6mv').value;go(async()=>{await rpc('oz_delete_rarity',{p_id:id,p_move_to:mv});S.rd6=null;S.re6=null;S.scAt=0},'Rarity deleted')},
+  cfg:b=>go(()=>cfgSet(b.dataset.k,b.dataset.v==='1'),'Saved'),
+  mtsave:()=>go(()=>cfgSet('maintenance_text',$('#mt').value.trim()),'Message saved'),
+  evsave:()=>{const l=Math.min(1000,Math.max(.1,+$('#ev_luck').value||1)),h=Math.min(100,Math.max(0,+$('#ev_holo').value));go(async()=>{await cfgSet('luck',l);await cfgSet('holo_boost',h)},'Event applied')},
+  evreset:()=>go(async()=>{await cfgSet('luck',1);await cfgSet('holo_boost',1)},'Back to normal'),
+  dsave6:()=>go(async()=>{await setS('holo_chance',Math.min(1,Math.max(0,+$('#ds_holo').value/100||0)));await setS('pack_size',Math.min(20,Math.max(1,Math.round(+$('#ds_size').value||5))));await setS('pack_interval',Math.max(60,Math.round((+$('#ds_int').value||10)*60)))},'Settings saved'),
+  bulk:b=>{const ids=cardFilter().map(c=>c.id),w=b.dataset.w;if(!ids.length)return toast('No cards match the filter.',1);
+    if(!confirm(`Change ${ids.length} card${ids.length===1?'':'s'}?`))return;
+    go(async()=>{await rpc('oz_bulk_cards',{p_ids:ids,p_rarity:w==='rar'?$('#bk_r').value:null,p_enabled:w==='rar'?null:w==='on'});S.scAt=0},ids.length+' cards updated')},
+  puopen:()=>openPlayer($('#pu_pick').value),
+  puback:()=>{S.pu=null;S.pd=null;route()},
+  take:b=>run(()=>rpc('oz_take_card',{p_user:S.pu,p_card:+b.dataset.c,p_holo:b.dataset.h==='1',p_count:+b.dataset.n}),'Removed'),
+  pdo:b=>{const w=b.dataset.w,u=S.pu;
+    if(['ban','profile','reset_stats','wipe_cards'].includes(w)&&S.pd!==w){S.pd=w;const why=$('#pu_why')?.value||'';route();if($('#pu_why'))$('#pu_why').value=why;return}
+    const pa=(a,v=0)=>rpc('oz_player_action',{p_user:u,p_action:a,p_value:v});
+    const F={setpacks:()=>pa('set_packs',Math.max(0,Math.round(+$('#pu_n').value||0))),give:()=>rpc('host_give_card',{p_user:u,p_card:+$('#pu_c').value,p_holo:$('#pu_h').checked,p_count:Math.max(1,Math.round(+$('#pu_k').value||1))}),
+      ban:()=>rpc('oz_ban',{p_user:u,p_on:true,p_reason:$('#pu_why').value.trim()}),unban:()=>rpc('oz_ban',{p_user:u,p_on:false,p_reason:''}),
+      profile:()=>rpc('host_clear_profile',{p_user:u}),reset_stats:()=>pa('reset_stats'),wipe_cards:()=>pa('wipe_cards')};
+    run(F[w],'Done')},
+  geall:b=>{const w=b.dataset.w,key=w==='packs'?'gp':'gc',n=Math.min(100,Math.max(1,Math.round(+$('#ge_p').value||1))),c=+$('#ge_c').value;
+    if(S.pd!==key){S.pd=key;route();$('#ge_p').value=n;$('#ge_c').value=c;return}
+    S.pd=null;go(async()=>{for(const p of S.profiles)await rpc(w==='packs'?'host_give_packs':'host_give_card',w==='packs'?{p_user:p.id,p_count:n}:{p_user:p.id,p_card:c,p_holo:false,p_count:1})},'Sent to everyone')},
+  pendload:async()=>{await pendLoad();route()},
+  pendx:async b=>{await rpc('oz_cancel',{p_kind:b.dataset.k,p_id:+b.dataset.id});toast('Cancelled');await pendLoad();route()}
+});
+{const _pt=act.ptab;act.ptab=b=>{S.re6=null;S.rd6=null;S.pu=null;S.pd=null;S.pend=null;_pt(b)}}
+document.addEventListener('input',e=>{if(e.target.closest?.('#rf'))rarPrev()});
+new MutationObserver(()=>{if($('#rfpv')&&!$('#rfpv').firstChild)rarPrev()}).observe(app,{childList:true,subtree:true});
 
 const readStyle=()=>({p_icon_url:$('#f_iurl').value.trim(),p_banner_url:$('#f_burl').value.trim(),p_motto:$('#f_motto').value.trim(),p_color2:$('#f_color2').value});
 
