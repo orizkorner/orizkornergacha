@@ -14,8 +14,24 @@ Project: card-collecting site (Supabase + single index.html). Database changes l
                     DONE: shop-bought cards live in their own table (shop_owned) and show next to the normal copies as a gold SPECIAL version
                     DONE: card editor saves through host_save_card_v9 (works for custom rarities); falls back to the old path if the SQL isn't run
                     NEEDS: run shop-v9.sql once
-TODO / ideas: bug-report viewer tab in Panel; sell-price preview in inspector; pack art upload polish.
-Files: index.html, shop-v8.sql
+[v10 / checkpoint 5] DONE: currency coins -> bitcoins (name + orange bitcoin icon; DB column/RPC names still say "coins")
+                    DONE: Shop: Buy 10 added, pack bios removed, SPECIAL tag removed from shop cards
+                    DONE: godly / limited / market cards can't be sold (client side: hidden from Sell tab and "sell duplicates")
+                    DONE: pack-open lag fixed (screen opens instantly, pack opens in the background while you cut it, data reloads after)
+                    DONE: opening the site directly on #shop (or any tab) now works (first route() moved to end of script)
+                    DONE: preview mode (?demo) now has sample shop data
+[v10 / checkpoint 6] DONE: guests can browse Cards / Shop / Leaderboard / Clans without logging in (nav shows "Log in with Discord"; every action says log in)
+                    DONE: guest home hero + tiles; other tabs show a "log in to use this" screen
+                    DONE: special packs you own show on Home ("Your packs", Open 1 / Open N)
+                    DONE: bitcoins manageable: Panel > Tools (give/take/set, give everyone) and Panel > Players > player (balance + give/take/set)
+                    DONE: pack tear: ripple rings + paper bits follow the scissors, shockwave on the rip, ripping sound while dragging + snap
+                    DONE: card flip: smooth whoosh sound, pop, rarity label, shockwave rings, confetti on holo/rare+; 🔊 mute button (saved)
+                    DONE: sounds are only the tear and the flip (synthesized, no audio files); ?demo&guest previews the logged-out site
+                    NEEDS: run shop-v10.sql once (bitcoin management RPC + guest read access)
+                    DONE (calmer): removed tear rings/flash, card shockwaves, blurry rays, screen shake; confetti only on holo/epic+ and smaller
+                    NOTE: "can't sell" is client-side only; shop_sell_card on the server still needs the same rule
+TODO / ideas: bug-report viewer tab in Panel; sell-price preview in inspector; pack art upload polish; enforce no-sell rule inside shop_sell_card (server side).
+Files: index.html, shop-v8.sql, shop-v9.sql, shop-v10.sql
 === END CHECKPOINT ===
 -->
 <html lang="en">
@@ -537,7 +553,7 @@ main>h2,main>p.mu,.phead h2,.ptitle,.phead>div>p{text-shadow:0 2px 14px #000c}
 <style id="v11">
 .shopbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .coinpill{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid #fff2;font-size:15px}
-.coin{display:inline-block;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#f5b21b 55%,#b97a06);box-shadow:0 0 8px #f5b21b88}
+.coin{display:inline-block;width:18px;height:18px;border-radius:50%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23f7931a'/%3E%3Cpath fill='%23fff' d='M23.189 14.02c.314-2.096-1.283-3.223-3.465-3.975l.708-2.84-1.728-.43-.69 2.765c-.454-.114-.92-.22-1.385-.326l.695-2.783L15.596 6l-.708 2.839c-.376-.086-.746-.17-1.104-.26l.002-.009-2.384-.595-.46 1.846s1.283.294 1.256.312c.7.175.826.638.805 1.006l-.806 3.235c.048.012.11.03.18.057l-.183-.045-1.13 4.532c-.086.212-.303.531-.793.41.018.025-1.256-.313-1.256-.313l-.858 1.978 2.25.561c.418.105.828.215 1.231.318l-.715 2.872 1.727.43.708-2.84c.472.127.93.245 1.378.357l-.706 2.828 1.728.43.715-2.866c2.948.558 5.164.333 6.097-2.333.752-2.146-.037-3.385-1.588-4.192 1.13-.26 1.98-1.003 2.207-2.538zm-3.95 5.538c-.533 2.147-4.148.986-5.32.695l.95-3.805c1.172.293 4.929.872 4.37 3.11zm.535-5.569c-.487 1.953-3.495.96-4.47.717l.86-3.45c.975.243 4.118.696 3.61 2.733z'/%3E%3C/svg%3E") center/contain no-repeat;box-shadow:0 0 10px #f7931a88;flex:none}
 .shopgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:18px}
 .shopc{position:relative;text-align:center;padding:18px 16px 20px;border-radius:16px;background:rgba(14,22,42,.78);border:1px solid #fff2}
 .shopc h3{margin:6px 0 4px}.shopc p{min-height:18px;margin:0 0 8px}
@@ -597,6 +613,24 @@ main>h2,main>p.mu,.phead h2,.ptitle,.phead>div>p{text-shadow:0 2px 14px #000c}
 @keyframes spf{from{background-position:160% 0}to{background-position:-60% 0}}
 .card .spb{position:absolute;z-index:4;left:50%;top:5px;transform:translateX(-50%);padding:1px 8px;border-radius:999px;background:linear-gradient(90deg,#ffb800,#ffe27a);color:#2a1d00;font:800 9px/1.5 Outfit,system-ui,sans-serif;letter-spacing:.12em;box-shadow:0 2px 8px #0008}
 @media(prefers-reduced-motion:reduce){.card .spf{animation:none}}
+
+/* ===== v10: guest hero, tear ripples, reveal effects ===== */
+.guesthero{text-align:center;padding:44px 22px}.guesthero .face.big{display:block;margin:0 auto 14px}.guesthero h1{font:400 44px Bungee,Impact,sans-serif;margin:4px 0 8px}.guesthero .dc{margin-top:10px}
+.fp .trip{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:2px solid rgba(255,255,255,.95);box-shadow:0 0 12px rgba(255,255,255,.8),inset 0 0 8px rgba(255,255,255,.5);pointer-events:none;z-index:6;animation:trip .75s cubic-bezier(.1,.7,.3,1) forwards}
+.fp .trip.t2{animation-delay:.09s;border-color:rgba(255,233,168,.9)}
+@keyframes trip{from{transform:scale(.3);opacity:1}to{transform:scale(7);opacity:0}}
+.wv{position:fixed;width:80px;height:80px;margin:-40px 0 0 -40px;border-radius:50%;border:3px solid var(--g,#fff);box-shadow:0 0 24px var(--g,#fff),inset 0 0 24px var(--g,#fff);opacity:0;pointer-events:none;z-index:6;animation:wv 1.05s cubic-bezier(.15,.6,.3,1) var(--dl,0s) forwards}
+@keyframes wv{0%{transform:scale(.2);opacity:var(--o,.8)}100%{transform:scale(var(--s,12));opacity:0}}
+.cf{position:fixed;top:-16px;width:8px;height:13px;border-radius:2px;pointer-events:none;z-index:8;opacity:0;animation:cf var(--t,2.4s) cubic-bezier(.3,.2,.6,1) var(--dl,0s) forwards}
+@keyframes cf{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:.95;transform:translate(var(--dx),108vh) rotate(var(--rot))}}
+.rvlbl{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);white-space:nowrap;z-index:6;padding:5px 12px;border-radius:999px;font:900 12px/1 Outfit,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#fff;background:rgba(14,14,18,.85);border:1.5px solid var(--g);box-shadow:0 0 16px var(--g);animation:lbl .5s cubic-bezier(.2,1.4,.4,1) both;pointer-events:none}
+@keyframes lbl{from{opacity:0;transform:translateX(-50%) translateY(10px) scale(.6)}to{opacity:1;transform:translateX(-50%)}}
+.rvdeal .fl.pop{animation:flpop .65s cubic-bezier(.2,1.5,.3,1)}
+@keyframes flpop{0%{transform:scale(1)}35%{transform:scale(1.14)}100%{transform:scale(1)}}
+.rvmute{position:fixed;right:150px;top:16px;z-index:30;padding:12px 14px;border-radius:999px;background:rgba(20,20,24,.92);border:2px solid #fff3;font-size:16px;line-height:1;cursor:pointer}
+/* calmer reveal: no blurry rays behind cards */
+.fl.fx4::before{display:none}
+@media(prefers-reduced-motion:reduce){.cf,.wv,.fp .trip{display:none}}
 </style>
 </head>
 <body>
@@ -685,6 +719,11 @@ function demoClient(){
   /* v6 demo data */
   T.oz_rarities=[['common','#9aa0a6',60,10,10,0,'none'],['uncommon','#22c55e',25,25,20,1,'none'],['rare','#4da3ff',10,100,35,2,'none'],['epic','#a855f7',4,300,55,3,'none'],['legendary','#f5b301',1,1000,80,4,'none'],['mythic','#ff3b5c',.3,2500,110,4,'glow'],['godlike','#7df9ff',.05,10000,160,4,'rainbow'],['limited','#ff8a1f',.2,5000,100,4,'shine']].map((r,i)=>({id:r[0],label:r[0],color:r[1],weight:r[2],points:r[3],duel_power:r[4],fx:r[5],style:r[6],sort:(i+1)*10,builtin:i<5}));
   T.oz_config=[];T.oz_bans=[];
+  /* demo shop data (preview only) */
+  T.pack_types=[{id:1,name:'Burger & friends special pack',description:'Bio text that should not show in the shop.',price:500,card_count:5,holo_chance:.12,weights:{common:60,uncommon:25,rare:10,epic:4,legendary:1},tag:null,guarantee:[],enabled:true,stock:null,sold:0,per_user_limit:null,available_until:null,sort:1,color1:'#3b82f6',color2:'#f59e0b',image_url:null},{id:2,name:'Starter pack',description:'',price:100,card_count:3,holo_chance:.05,weights:{common:80,uncommon:20},tag:null,guarantee:[],enabled:true,stock:null,sold:0,per_user_limit:null,available_until:null,sort:2,color1:'#4b3a9e',color2:'#d56fb4',image_url:null}];
+  T.user_wallet=[{user_id:'me',coins:1250,daily_at:null}];T.user_packs=[{user_id:'me',pack_type_id:1,count:5,bought:5}];
+  T.shop_settings=[{id:1,daily_coins:100,daily_hours:20,sell_rate:10}];
+  T.shop_cards=[{id:1,card_id:21,holo:false,price:5000,stock:10,sold:2,per_user_limit:1,enabled:true,available_until:null,sort:1}];T.shop_card_buys=[];T.shop_owned=[];
   [['The Phoenix','mythic'],['The Omniscient','godlike'],['Launch Day Goat','limited']].forEach(([name,rarity],i)=>cards.push({id:21+i,name,rarity,blurb:'Sample card for the preview.',weight:1,tags:['sample'],...(rarity==='limited'?{max_supply:50}:{})}));
   profiles.forEach((p,i)=>Object.assign(p,{packs_stored:i?3+i:7,duel_wins:p.duel_wins??0,duel_losses:p.duel_losses??0}));
   const H6=()=>{if(!isH())throw Error('Hosts only')},pr=u=>profiles.find(p=>p.id===u);
@@ -704,11 +743,17 @@ function demoClient(){
     host_give_card:a=>{H6();give(a.p_user,a.p_card,a.p_holo,a.p_count)},
     host_give_packs:a=>{H6();pr(a.p_user).packs_stored+=a.p_count}
   });
-  const q=t=>{let rows=T[t]||[],one=false;const o={range:()=>o,select:()=>o,eq:(k,v)=>{rows=rows.filter(r=>r[k]===v);return o},order:()=>o,limit:()=>o,or:()=>o,single:()=>{one=true;return o},then:(a,b)=>Promise.resolve({data:one?rows[0]:rows,error:null}).then(a,b)};return o};
+  Object.assign(HX,{
+    shop_buy:a=>{const pt=T.pack_types.find(x=>x.id===a.p_pack),w=T.user_wallet[0],cost=pt.price*a.p_qty;if(w.coins<cost)throw Error('Not enough bitcoins');w.coins-=cost;const u=T.user_packs.find(x=>x.pack_type_id===pt.id);if(u){u.count+=a.p_qty;u.bought+=a.p_qty}else T.user_packs.push({user_id:'me',pack_type_id:pt.id,count:a.p_qty,bought:a.p_qty});pt.sold+=a.p_qty},
+    shop_open:a=>{const pt=T.pack_types.find(x=>x.id===a.p_pack),u=T.user_packs.find(x=>x.pack_type_id===pt.id);if(!u||u.count<a.p_count)throw Error('You do not have that many packs');u.count-=a.p_count;const out=[];for(let i=0;i<a.p_count*pt.card_count;i++)out.push({card_id:cards[Math.floor(Math.random()*cards.length)].id,holo:Math.random()<pt.holo_chance+.2,is_new:Math.random()<.2});return out},
+    shop_claim_daily:()=>{T.user_wallet[0].coins+=100;T.user_wallet[0].daily_at=now()},
+    host_set_coins:a=>{H6();let w=T.user_wallet.find(x=>x.user_id===a.p_user);if(!w){w={user_id:a.p_user,coins:0,daily_at:null};T.user_wallet.push(w)}w.coins=Math.max(0,a.p_mode==='set'?a.p_amount:w.coins+a.p_amount);return w.coins}
+  });
+  const q=t=>{let rows=T[t]||[],one=false;const o={range:()=>o,select:()=>o,eq:(k,v)=>{rows=rows.filter(r=>r[k]===v);return o},order:()=>o,limit:()=>o,or:()=>o,single:()=>{one=true;return o},maybeSingle:()=>{one=true;return o},then:(a,b)=>Promise.resolve({data:one?rows[0]:rows,error:null}).then(a,b)};return o};
   const blobs={};
   return {from:q,
     storage:{from:()=>({upload:async(p,f)=>{blobs[p]=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});return {data:{path:p},error:null}},getPublicUrl:p=>({data:{publicUrl:blobs[p]||''}})})},
-    auth:{getSession:async()=>({data:{session:{user:{id:'me'}}}}),signInWithOAuth:async()=>{},signOut:async()=>{}},
+    auth:{getSession:async()=>({data:{session:location.search.includes('guest')?null:{user:{id:'me'}}}}),signInWithOAuth:async()=>{},signOut:async()=>{}},
     rpc:async(fn,a)=>{
       if(fn==='get_my_status')return {data:{packs:7,max:10,seconds_to_next:312},error:null};
       if(fn==='open_packs'){const out=[];for(let i=0;i<a.p_count*5;i++){out.push({card_id:cards[Math.floor(Math.random()*cards.length)].id,holo:Math.random()<.15,is_new:Math.random()<.2})}return {data:out,error:null}}
@@ -758,9 +803,9 @@ async function load(){
 const cur=()=>{const h=location.hash.slice(1);return views[h]?h:'home'};
 function renderNav(){
   {const a=S.user&&(S.cfg||{}).announcement,el=document.getElementById('ann');if(el)el.innerHTML=a?`<div class="ann">📢 ${esc(a)}</div>`:''}
-  const R={collection:'Collection',cards:'Cards',shop:'Shop',leaderboard:'Leaderboard',clans:'Clans',trading:'Trading',duels:'Duels · Beta',...(panelOK()?{panel:'Panel'}:{})};
+  const R=S.guest?{cards:'Cards',shop:'Shop',leaderboard:'Leaderboard',clans:'Clans'}:{collection:'Collection',cards:'Cards',shop:'Shop',leaderboard:'Leaderboard',clans:'Clans',trading:'Trading',duels:'Duels · Beta',...(panelOK()?{panel:'Panel'}:{})};
   nav.innerHTML=`<a class="logo" href="#home"><span class="face"></span><b>${esc(SITE_NAME.split(' ')[0].toUpperCase())}</b><small>${esc((SITE_NAME.split(' ')[1]||'').toUpperCase())}</small></a>`+(S.user?Object.entries(R).map(([k,v])=>`<a href="#${k}" class="${cur()===k?'on':''}">${v}</a>`).join(''):'')+
-  '<span class="sp"></span>'+DCBTN+(S.user?`<span class="pill">Packs ${S.st?.packs??0} / ${S.st?.max??10}</span>${bellBtn()}${uchip()}<button class="ghost sm" data-a="out">Log out</button>`:'');
+  '<span class="sp"></span>'+DCBTN+(S.guest?'<button class="dc sm" data-a="login">Log in with Discord</button>':S.user?`<span class="pill">Packs ${S.st?.packs??0} / ${S.st?.max??10}</span>${bellBtn()}${uchip()}<button class="ghost sm" data-a="out">Log out</button>`:'');
 }
 
 const views={
@@ -824,14 +869,30 @@ const views={
 async function route(){
   renderNav();
   if(!S.user){app.innerHTML=`<div class="login"><span class="face big"></span><h1>${esc(SITE_NAME)}</h1><p class="mu">Open packs. Collect everyone. Flex the holos.</p><button class="dc" data-a="login">Log in with Discord</button></div>`;return}
+  if(S.guest&&!['home','cards','shop','leaderboard','clans'].includes(cur())){app.innerHTML=`<div class="login"><h2>Log in to use this</h2><p class="mu">You're browsing as a guest. Log in with Discord to open packs, trade, duel and join clans.</p><button class="dc" data-a="login">Log in with Discord</button></div>`;return}
   try{await views[cur()]()}catch(e){console.error(e)}
 }
 
+const GUEST_ID='00000000-0000-0000-0000-000000000000';
+async function loadGuest(){
+  S.guest=true;S.user={id:GUEST_ID};S.me={id:GUEST_ID,username:'Guest',packs_opened:0};
+  S.inv=[];S.so=[];S.st={packs:0,max:0,seconds_to_next:null};S.stAt=Date.now();S.fr=[];S.nt=[];S.lt=[];S.ld=[];
+  try{const [c,p]=await Promise.all([sb.from('cards').select('*').order('id'),sb.from('profiles').select('*')]);S.cards=c.data||[];S.byId=Object.fromEntries(S.cards.map(x=>[x.id,x]));S.profiles=p.data||[]}catch(e){console.error(e)}
+  try{const {data}=await sb.from('settings').select('*');S.cfg=Object.fromEntries((data||[]).map(r=>[r.key,r.value]))}catch(e){S.cfg={}}
+  await loadV6();await loadClans();await loadExtra();S.scAt=0;
+}
+/* guests can look around but not interact */
+document.addEventListener('click',e=>{if(!S.guest)return;const b=e.target.closest('[data-a]');if(!b)return;
+  if(['login','shopodds','stab','copen','cback','lbp'].includes(b.dataset.a))return;
+  e.stopImmediatePropagation();e.preventDefault();toast('Log in with Discord to do that.',1)},true);
+const bgLoad=(...extra)=>{S.loadP=Promise.all([load(),...extra.map(f=>f())]).catch(console.error).then(()=>{S.loadP=null;renderNav();if(!document.querySelector('.ov.rv'))route()})};
 const act={
   login:()=>sb.auth.signInWithOAuth({provider:'discord',options:{redirectTo:location.origin+location.pathname}}),
   out:async()=>{await sb.auth.signOut();location.hash='';location.reload()},
-  open:async b=>{if(S.opening||document.querySelector('.ov.rv'))return;S.opening=1;
-    try{const res=await rpc('open_packs',{p_count:+b.dataset.n});await load();S.last=[...res,...(S.last||[])].slice(0,12);renderNav();reveal(res,+b.dataset.n)}finally{S.opening=0}},
+  open:b=>{if(S.opening||document.querySelector('.ov.rv'))return;S.opening=1;SFX.unlock();const n=Math.max(1,+b.dataset.n||1);
+    const p=rpc('open_packs',{p_count:n});
+    p.then(res=>{S.last=[...res,...(S.last||[])].slice(0,12);bgLoad()},()=>{}).finally(()=>{S.opening=0});
+    reveal(p,n)},
   sendtrade:async()=>{const to=$('#tp').value,o=$('#to').value,w=$('#tw').value;if(!to||!o||!w)return toast('Pick a player, your card and their card.',1);
     const [oc,oh]=pv(o),[wc,wh]=pv(w);await rpc('create_trade',{p_to:to,p_offer:oc,p_offer_holo:oh,p_want:wc,p_want_holo:wh});toast('Offer sent');route()},
   trade:async b=>{await rpc('respond_trade',{p_id:+b.dataset.id,p_action:b.dataset.act});toast('Done');await load();route()},
@@ -852,7 +913,7 @@ setInterval(()=>{
   t.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 },1000);
 
-const IC={collection:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',trading:'M4 8h15m0 0l-4-4m4 4l-4 4M20 16H5m0 0l4-4m-4 4l4 4',duels:'M5 5l14 14M19 5L5 19',leaderboard:'M5 21V11M12 21V4M19 21v-7'};
+const IC={cards:'M6 3h9a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM20 7v12',shop:'M4 7h16l-1.5 12h-13zM9 7a3 3 0 0 1 6 0',clans:'M16 19v-1a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v1M10 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM20 19v-1a3 3 0 0 0-2.2-2.9',collection:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',trading:'M4 8h15m0 0l-4-4m4 4l-4 4M20 16H5m0 0l4-4m-4 4l4 4',duels:'M5 5l14 14M19 5L5 19',leaderboard:'M5 21V11M12 21V4M19 21v-7'};
 const ico=n=>`<svg class="ico" viewBox="0 0 24 24"><path d="${IC[n]}"/></svg>`;
 const tiles=()=>`<div class="tiles">${[['collection','Collection','Browse everything you own'],['trading','Trading','Swap cards with friends'],['duels','Duels · Beta','Switched off while we test'],['leaderboard','Leaderboard','See who is on top']].map(t=>`<a class="tile" href="#${t[0]}">${ico(t[0])}<b>${t[1]}</b><span>${t[2]}</span></a>`).join('')}</div>`;
 function rarityPanel(){const own=new Set(S.inv.map(r=>r.card_id));
@@ -1263,7 +1324,7 @@ views.leaderboard=async()=>{
   const P=PV(),me=S.user.id;
   app.innerHTML=`<h2>Leaderboard</h2><p class="mu lbintro">Ranked by score: your first copy of a card is worth its rarity value (${RAR.map(r=>`${rl(r)} ${fmt(P[r])}`).join(', ')}), and every extra copy adds less: ½ for the 2nd, ⅓ for the 3rd, and so on. Holo copies count first and are worth 3×. Updates every minute.</p>
   <section class="panel lbsrch"><label class="mu" style="display:grid;gap:6px;font-size:13px">Search players<input id="lq" class="srch" style="max-width:none" placeholder="Username" value="${esc(S.lq)}"></label></section>
-  <p>You're <a href="#profile" data-a="pview" data-id="${me}" style="color:#fff;font-weight:700">#${S.rk[me]||'?'}</a> of ${S.profiles.length} players.</p><div id="lbl">${lbRows()}</div>`;
+  ${S.guest?`<p class="mu">${S.profiles.length} players.</p>`:`<p>You're <a href="#profile" data-a="pview" data-id="${me}" style="color:#fff;font-weight:700">#${S.rk[me]||'?'}</a> of ${S.profiles.length} players.</p>`}<div id="lbl">${lbRows()}</div>`;
 };
 
 /* ---------- profiles ---------- */
@@ -1457,20 +1518,47 @@ const rcol=c=>hex(c?.accent)?c.accent:(getComputedStyle(document.documentElement
 function burst(host,col,n){for(let i=0;i<n;i++){const s=document.createElement('i'),a=Math.random()*Math.PI*2,d=70+Math.random()*130;s.className='ptc';s.style.cssText=`--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d}px;--pc:${col};animation-delay:${Math.random()*120}ms`;host.append(s);setTimeout(()=>s.remove(),1200)}}
 function ring(host,col){const r=document.createElement('i');r.className='ring';r.style.setProperty('--g',col);host.append(r);setTimeout(()=>r.remove(),1000)}
 function bits(host){for(let i=0;i<22;i++){const s=document.createElement('i');s.className='bit';s.style.cssText=`left:${10+Math.random()*180}px;top:50px;--dx:${(Math.random()-.3)*160}px;--dy:${-60-Math.random()*110}px;--rot:${Math.random()*540-270}deg;animation-delay:${Math.random()*160}ms`;host.append(s);setTimeout(()=>s.remove(),1200)}}
+/* ---------- v10: sound (tear + flip only), ripples, confetti ---------- */
+const SFX=(()=>{let ctx=null,out=null,nb=null,muted=false;try{muted=localStorage.getItem('oz_mute')==='1'}catch(e){}
+  const unlock=()=>{try{if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;ctx=new AC();out=ctx.createGain();out.gain.value=muted?0:.85;out.connect(ctx.destination);
+      const len=Math.floor(ctx.sampleRate*1.5);nb=ctx.createBuffer(1,len,ctx.sampleRate);const d=nb.getChannelData(0);let l=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;l=(l+.02*w)/1.02;d[i]=w*.55+l*3.2}}
+    if(ctx.state==='suspended')ctx.resume()}catch(e){return false}return !!ctx};
+  /* a short burst of filtered noise */
+  const grain=(dur,f0,f1,q,gain,type,delay=0,atk=.008)=>{if(!ctx||muted)return;const t=ctx.currentTime+delay,s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();
+    s.buffer=nb;s.loop=true;f.type=type||'bandpass';f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(Math.max(40,f1),t+dur);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(gain,t+atk);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    s.connect(f);f.connect(g);g.connect(out);s.start(t,Math.random()*.9);s.stop(t+dur+.05)};
+  const tone=(f0,f1,dur,gain,delay=0,type='sine')=>{if(!ctx||muted)return;const t=ctx.currentTime+delay,o=ctx.createOscillator(),g=ctx.createGain();
+    o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(gain,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(out);o.start(t);o.stop(t+dur+.03)};
+  return {unlock,muted:()=>muted,
+    toggle(){muted=!muted;try{localStorage.setItem('oz_mute',muted?'1':'0')}catch(e){}if(out)out.gain.value=muted?0:.85;if(!muted)unlock();return muted},
+    rip(k){grain(.05+Math.random()*.04,2200+Math.random()*2600,900+Math.random()*600,.7,.1+k*.28,'bandpass')},
+    snap(){grain(.26,6200,1100,.8,.6,'bandpass');grain(.14,3200,1800,.5,.35,'highpass');tone(170,55,.16,.5)},
+    flip(k){const L=.3+Math.min(k,4)*.03;grain(L,420,2400,1.1,.24,'bandpass',0,.1);grain(L*.8,900,3200,.6,.07,'highpass',.04,.1);tone(300,150,.09,.11,L)}}})();
+const tripple=(fp,x)=>{for(const c of ['','t2']){const r=document.createElement('i');r.className='trip '+c;r.style.left=x+'px';r.style.top='51px';fp.append(r);setTimeout(()=>r.remove(),1000)}};
+const cutBits=(fp,x)=>{for(let i=0;i<4;i++){const b=document.createElement('i');b.className='bit';b.style.cssText=`left:${x}px;top:50px;--dx:${(Math.random()-.4)*60}px;--dy:${-30-Math.random()*50}px;--rot:${Math.random()*360-180}deg`;fp.append(b);setTimeout(()=>b.remove(),900)}};
+const waves=(host,x,y,col,n=3,s=14)=>{for(let i=0;i<n;i++){const w=document.createElement('i');w.className='wv';w.style.cssText=`left:${x}px;top:${y}px;--g:${col};--s:${s};--dl:${i*.11}s;--o:${.75-i*.15}`;host.append(w);setTimeout(()=>w.remove(),1700)}};
+const confetti=(host,col,n)=>{if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const C=[col,'#ffffff','#ffe9a8','#bfe3ff'];
+  for(let i=0;i<n;i++){const c=document.createElement('i');c.className='cf';c.style.cssText=`left:${Math.random()*100}vw;background:${C[i%4]};--dx:${(Math.random()-.5)*160}px;--rot:${Math.random()*900-450}deg;--t:${1.8+Math.random()*1.4}s;--dl:${Math.random()*.35}s`;host.append(c);setTimeout(()=>c.remove(),3800)}};
 function reveal(res,n,pt){
   const bulk=(n||1)>1,ov=document.createElement('div');ov.className='ov rv'+(bulk?' bulk':'');
-  const info=res.map(r=>{const c=S.byId[r.card_id];return {r,c,k:S.v6?rr(c.rarity).fx:RAR.indexOf(c.rarity),o:RAR.indexOf(c.rarity),col:rcol(c)}});
-  const score=x=>x.o+(x.r.holo?.5:0),top=info.reduce((m,x)=>score(x)>score(m)?x:m,info[0]);
-  ov.innerHTML=`<div class="rvfx"></div><button class="sm rvskipb" data-r="skip">Skip</button>
+  let info=[],top=null,resolved=false;
+  const score=x=>x.o+(x.r.holo?.5:0);
+  const build=rs=>{info=rs.map(r=>{const c=S.byId[r.card_id];return {r,c,k:S.v6?rr(c.rarity).fx:RAR.indexOf(c.rarity),o:RAR.indexOf(c.rarity),col:rcol(c)}});top=info.reduce((m,x)=>score(x)>score(m)?x:m,info[0]);resolved=true};
+  const ready=Promise.resolve(res).then(rs=>{build(rs)});
+  ready.catch(()=>{cleanup();ov.remove()});
+  ov.innerHTML=`<div class="rvfx"></div><button class="sm rvskipb" data-r="skip">Skip</button><button class="sm rvmute" data-r="mute" aria-label="Sound on or off">${SFX.muted()?'🔇':'🔊'}</button>
   <div class="rvstage">${fpHTML('',pt)}<p class="rvhint" id="rvh">${bulk?'Opening '+n+' packs. ':''}Drag the scissors across to cut the pack</p></div><div class="rvmain" hidden></div>`;
   const stage=ov.querySelector('.rvstage'),fp=stage.querySelector('.fp'),main=ov.querySelector('.rvmain'),fxl=ov.querySelector('.rvfx');
   const tm=[],later=(f,ms)=>tm.push(setTimeout(f,ms));
   const flash=col=>{fxl.style.setProperty('--g',col);fxl.classList.remove('go');void fxl.offsetWidth;fxl.classList.add('go')};
   const fx=(el,x)=>{const k=x.k;
-    if(k>=4){flash(x.col);ov.classList.remove('shk');void ov.offsetWidth;ov.classList.add('shk');ring(el,x.col);burst(el,x.col,38)}
-    else if(k===3){ring(el,x.col);burst(el,x.col,20)}
-    else if(k===2){ring(el,x.col);burst(el,x.col,8)}
-    if(x.r.holo){burst(el,'#ffffff',10);burst(el,'#ffe9a8',10)}};
+    if(k>=4){ring(el,x.col);burst(el,x.col,14)}
+    else if(k===3){burst(el,x.col,8)}
+    
+    if(x.r.holo){burst(el,'#ffffff',10);burst(el,'#ffe9a8',10)}
+    if(x.r.holo||k>=4)confetti(ov,x.col,k>=4?24:14)};
+  const lbl=(f,x)=>{const t=(x.c?rl(x.c.rarity):'')+(x.r.holo?' holo':'');f.insertAdjacentHTML('beforeend',`<span class="rvlbl" style="--g:${x.col}">✦ ${t}</span>`)};
   const faceHTML=(x,i)=>`<div class="fl" data-i="${i}" style="--g:${x.col}"><div class="fli"><div class="flb card back"><span class="gm"></span></div><div class="flf">${card(x.c,{holo:x.r.holo,isNew:x.r.is_new})}</div></div></div>`;
   const chipsHTML=()=>{const cnt={};info.forEach(x=>cnt[x.c.rarity]=(cnt[x.c.rarity]||0)+1);const hn=info.filter(x=>x.r.holo).length,nn=info.filter(x=>x.r.is_new).length;
     return `<div class="rvchips">${RAR.slice().reverse().filter(r=>cnt[r]).map(r=>`<i style="--c:var(--rar-${r})">${cnt[r]} ${rl(r)}</i>`).join('')}${hn?`<i style="--c:#ffe9a8">${hn} holo</i>`:''}${nn?`<i style="--c:#ef4444">${nn} new</i>`:''}</div>`};
@@ -1483,13 +1571,13 @@ function reveal(res,n,pt){
     const g=new Map();list.forEach(x=>{const key=x.c.id+'|'+x.holo,e=g.get(key);if(e){e.n++;e.isNew=e.isNew||x.isNew}else g.set(key,{...x})});
     list=[...g.values()].sort((a,b)=>(b.o+(b.holo?.5:0))-(a.o+(a.holo?.5:0))||a.c.id-b.c.id);
     main.innerHTML=`<div class="rvsum"><h2>You opened ${n} packs</h2>${chipsHTML()}<div class="grid">${list.map((x,i)=>`<div style="--d:${Math.min(i*22,900)}ms">${card(x.c,{holo:x.holo,isNew:x.isNew,n:x.n})}</div>`).join('')}</div><button class="pri" data-r="close">Done</button></div>`;
-    if(top.k>=3)flash(top.col)};
+    };
   /* single pack: cards are thrown onto the screen, then flip by themselves one at a time */
   const fit=()=>{const d=ov.querySelector('.rvdeal');if(!d)return;
     const N=info.length,gap=14,W=Math.min(innerWidth-32,1060),H=innerHeight-170;let rows=1,cols=N,cw=0;
     for(rows=1;rows<=N;rows++){cols=Math.ceil(N/rows);cw=(W-gap*(cols-1))/cols;if(cw>=104)break}
     cw=Math.min(190,cw,(H-gap*(rows-1))/rows/1.4);d.style.setProperty('--cw',Math.max(70,cw)+'px');d.style.maxWidth=Math.ceil(N/rows)*(Math.max(70,cw)+gap)+'px'};
-  const flipCard=f=>{if(!f||f.classList.contains('open'))return;const x=info[+f.dataset.i];f.classList.remove('tease');f.classList.add('open','fx'+Math.min(x.k,4));if(x.r.holo)f.classList.add('hfx');later(()=>fx(f,x),380)};
+  const flipCard=f=>{if(!f||f.classList.contains('open'))return;const x=info[+f.dataset.i];f.classList.remove('tease');f.classList.add('open','fx'+Math.min(x.k,4),'pop');if(x.r.holo)f.classList.add('hfx');SFX.flip(x.k);later(()=>{lbl(f,x);fx(f,x)},380)};
   const finish=()=>{phase='done';hideSkip();const h=main.querySelector('#rvh2');if(h)h.textContent='';main.querySelector('.rvend').classList.add('show')};
   const autoReveal=()=>{phase='flip';const cards=[...main.querySelectorAll('.rvdeal .fl')];
     const step=()=>{const f=cards.find(c=>!c.classList.contains('open'));if(!f)return later(finish,350);
@@ -1510,14 +1598,18 @@ function reveal(res,n,pt){
   /* the pull: drag the strip across the tear line */
   fp.insertAdjacentHTML('beforeend','<i class="tearfill"></i><button type="button" class="tearh" aria-label="Drag the scissors to cut the pack open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/></svg></button>');
   const h=fp.querySelector('.tearh');
-  const tear=()=>{if(phase!=='tear')return;phase='tearing';fp.classList.remove('wait');fp.style.setProperty('--p',1);fp.classList.add('torn');bits(fp);
+  const tear=()=>{if(phase!=='tear')return;phase='tearing';fp.classList.remove('wait');fp.style.setProperty('--p',1);fp.classList.add('torn');bits(fp);SFX.unlock();SFX.snap();navigator.vibrate?.(30);
     ov.querySelector('#rvh').textContent='';
-    later(()=>{fp.classList.add('open');flash(top.col)},280);
-    later(()=>bulk?summary():deal(),560)};
+    later(()=>{fp.classList.add('open')},280);
+    later(()=>{if(!resolved)ov.querySelector('#rvh').textContent='Opening…'},700);
+    later(()=>ready.then(()=>{if(document.body.contains(ov))bulk?summary():deal()},()=>{}),560)};
   const setP=p=>fp.style.setProperty('--p',Math.max(0,Math.min(1,p)));
+  const ripTick=d=>{const p=Math.max(0,Math.min(1,d.p)),now=performance.now(),dp=Math.abs(p-d.lp);
+    if(dp>.004&&now-d.lt>28){SFX.rip(Math.min(1,dp*16));d.lp=p;d.lt=now}
+    if(p-d.lr>.06){d.lr=p;const x=37+p*124;tripple(fp,x);cutBits(fp,x);navigator.vibrate?.(6)}};
   let drag=null;
-  h.addEventListener('pointerdown',e=>{if(phase!=='tear')return;e.preventDefault();h.setPointerCapture(e.pointerId);const W=fp.getBoundingClientRect().width;drag={x:e.clientX,track:Math.max(60,W*(150/200)),p:0};fp.classList.add('pulling');fp.classList.remove('wait')});
-  h.addEventListener('pointermove',e=>{if(!drag)return;drag.p=(e.clientX-drag.x)/drag.track;setP(drag.p);if(drag.p>=.92){const d=drag;drag=null;fp.classList.remove('pulling');tear()}});
+  h.addEventListener('pointerdown',e=>{if(phase!=='tear')return;e.preventDefault();SFX.unlock();h.setPointerCapture(e.pointerId);const W=fp.getBoundingClientRect().width;drag={x:e.clientX,track:Math.max(60,W*(150/200)),p:0,lp:0,lt:0,lr:0};fp.classList.add('pulling');fp.classList.remove('wait')});
+  h.addEventListener('pointermove',e=>{if(!drag)return;drag.p=(e.clientX-drag.x)/drag.track;setP(drag.p);ripTick(drag);if(drag.p>=.92){const d=drag;drag=null;fp.classList.remove('pulling');tear()}});
   const endDrag=()=>{if(!drag)return;const p=drag.p;drag=null;fp.classList.remove('pulling');
     if(phase!=='tear')return;
     if(p<.05){fp.classList.remove('nudge');void fp.offsetWidth;fp.classList.add('nudge');setP(0);return}
@@ -1527,7 +1619,7 @@ function reveal(res,n,pt){
   h.addEventListener('keydown',e=>{if(['Enter',' ','ArrowRight'].includes(e.key)){e.preventDefault();e.stopPropagation();tear()}});
   /* events */
   ov.onclick=e=>{const b=e.target.closest('[data-r]');
-    if(b){if(b.dataset.r==='close'){cleanup();ov.remove();route()}else if(b.dataset.r==='skip')skipAll();return}
+    if(b){if(b.dataset.r==='close'){cleanup();ov.remove();route()}else if(b.dataset.r==='skip')skipAll();else if(b.dataset.r==='mute')b.textContent=SFX.toggle()?'🔇':'🔊';return}
     const f=e.target.closest('.rvdeal .fl');if(f&&(phase==='flip'||phase==='done'))flipCard(f)};
   const key=e=>{if(!document.body.contains(ov)){document.removeEventListener('keydown',key);return}};
   document.addEventListener('keydown',key);
@@ -1792,7 +1884,46 @@ const readStyle=()=>({p_icon_url:$('#f_iurl').value.trim(),p_banner_url:$('#f_bu
 
 const {data:{session}}=await sb.auth.getSession();
 if(session){S.user=session.user;try{await load()}catch(e){console.error(e)}}
-await route();setTimeout(bootHide,Math.max(0,1600-performance.now()));
+else{try{await loadGuest()}catch(e){console.error(e)}}
+
+/* ================= v10 (checkpoint 6): guest home, packs on home, bitcoin tools ================= */
+function guestHome(){
+  const T=[['cards','Cards','See every card and its odds'],['shop','Shop','Packs and cards for bitcoins'],['leaderboard','Leaderboard','See who is on top'],['clans','Clans','Browse the clans']];
+  app.innerHTML=`<section class="panel guesthero"><span class="face big"></span><h1>${esc(SITE_NAME)}</h1><p class="mu">Open packs. Collect everyone. Flex the holos.</p><button class="dc" data-a="login">Log in with Discord</button><p class="mu" style="margin:14px 0 0">You're browsing as a guest. Log in to open packs, buy from the shop, trade and join clans.</p></section>
+  <div class="tiles">${T.map(t=>`<a class="tile" href="#${t[0]}">${ico(t[0])}<b>${t[1]}</b><span>${t[2]}</span></a>`).join('')}</div>`;
+}
+const myPacksHTML=()=>{const mine=(S.sp||[]).filter(p=>(S.sup&&S.sup.get(p.id)?.count||0)>0);if(!mine.length)return '';
+  return `<section class="panel" id="mypk"><h3>Your packs</h3><div class="mypacks">${mine.map(p=>{const n=S.sup.get(p.id).count;return `<div class="mypack"><div class="minifp">${fpHTML('',p)}</div><div><b>${esc(p.name)}</b> <span class="mu">×${n}</span><div class="row" style="margin:8px 0 0"><button class="sm pri" data-a="shopopen" data-id="${p.id}" data-n="1">Open 1</button>${n>1?`<button class="sm" data-a="shopopen" data-id="${p.id}" data-n="${Math.min(n,20)}">Open ${Math.min(n,20)}</button>`:''}</div></div></div>`}).join('')}</div></section>`};
+const injectPacks=()=>{document.getElementById('mypk')?.remove();const h=app.querySelector('.hero');if(h)h.insertAdjacentHTML('afterend',myPacksHTML())};
+{const _h10=views.home;views.home=function(){
+  if(S.guest)return guestHome();
+  const r=_h10.apply(this,arguments);injectPacks();
+  if(!S.shAt||Date.now()-S.shAt>15000){S.shAt=Date.now();shopLoad().then(()=>{if(cur()==='home'&&!document.querySelector('.ov.rv'))injectPacks()}).catch(()=>{})}
+  return r}}
+
+/* ---- bitcoin management for hosts (needs shop-v10.sql) ---- */
+const btcErr=r=>{toast(/could not find|schema cache/i.test(r.error.message)?'Run shop-v10.sql once to enable bitcoin management.':r.error.message,1)};
+const btcSet=async(u,m,n)=>{const r=await sb.rpc('host_set_coins',{p_user:u,p_amount:m==='take'?-n:n,p_mode:m==='set'?'set':'add'});if(r.error){btcErr(r);return null}return +r.data};
+{const _t10=pToolsTab;pToolsTab=()=>{let h=_t10();
+  if(can('give')){const po=S.profiles.slice().sort(byName).map(p=>`<option value="${p.id}">${esc(p.username)}</option>`).join('');
+    h+=`<section class="panel"><h3><i class="coin"></i> Manage bitcoins</h3><p class="mu">Give, take, or set a player's bitcoin balance.</p><div class="cform" style="display:grid;gap:10px"><select id="bt_u">${po}</select><label>Amount<input id="bt_n" type="number" min="0" value="100"></label><div class="row" style="margin:0"><button class="sm pri" data-a="btdo" data-m="add">Give</button><button class="sm" data-a="btdo" data-m="take">Take</button><button class="sm" data-a="btdo" data-m="set">Set exact</button></div></div></section>
+    <section class="panel"><h3><i class="coin"></i> Give everyone bitcoins</h3><p class="mu">Goes to all ${S.profiles.length} players.</p><div class="row" style="margin:0"><input id="bt_all" type="number" min="1" value="100" style="width:110px"><button class="sm pri" data-a="btall">Give to all</button></div></section>`}
+  return h}}
+{const _pv10=pPlayerView;pPlayerView=function(){let h=_pv10.apply(this,arguments);
+  if(can('give')&&S.pu){const box=`<section class="panel"><h3><i class="coin"></i> Bitcoins</h3><p class="mu" style="margin-top:0">Balance: <b>${S.puBtc==null?'unknown':fmt(S.puBtc)}</b></p><div class="row"><input id="pb_n" type="number" min="0" value="100" style="width:110px"><button class="sm pri" data-a="pbdo" data-m="add">Give</button><button class="sm" data-a="pbdo" data-m="take">Take</button><button class="sm" data-a="pbdo" data-m="set">Set exact</button></div></section>`;
+    h=h.includes('<div class="tg">')?h.replace('<div class="tg">','<div class="tg">'+box):h+box}
+  return h}}
+{const _op10=openPlayer;openPlayer=async function(id){S.puBtc=null;
+  try{const w=await sb.from('user_wallet').select('*').eq('user_id',id).maybeSingle();S.puBtc=w.error?null:(w.data?+w.data.coins:0)}catch(e){S.puBtc=null}
+  return _op10.apply(this,arguments)}}
+Object.assign(act,{
+  btdo:async b=>{const u=$('#bt_u').value,n=Math.max(0,Math.round(+$('#bt_n').value||0)),m=b.dataset.m;if(!u)return;if(m!=='set'&&!n)return toast('Pick an amount.',1);
+    const v=await btcSet(u,m,n);if(v!=null)toast(plainName(u)+' now has '+fmt(v)+' bitcoins')},
+  btall:async()=>{const n=Math.max(1,Math.round(+$('#bt_all').value||0));if(!confirm(`Give ${fmt(n)} bitcoins to all ${S.profiles.length} players?`))return;
+    for(const p of S.profiles){if(await btcSet(p.id,'add',n)==null)return}toast('Sent to everyone')},
+  pbdo:async b=>{const n=Math.max(0,Math.round(+$('#pb_n').value||0)),m=b.dataset.m;if(m!=='set'&&!n)return toast('Pick an amount.',1);
+    const v=await btcSet(S.pu,m,n);if(v!=null){S.puBtc=v;toast('Balance is now '+fmt(v)+' bitcoins');route()}}
+});
 
 /* ---------- Cards page (searchable list) ---------- */
 Object.assign(S,{cq:'',cr:[],cs:'rank',cpg:1,co:'all'});
@@ -1932,29 +2063,32 @@ const packSaleState=pt=>{const o=S.sup.get(pt.id),left=pt.stock==null?null:Math.
 const packCard=pt=>{const st=packSaleState(pt),coins=S.sw.coins||0,cap=Math.min(st.left??99,st.lim??99),can=q=>!st.off&&coins>=pt.price*q&&cap>=q;
   const odds=S.sodds===pt.id?`<div class="podds">${packOdds(pt).map(x=>`<div style="--c:var(--rar-${x.r})"><b>${rl(x.r)}</b><span>${x.p<.1?'<0.1':+x.p.toFixed(1)}%</span></div>`).join('')||'<span class="mu">No cards can drop yet.</span>'}<div><b>Holo</b><span>${+(pt.holo_chance*100).toFixed(1)}% per card</span></div></div>`:'';
   const g=(pt.guarantee||[]).filter(r=>RAR.includes(r));
-  return `<div class="shopc"><div class="shopart">${fpHTML('',pt)}</div><h3>${esc(pt.name)}</h3><p class="mu">${esc(pt.description||'')}</p>
+  return `<div class="shopc"><div class="shopart">${fpHTML('',pt)}</div><h3>${esc(pt.name)}</h3>
   <div class="chips"><i>${pt.card_count} cards</i>${g.length?`<i>${rl(g[0])}+ guaranteed</i>`:''}${pt.holo_chance>.1?`<i>Boosted holos</i>`:''}${pt.tag?`<i>${esc(pt.tag)} only</i>`:''}${st.left!=null?`<i>${st.left} left</i>`:''}${st.lim!=null?`<i>Limit: ${st.lim} more</i>`:''}${st.end?`<i>Ends in ${evLeft(st.end)}</i>`:''}</div>
   <div class="shopprice"><i class="coin"></i><b>${fmt(pt.price)}</b></div>
-  <div class="row" style="justify-content:center;margin:8px 0 0"><button class="pri" data-a="shopbuy" data-id="${pt.id}" data-q="1" data-open="1" ${can(1)?'':'disabled'}>Buy &amp; open</button><button data-a="shopbuy" data-id="${pt.id}" data-q="1" ${can(1)?'':'disabled'}>Buy 1</button><button data-a="shopbuy" data-id="${pt.id}" data-q="5" ${can(5)?'':'disabled'}>Buy 5</button></div>
+  <div class="row" style="justify-content:center;margin:8px 0 0"><button class="pri" data-a="shopbuy" data-id="${pt.id}" data-q="1" data-open="1" ${can(1)?'':'disabled'}>Buy &amp; open</button><button data-a="shopbuy" data-id="${pt.id}" data-q="1" ${can(1)?'':'disabled'}>Buy 1</button><button data-a="shopbuy" data-id="${pt.id}" data-q="5" ${can(5)?'':'disabled'}>Buy 5</button><button data-a="shopbuy" data-id="${pt.id}" data-q="10" ${can(10)?'':'disabled'}>Buy 10</button></div>
   <button class="ghost sm" style="margin-top:8px" data-a="shopodds" data-id="${pt.id}">${S.sodds===pt.id?'Hide odds':'View odds'}</button>${odds}${st.off?`<div class="soldout">${!pt.enabled?'Not for sale':'Unavailable'}</div>`:''}</div>`};
 views.shop=async()=>{
   await shopLoad();
   if(!S.shopOK){app.innerHTML=`<h2>Shop</h2><div class="panel"><h3>The shop needs a database update</h3><p class="mu">Run shop.sql once in the Supabase SQL Editor, then reload.</p></div>`;return}
   const nextT=S.sw.daily_at?new Date(S.sw.daily_at).getTime()+(S.ss.daily_hours||20)*3600000:0,ready=!nextT||nextT<=Date.now();
   const mine=S.sp.filter(p=>(S.sup.get(p.id)?.count||0)>0),sale=S.sp.filter(p=>p.enabled&&!(p.available_until&&new Date(p.available_until)<=Date.now()));
-  app.innerHTML=`<div class="tbhead"><h2>Shop</h2><div class="shopbar"><span class="coinpill"><i class="coin"></i><b>${fmt(S.sw.coins||0)}</b> coins</span><button class="${ready?'pri':''}" ${ready?'':'disabled'} data-a="shopdaily">${ready?`Claim ${fmt(S.ss.daily_coins)} daily coins`:'Daily coins in '+evLeft(nextT)}</button></div></div>
+  app.innerHTML=`<div class="tbhead"><h2>Shop</h2><div class="shopbar"><span class="coinpill"><i class="coin"></i><b>${fmt(S.sw.coins||0)}</b> bitcoins</span><button class="${ready?'pri':''}" ${ready?'':'disabled'} data-a="shopdaily">${ready?`Claim ${fmt(S.ss.daily_coins)} daily bitcoins`:'Daily bitcoins in '+evLeft(nextT)}</button></div></div>
   ${mine.length?`<div class="panel"><h3>Your packs</h3><div class="mypacks">${mine.map(p=>{const n=S.sup.get(p.id).count;return `<div class="mypack"><div class="minifp">${fpHTML('',p)}</div><div><b>${esc(p.name)}</b> <span class="mu">×${n}</span><div class="row" style="margin:8px 0 0"><button class="sm pri" data-a="shopopen" data-id="${p.id}" data-n="1">Open 1</button>${n>1?`<button class="sm" data-a="shopopen" data-id="${p.id}" data-n="${Math.min(n,20)}">Open ${Math.min(n,20)}</button>`:''}</div></div></div>`}).join('')}</div></div>`:''}
   <h3 style="margin:18px 0 10px">Packs for sale</h3>${sale.length?`<div class="shopgrid">${sale.map(packCard).join('')}</div>`:'<div class="panel"><p class="mu">Nothing is for sale right now. Check back soon.</p></div>'}`;
 };
 Object.assign(act,{
   shopodds:b=>{S.sodds=S.sodds===+b.dataset.id?null:+b.dataset.id;route()},
-  shopdaily:async()=>{try{await rpc('shop_claim_daily',{})}catch(e){return}toast('Daily coins claimed');route()},
-  shopbuy:async b=>{const id=+b.dataset.id,q=+b.dataset.q||1;
+  shopdaily:async()=>{try{await rpc('shop_claim_daily',{})}catch(e){return}toast('Daily bitcoins claimed');route()},
+  shopbuy:async b=>{const id=+b.dataset.id,q=+b.dataset.q||1;SFX.unlock();
     try{await rpc('shop_buy',{p_pack:id,p_qty:q})}catch(e){return}
     if(b.dataset.open)return act.shopopen({dataset:{id,n:1}});
     toast(q>1?`Bought ${q} packs`:'Pack bought');route()},
-  shopopen:async b=>{if(S.opening)return;S.opening=1;
-    try{const id=+b.dataset.id,n=Math.max(1,+b.dataset.n||1);const res=await rpc('shop_open',{p_pack:id,p_count:n});await load();await shopLoad();const pt=S.sp.find(x=>x.id===id);renderNav();reveal(res,n,pt)}catch(e){}finally{S.opening=0}}
+  shopopen:b=>{if(S.opening||document.querySelector('.ov.rv'))return;S.opening=1;SFX.unlock();
+    const id=+b.dataset.id,n=Math.max(1,+b.dataset.n||1),pt=S.sp.find(x=>x.id===id);
+    const p=rpc('shop_open',{p_pack:id,p_count:n});
+    p.then(()=>bgLoad(()=>shopLoad()),()=>{}).finally(()=>{S.opening=0});
+    reveal(p,n,pt)}
 });
 
 /* ================= v8 (checkpoint 1): holo pointer foil, GIF uploads, events fix ================= */
@@ -2046,13 +2180,16 @@ Object.assign(S,{shl:[],scb:new Map(),shcOK:true,stab:'packs',sf:{q:'',r:'all'},
     S.shcOK=!a.error;S.shl=a.error?[]:(a.data||[]);S.scb=new Map((b.data||[]).map(r=>[r.shop_card_id,r.bought]))}catch(e){S.shcOK=false;S.shl=[]}}}
 const sellRate=()=>Math.max(1,+(S.ss&&S.ss.sell_rate)||10);
 const sellVal=(c,h)=>Math.max(1,Math.floor(pts(c)*(h?3:1)/sellRate()));
-const sellRows=()=>S.inv.filter(r=>S.byId[r.card_id]).sort((a,b)=>sellVal(S.byId[b.card_id],b.holo)-sellVal(S.byId[a.card_id],a.holo)||a.card_id-b.card_id);
+const noSell=c=>{if(!c)return true;const r=rr(c.rarity);
+  return /god/i.test(c.rarity+' '+(r.label||''))||/^limited$/i.test(c.rarity)||c.max_supply!=null||!!c.available_until||
+    [].concat(c.tags||[]).some(t=>/^market$/i.test(String(t)))||(S.shl||[]).some(l=>l.card_id===c.id)};
+const sellRows=()=>S.inv.filter(r=>S.byId[r.card_id]&&!noSell(S.byId[r.card_id])).sort((a,b)=>sellVal(S.byId[b.card_id],b.holo)-sellVal(S.byId[a.card_id],a.holo)||a.card_id-b.card_id);
 function shopCardsHTML(){
   if(!S.shcOK)return '<div class="panel"><p class="mu">The card shop needs a database update. Run shop-v8.sql once.</p></div>';
   const now=Date.now(),coins=S.sw.coins||0,L=S.shl.filter(l=>l.enabled&&S.byId[l.card_id]&&!(l.available_until&&new Date(l.available_until).getTime()<=now));
   if(!L.length)return '<div class="panel"><p class="mu">No cards for sale right now. Check back soon.</p></div>';
   return `<div class="shopcards">${L.map(l=>{const c=S.byId[l.card_id],bought=S.scb.get(l.id)||0,left=l.stock==null?null:Math.max(0,l.stock-l.sold),lim=l.per_user_limit==null?null:Math.max(0,l.per_user_limit-bought),cap=Math.min(left??99,lim??99),ok=cap>=1&&coins>=l.price;
-    return `<div class="scard">${card(c,{holo:l.holo,special:1})}<div class="chips">${left!=null?`<i>${left} left</i>`:''}${lim!=null?`<i>Limit: ${lim} more</i>`:''}${l.available_until?`<i>Ends in ${evLeft(new Date(l.available_until).getTime())}</i>`:''}</div><div class="shopprice"><i class="coin"></i><b>${fmt(l.price)}</b></div><button class="pri" data-a="scbuy" data-id="${l.id}" ${ok?'':'disabled'}>Buy</button>${cap<1?'<div class="soldout">Sold out</div>':''}</div>`}).join('')}</div>`}
+    return `<div class="scard">${card(c,{holo:l.holo})}<div class="chips">${left!=null?`<i>${left} left</i>`:''}${lim!=null?`<i>Limit: ${lim} more</i>`:''}${l.available_until?`<i>Ends in ${evLeft(new Date(l.available_until).getTime())}</i>`:''}</div><div class="shopprice"><i class="coin"></i><b>${fmt(l.price)}</b></div><button class="pri" data-a="scbuy" data-id="${l.id}" ${ok?'':'disabled'}>Buy</button>${cap<1?'<div class="soldout">Sold out</div>':''}</div>`}).join('')}</div>`}
 function sellCards(){
   const F=S.sf,q=F.q.trim().toLowerCase().replace(/^#/,'');
   const L=sellRows().filter(r=>{const c=S.byId[r.card_id];return (F.r==='all'||c.rarity===F.r)&&(!q||c.name.toLowerCase().includes(q)||String(c.id)===q)});
@@ -2062,14 +2199,16 @@ function sellCards(){
 const redrawSell=()=>{const g=document.getElementById('sellgrid');if(g)g.innerHTML=sellCards()};
 function shopSellHTML(){
   const rows=sellRows(),dupV=rows.reduce((a,r)=>a+Math.max(0,r.count-1)*sellVal(S.byId[r.card_id],r.holo),0),dupN=rows.reduce((a,r)=>a+Math.max(0,r.count-1),0),arm=S.sarm==='dup';
-  return `<div class="panel"><h3>Sell cards for coins</h3><p class="mu">${fmt(sellRate())} points = 1 coin. A card is worth its point value (holos count 3×), at least 1 coin.</p>
+  return `<div class="panel"><h3>Sell cards for bitcoins</h3><p class="mu">${fmt(sellRate())} points = 1 bitcoin. A card is worth its point value (holos count 3×), at least 1 bitcoin. Godly, limited and market cards can't be sold.</p>
   <div class="row" style="margin:0"><input id="sq" class="srch" placeholder="Search your cards" value="${esc(S.sf.q)}"><select id="sr"><option value="all">All rarities</option>${RAR.map(r=>`<option value="${r}" ${S.sf.r===r?'selected':''}>${rl(r)}</option>`).join('')}</select>
   <button class="${arm?'dng':''}" data-a="sdup" ${dupN?'':'disabled'}>${arm?'Confirm: sell '+fmt(dupN)+' duplicates · +'+fmt(dupV):'Sell all duplicates (keep 1) · +'+fmt(dupV)}</button></div></div>
   <div class="sellgrid" id="sellgrid">${sellCards()}</div>`}
 {const _shopV=views.shop;views.shop=async()=>{
+  if(S.guest&&S.stab==='sell')S.stab='packs';
   await _shopV();if(!S.shopOK)return;
+  if(S.guest){const sb_=app.querySelector('.shopbar');if(sb_)sb_.innerHTML='<button class="dc sm" data-a="login">Log in to buy</button>'}
   const head=app.querySelector('.tbhead');if(!head)return;
-  const tabs=`<div class="stabs">${[['packs','Packs'],['cards','Cards'],['sell','Sell cards']].map(([k,l])=>`<button class="${S.stab===k?'on':''}" data-a="stab" data-t="${k}">${l}</button>`).join('')}</div>`;
+  const tabs=`<div class="stabs">${[['packs','Packs'],['cards','Cards'],['sell','Sell cards']].filter(t=>!(S.guest&&t[0]==='sell')).map(([k,l])=>`<button class="${S.stab===k?'on':''}" data-a="stab" data-t="${k}">${l}</button>`).join('')}</div>`;
   if(S.stab==='packs'||!['cards','sell'].includes(S.stab)){head.insertAdjacentHTML('afterend',tabs);return}
   while(head.nextSibling)head.nextSibling.remove();
   head.insertAdjacentHTML('afterend',tabs+(S.stab==='cards'?shopCardsHTML():shopSellHTML()))}}
@@ -2078,10 +2217,10 @@ Object.assign(act,{
   scbuy:async b=>{try{await rpc('shop_buy_card',{p_listing:+b.dataset.id,p_qty:1})}catch(e){return}toast('Card bought');await load();await shopLoad();renderNav();route()},
   sell:async b=>{const c=+b.dataset.c,h=b.dataset.h==='1',n=+b.dataset.n,k=c+'|'+h+'|'+n;
     if(S.sarm!==k){S.sarm=k;redrawSell();return}S.sarm=null;
-    try{const r=await rpc('shop_sell_card',{p_card:c,p_holo:h,p_count:n});await load();await shopLoad();toast('Sold for '+fmt(r&&r.earned)+' coins');renderNav();route()}catch(e){redrawSell()}},
+    try{const r=await rpc('shop_sell_card',{p_card:c,p_holo:h,p_count:n});await load();await shopLoad();toast('Sold for '+fmt(r&&r.earned)+' bitcoins');renderNav();route()}catch(e){redrawSell()}},
   sdup:async()=>{if(S.sarm!=='dup'){S.sarm='dup';route();return}S.sarm=null;let tot=0;
     try{for(const r of sellRows().filter(x=>x.count>1)){const x=await rpc('shop_sell_card',{p_card:r.card_id,p_holo:r.holo,p_count:r.count-1});tot+=+(x&&x.earned)||0}}catch(e){}
-    await load();await shopLoad();if(tot)toast('Sold duplicates for '+fmt(tot)+' coins');renderNav();route()}
+    await load();await shopLoad();if(tot)toast('Sold duplicates for '+fmt(tot)+' bitcoins');renderNav();route()}
 });
 document.addEventListener('input',e=>{if(e.target.id==='sq'){S.sf.q=e.target.value;redrawSell()}});
 document.addEventListener('change',e=>{if(e.target.id==='sr'){S.sf.r=e.target.value;redrawSell()}});
@@ -2095,7 +2234,7 @@ function pkForm(){
   if(S.shp===null)return '';const isNew=S.shp==='new',base={name:'',description:'',price:100,card_count:5,holo_chance:.08,tag:'',guarantee:[],weights:{common:60,uncommon:25,rare:10,epic:4,legendary:1},stock:null,per_user_limit:null,available_until:null,enabled:true,sort:0,color1:'#4b3a9e',color2:'#d56fb4',image_url:''};
   const pt=isNew?base:S.sp.find(p=>p.id===S.shp);if(!pt)return '';const W=pt.weights||{},g=(pt.guarantee||[])[0]||'',f=(id,l,v,a='')=>`<label>${l}<input id="${id}" value="${esc(v??'')}" ${a}></label>`;
   return `<section class="panel"><h3>${isNew?'New pack':'Edit '+esc(pt.name)}</h3><div class="edrow"><div class="cform"><div class="fg">
-  ${f('pk_name','Name',pt.name,'maxlength="30"')}${f('pk_price','Price (coins)',pt.price,'type="number" min="0"')}${f('pk_n','Cards per pack',pt.card_count,'type="number" min="1" max="50"')}${f('pk_holo','Holo chance %',+(pt.holo_chance*100).toFixed(3),'type="number" min="0" max="100" step="0.1"')}
+  ${f('pk_name','Name',pt.name,'maxlength="30"')}${f('pk_price','Price (bitcoins)',pt.price,'type="number" min="0"')}${f('pk_n','Cards per pack',pt.card_count,'type="number" min="1" max="50"')}${f('pk_holo','Holo chance %',+(pt.holo_chance*100).toFixed(3),'type="number" min="0" max="100" step="0.1"')}
   <label>Only cards with tag<input id="pk_tag" list="pk_tags" value="${esc(pt.tag||'')}" placeholder="blank = all cards"><datalist id="pk_tags">${allTags().map(t=>`<option value="${esc(t)}">`).join('')}</datalist></label>
   <label>Guaranteed at least<select id="pk_g"><option value="">Nothing</option>${RAR.map(r=>`<option value="${r}" ${g===r?'selected':''}>${rl(r)}</option>`).join('')}</select></label>
   ${f('pk_stock','Stock (blank = unlimited)',pt.stock,'type="number" min="0"')}${f('pk_lim','Limit per player (blank = none)',pt.per_user_limit,'type="number" min="0"')}
@@ -2113,7 +2252,7 @@ function slForm(){
   if(S.shc===null)return '';const isNew=S.shc==='new',l=isNew?{card_id:'',holo:false,price:50,stock:null,per_user_limit:null,available_until:null,enabled:true,sort:0}:S.shl.find(x=>x.id===S.shc);if(!l)return '';
   return `<section class="panel"><h3>${isNew?'Add a card to the shop':'Edit listing'}</h3><div class="edrow"><div class="cform"><div class="fg">
   <label>Card<input id="sl_card" list="sl_cards" placeholder="Type a name or #id" value="${l.card_id?esc('#'+l.card_id+' '+(S.byId[l.card_id]?.name||'')):''}"><datalist id="sl_cards">${S.cards.map(c=>`<option value="${esc('#'+c.id+' '+c.name)}">`).join('')}</datalist></label>
-  <label>Price (coins)<input id="sl_price" type="number" min="0" value="${l.price}"></label><label>Stock (blank = unlimited)<input id="sl_stock" type="number" min="0" value="${l.stock??''}"></label><label>Limit per player<input id="sl_lim" type="number" min="0" value="${l.per_user_limit??''}"></label>
+  <label>Price (bitcoins)<input id="sl_price" type="number" min="0" value="${l.price}"></label><label>Stock (blank = unlimited)<input id="sl_stock" type="number" min="0" value="${l.stock??''}"></label><label>Limit per player<input id="sl_lim" type="number" min="0" value="${l.per_user_limit??''}"></label>
   <label>Ends at<input id="sl_until" type="datetime-local" value="${dtLocal(l.available_until)}"></label><label>Order<input id="sl_sort" type="number" value="${l.sort??0}"></label>
   <label class="chk"><input id="sl_holo" type="checkbox" ${l.holo?'checked':''}> Holo version</label><label class="chk"><input id="sl_en" type="checkbox" ${l.enabled?'checked':''}> For sale</label></div>
   <div class="row" style="margin-top:14px"><button class="pri" data-a="slsave">${isNew?'Add to shop':'Save listing'}</button><button data-a="slx">Cancel</button></div></div><div class="cepv" id="sl_pv"></div></div></section>`}
@@ -2123,7 +2262,7 @@ function pShopTab(){
   const ss=S.ss||{},del=(k,a,id)=>S.shd===k+id?`<button class="sm dng" data-a="${a}" data-id="${id}">Confirm delete</button>`:`<button class="sm dng" data-a="${a}" data-id="${id}">Delete</button>`;
   const packRows=S.sp.map(p=>`<tr><td><b>${esc(p.name)}</b>${p.tag?` <i class="chip">${esc(p.tag)}</i>`:''}</td><td>${fmt(p.price)}</td><td>${p.card_count}</td><td>${fmt(p.sold||0)}${p.stock!=null?' / '+fmt(p.stock):''}</td><td><button class="sm ${p.enabled?'pri':''}" data-a="shpen" data-id="${p.id}" data-v="${p.enabled?0:1}">${p.enabled?'ON':'OFF'}</button></td><td><div class="acts"><button class="sm" data-a="shpedit" data-id="${p.id}">Edit</button>${del('p','shpdel',p.id)}</div></td></tr>`).join('')||'<tr><td colspan="6" class="mu">No packs yet.</td></tr>';
   const listRows=S.shl.map(l=>{const c=S.byId[l.card_id];return `<tr><td><b>#${l.card_id} ${esc(c?c.name:'(deleted card)')}</b>${l.holo?' <i class="chip">holo</i>':''}</td><td>${fmt(l.price)}</td><td>${fmt(l.sold||0)}${l.stock!=null?' / '+fmt(l.stock):''}</td><td><button class="sm ${l.enabled?'pri':''}" data-a="slen" data-id="${l.id}" data-v="${l.enabled?0:1}">${l.enabled?'ON':'OFF'}</button></td><td><div class="acts"><button class="sm" data-a="sledit" data-id="${l.id}">Edit</button>${del('c','sldel',l.id)}</div></td></tr>`}).join('')||'<tr><td colspan="5" class="mu">No cards listed yet.</td></tr>';
-  return `<section class="panel"><h3>Coins & selling</h3><div class="cform"><div class="fg"><label>Points per 1 coin (selling cards)<input id="st_rate" type="number" min="1" value="${sellRate()}"></label><label>Daily coins<input id="st_daily" type="number" min="0" value="${ss.daily_coins??100}"></label><label>Hours between claims<input id="st_hours" type="number" min="1" value="${ss.daily_hours??20}"></label></div><div class="row" style="margin-top:12px"><button class="pri" data-a="shset">Save</button></div></div></section>
+  return `<section class="panel"><h3>Bitcoins & selling</h3><div class="cform"><div class="fg"><label>Points per 1 bitcoin (selling cards)<input id="st_rate" type="number" min="1" value="${sellRate()}"></label><label>Daily bitcoins<input id="st_daily" type="number" min="0" value="${ss.daily_coins??100}"></label><label>Hours between claims<input id="st_hours" type="number" min="1" value="${ss.daily_hours??20}"></label></div><div class="row" style="margin-top:12px"><button class="pri" data-a="shset">Save</button></div></div></section>
   ${pkForm()}<section class="panel"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="margin:0">Packs</h3><button class="pri" data-a="shpnew">New pack</button></div><div class="tw"><table><tr><th>Pack</th><th>Price</th><th>Cards</th><th>Sold</th><th>For sale</th><th></th></tr>${packRows}</table></div></section>
   ${slForm()}<section class="panel"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="margin:0">Cards for sale</h3><button class="pri" data-a="slnew">Add card</button></div><div class="tw"><table><tr><th>Card</th><th>Price</th><th>Sold</th><th>For sale</th><th></th></tr>${listRows}</table></div></section>`}
 {const _vp8=views.panel;views.panel=async()=>{if(S.pt==='shop'&&panelOK()){try{await shopLoad()}catch(e){console.error(e)}}
@@ -2164,7 +2303,9 @@ async function loadSO(){try{const r=await sb.from('shop_owned').select('*').eq('
     const r=await sb.rpc('host_save_card_v9',{p_id:id,p_data:{...d,...x},p_new:nu});
     if(r.error){if(/could not find|schema cache|does not exist/i.test(r.error.message))return _xc();toast(r.error.message,1);return}
     S.xe=null;S.xd=null;try{await load();toast('Card saved');route()}catch(e){console.error(e)}}}
-try{if(S.user){await loadSO();renderNav()}}catch(e){console.error(e)}
+try{if(S.user){await loadSO()}}catch(e){console.error(e)}
+/* first render happens last, so every view override above is already in place (fixes opening #shop directly showing Home) */
+await route();setTimeout(bootHide,Math.max(0,1600-performance.now()));
 </script>
 </body>
 </html>
