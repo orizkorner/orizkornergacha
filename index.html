@@ -248,6 +248,12 @@ button.pri{box-shadow:0 0 22px rgba(255,255,255,.55)}button.pri:hover{transform:
 .ptab.on{color:#fff;border-bottom-color:#fff}
 .srch,.cform input,.cform textarea,.cform select,.qsb2 input,.joinl input{font:inherit;color:var(--tx);background:#0d0d0f;border:1px solid var(--line);border-radius:10px;padding:10px 14px;width:100%}
 .srch{max-width:380px}
+.ctl{max-height:68vh;overflow:auto}.ctl th{position:sticky;top:0;z-index:2;background:#141418}
+.cpick{position:relative}
+.cpl{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:60;max-height:320px;overflow:auto;background:#0d0d0f;border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px #000c;padding:4px}
+.cpl[hidden]{display:none}
+.cpi{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;cursor:pointer}
+.cpi:hover,.cpi.on{background:#ffffff14}.cpi small{margin-left:auto;color:var(--mu)}.cpi .mini{margin-right:0}
 .cform textarea{resize:vertical}
 .cform input[type=color]{height:42px;padding:3px;cursor:pointer}
 .cform label,label.joinl{display:grid;gap:6px;color:var(--mu);font-size:13px;font-weight:600}
@@ -1452,10 +1458,18 @@ views.profile=async()=>{
 };
 
 /* ---------- panel: cards ---------- */
+function pCardMatch(c){
+  if(S.xr&&S.xr!=='all'&&c.rarity!==S.xr)return false;
+  if(S.xo==='on'&&c.enabled===false)return false;
+  if(S.xo==='off'&&c.enabled!==false)return false;
+  const q=(S.xq||'').toLowerCase().trim();if(!q)return true;
+  const hay=(c.name+' #'+c.id+' '+(c.subtitle||'')+' '+rl(c.rarity)).toLowerCase();
+  return q.split(/\s+/).every(w=>hay.includes(w))}
 function pCardRows(){
-  const q=S.xq.toLowerCase().trim(),l=S.cards.filter(c=>(S.xr==='all'||c.rarity===S.xr)&&(!q||(c.name+' #'+c.id+' '+(c.subtitle||'')).toLowerCase().includes(q)));
+  const l=S.cards.filter(pCardMatch),so=S.xs||'id';
+  l.sort(so==='name'?(a,b)=>String(a.name).localeCompare(String(b.name))||a.id-b.id:so==='rarity'?(a,b)=>RAR.indexOf(b.rarity)-RAR.indexOf(a.rarity)||a.id-b.id:so==='points'?(a,b)=>pts(b)-pts(a)||a.id-b.id:so==='new'?(a,b)=>b.id-a.id:(a,b)=>a.id-b.id);
   if(!l.length)return '<p class="mu">No cards match.</p>';
-  return `<div class="tw"><table><tr><th>#</th><th>Card</th><th>Rarity</th><th>Weight</th><th>Points</th><th>Drop chance</th><th>Status</th><th></th></tr>${l.slice(0,60).map(c=>{const o=odds(c);return `<tr><td>${c.id}</td><td><span class="mini" style="${esc(cardBg(c)?'background-image:'+cardBg(c):'')}"></span>${esc(c.name)}</td><td><span class="tag" style="--r:var(--rar-${c.rarity})">${rl(c.rarity)}</span></td><td>${c.weight??1}</td><td>${fmt(pts(c))}${c.points!=null?' *':''}</td><td>${pct(o.p)}</td><td>${c.enabled===false?'<span class="bdg lk">OFF</span>':'<span class="bdg">ON</span>'}</td><td><div class="acts"><button class="sm" data-a="xctog" data-id="${c.id}" data-v="${c.enabled===false?1:0}">${c.enabled===false?'Enable':'Disable'}</button><button class="sm pri" data-a="xcedit" data-id="${c.id}">Edit</button></div></td></tr>`}).join('')}</table></div>${l.length>60?`<p class="mu">Showing 60 of ${l.length}. Search to narrow it down.</p>`:''}<p class="mu" style="margin:10px 0 0">* custom point value</p>`;
+  return `<p class="mu" style="margin:0 0 10px">Showing ${l.length} of ${S.cards.length} cards</p><div class="tw ctl"><table><tr><th>#</th><th>Card</th><th>Rarity</th><th>Weight</th><th>Points</th><th>Drop chance</th><th>Status</th><th></th></tr>${l.map(c=>{const o=odds(c);return `<tr><td>${c.id}</td><td><span class="mini" style="${esc(cardBg(c)?'background-image:'+cardBg(c):'')}"></span>${esc(c.name)}</td><td><span class="tag" style="--r:var(--rar-${c.rarity})">${rl(c.rarity)}</span></td><td>${c.weight??1}</td><td>${fmt(pts(c))}${c.points!=null?' *':''}</td><td>${pct(o.p)}</td><td>${c.enabled===false?'<span class="bdg lk">OFF</span>':'<span class="bdg">ON</span>'}</td><td><div class="acts"><button class="sm" data-a="xctog" data-id="${c.id}" data-v="${c.enabled===false?1:0}">${c.enabled===false?'Enable':'Disable'}</button><button class="sm pri" data-a="xcedit" data-id="${c.id}">Edit</button></div></td></tr>`}).join('')}</table></div><p class="mu" style="margin:10px 0 0">* custom point value</p>`;
 }
 function ceForm(c){
   return `<div id="cef" class="cform"><div class="fg">
@@ -1486,7 +1500,7 @@ function pCardsTab(){
     if(c)return `<p><button class="sm ghost" data-a="xcx">← All cards</button> ${isNew?'<button class="sm" data-a="dumpopen">📸 Photo dump (many at once)</button>':''}</p><section class="panel"><h3>${isNew?'New card':'Edit card #'+c.id}</h3><div class="edrow">${ceForm(c)}<div class="cepv" id="cepv"></div></div><div class="row" style="margin:16px 0 0"><button class="pri" data-a="xcsave">${isNew?'Create card':'Save card'}</button><button data-a="xcx">Cancel</button>${isNew?'':`<span class="sp"></span><button class="dng" data-a="xcdel">${S.xd===c.id?'Click again to delete':'Delete card'}</button>`}</div></section>`;
     S.xe=null;
   }
-  return `<div class="row"><input id="pcdq" class="srch" placeholder="Search cards" value="${esc(S.xq)}"><select id="pcdr"><option value="all">All rarities</option>${RAR.map(r=>`<option value="${r}" ${S.xr===r?'selected':''}>${rl(r)}</option>`).join('')}</select><span class="sp"></span><button data-a="dumpopen">📸 Photo dump</button><button class="pri" data-a="xcnew">New card</button></div><section class="panel"><div id="pcdl">${pCardRows()}</div></section>`;
+  return `<div class="row"><input id="pcdq" class="srch" type="search" placeholder="Search name, #id or rarity" value="${esc(S.xq)}"><select id="pcdr"><option value="all">All rarities</option>${RAR.map(r=>`<option value="${r}" ${S.xr===r?'selected':''}>${rl(r)}</option>`).join('')}</select><select id="pcdo"><option value="all">All status</option><option value="on" ${S.xo==='on'?'selected':''}>Enabled only</option><option value="off" ${S.xo==='off'?'selected':''}>Disabled only</option></select><select id="pcds"><option value="id">Sort: # (oldest)</option><option value="new" ${S.xs==='new'?'selected':''}>Sort: newest</option><option value="name" ${S.xs==='name'?'selected':''}>Sort: name A–Z</option><option value="rarity" ${S.xs==='rarity'?'selected':''}>Sort: rarity</option><option value="points" ${S.xs==='points'?'selected':''}>Sort: points</option></select><span class="sp"></span><button data-a="dumpopen">📸 Photo dump</button><button class="pri" data-a="xcnew">New card</button></div><section class="panel"><div id="pcdl">${pCardRows()}</div></section>`;
 }
 
 /* ---------- panel: drops & points ---------- */
@@ -1585,7 +1599,7 @@ document.addEventListener('input',e=>{const t=e.target;
   else if(t.closest&&t.closest('#cef'))cePrev();
   else if(t.id?.startsWith('do_'))dropsPrev()});
 document.addEventListener('change',e=>{const t=e.target;
-  if(t.id==='pcdr'){S.xr=t.value;$('#pcdl').innerHTML=pCardRows()}
+  if(t.id==='pcdr'||t.id==='pcds'||t.id==='pcdo'){if(t.id==='pcdr')S.xr=t.value;else if(t.id==='pcds')S.xs=t.value;else S.xo=t.value;$('#pcdl').innerHTML=pCardRows()}
   else if(t.id==='lbpg'){S.lp=+t.value||1;$('#lbl').innerHTML=lbRows()}
   else if(t.closest&&t.closest('#cef'))cePrev()});
 document.addEventListener('click',e=>{if(e.target.closest('#nav a[href="#profile"]')){S.pvid=null;S.pe=0;if(location.hash==='#profile')route()}});
@@ -1884,7 +1898,7 @@ pDropsTab=()=>{
 const cardsOld=pCardsTab;
 pCardsTab=()=>{let h=cardsOld();if(!S.v6||S.xe!=null)return h;
   return h+`<section class="panel"><h3>Change many cards at once</h3><p class="mu">Applies to every card matching the search and rarity filter above.</p><div class="row" style="margin:0"><select id="bk_r">${RAR.map(r=>`<option value="${r}">${rl(r)}</option>`).join('')}</select><button class="sm" data-a="bulk" data-w="rar">Move to this rarity</button><button class="sm" data-a="bulk" data-w="on">Enable all</button><button class="sm dng" data-a="bulk" data-w="off">Disable all</button></div></section>`};
-const cardFilter=()=>{const q=S.xq.toLowerCase().trim();return S.cards.filter(c=>(S.xr==='all'||c.rarity===S.xr)&&(!q||(c.name+' #'+c.id+' '+(c.subtitle||'')).toLowerCase().includes(q)))};
+const cardFilter=()=>S.cards.filter(pCardMatch);
 
 /* ---------- panel: players ---------- */
 async function openPlayer(id){
@@ -2338,12 +2352,29 @@ const pkPrev=()=>{const el=$('#pk_pv');if(!el||!$('#pk_name'))return;const d=rea
 function slForm(){
   if(S.shc===null)return '';const isNew=S.shc==='new',l=isNew?{card_id:'',holo:false,price:50,stock:null,per_user_limit:null,available_until:null,enabled:true,sort:0}:S.shl.find(x=>x.id===S.shc);if(!l)return '';
   return `<section class="panel"><h3>${isNew?'Add a card to the shop':'Edit listing'}</h3><div class="edrow"><div class="cform"><div class="fg">
-  <label>Card<input id="sl_card" list="sl_cards" placeholder="Type a name or #id" value="${l.card_id?esc('#'+l.card_id+' '+(S.byId[l.card_id]?.name||'')):''}"><datalist id="sl_cards">${S.cards.map(c=>`<option value="${esc('#'+c.id+' '+c.name)}">`).join('')}</datalist></label>
+  <label>Card<div class="cpick"><input id="sl_card" autocomplete="off" placeholder="Search by name or #id" value="${l.card_id?esc('#'+l.card_id+' '+(S.byId[l.card_id]?.name||'')):''}"><div class="cpl" id="sl_list" hidden></div></div></label>
   <label>Price (bitcoins)<input id="sl_price" type="number" min="0" value="${l.price}"></label><label>Stock (blank = unlimited)<input id="sl_stock" type="number" min="0" value="${l.stock??''}"></label><label>Limit per player<input id="sl_lim" type="number" min="0" value="${l.per_user_limit??''}"></label>
   <label>Ends at<input id="sl_until" type="datetime-local" value="${dtLocal(l.available_until)}"></label><label>Order<input id="sl_sort" type="number" value="${l.sort??0}"></label>
   <label class="chk"><input id="sl_holo" type="checkbox" ${l.holo?'checked':''}> Holo version</label><label class="chk"><input id="sl_en" type="checkbox" ${l.enabled?'checked':''}> For sale</label></div>
   <div class="row" style="margin-top:14px"><button class="pri" data-a="slsave">${isNew?'Add to shop':'Save listing'}</button><button data-a="slx">Cancel</button></div></div><div class="cepv" id="sl_pv"></div></div></section>`}
 const slPrev=()=>{const el=$('#sl_pv');if(!el||!$('#sl_card'))return;const id=parseCardRef($('#sl_card').value),c=id&&S.byId[id];el.innerHTML=c?card(c,{holo:$('#sl_holo').checked}):'<p class="mu">Pick a card to preview it.</p>'};
+
+/* ---------- searchable card picker (shop) ---------- */
+function slPickFill(){const el=$('#sl_list'),inp=$('#sl_card');if(!el||!inp)return;
+  const q=inp.value.toLowerCase().trim(),ws=q.split(/\s+/).filter(Boolean);
+  const l=S.cards.filter(c=>{const h=(c.name+' #'+c.id+' '+rl(c.rarity)).toLowerCase();return ws.every(w=>h.includes(w))}).slice(0,200);
+  el.innerHTML=l.length?l.map((c,i)=>`<div class="cpi${i?'':' on'}" data-id="${c.id}"><span class="mini" style="${esc(cardBg(c)?'background-image:'+cardBg(c):'')}"></span><b>${esc(c.name)}</b><span class="tag" style="--r:var(--rar-${c.rarity})">${rl(c.rarity)}</span><small>#${c.id}</small></div>`).join(''):'<div class="cpi mu">No cards match.</div>';
+  el.hidden=false}
+function slPickSet(id){const c=S.byId[id],inp=$('#sl_card');if(!c||!inp)return;inp.value='#'+c.id+' '+c.name;const el=$('#sl_list');if(el)el.hidden=true;slPrev()}
+document.addEventListener('focusin',e=>{if(e.target.id==='sl_card'){e.target.select();slPickFill()}});
+document.addEventListener('input',e=>{if(e.target.id==='sl_card')slPickFill()});
+document.addEventListener('mousedown',e=>{const it=e.target.closest&&e.target.closest('.cpi[data-id]');if(it){e.preventDefault();slPickSet(+it.dataset.id);return}
+  if(!(e.target.closest&&e.target.closest('.cpick'))){const el=$('#sl_list');if(el)el.hidden=true}});
+document.addEventListener('keydown',e=>{if(e.target.id!=='sl_card')return;const el=$('#sl_list');if(!el)return;
+  const its=[...el.querySelectorAll('.cpi[data-id]')];let i=its.findIndex(x=>x.classList.contains('on'));
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(el.hidden)slPickFill();if(!its.length)return;its[i]?.classList.remove('on');i=(i+(e.key==='ArrowDown'?1:-1)+its.length)%its.length;its[i].classList.add('on');its[i].scrollIntoView({block:'nearest'})}
+  else if(e.key==='Enter'&&!el.hidden&&its[i]){e.preventDefault();slPickSet(+its[i].dataset.id)}
+  else if(e.key==='Escape')el.hidden=true});
 function pShopTab(){
   if(!S.shopOK||!S.shcOK)return '<section class="panel"><h3>Shop tools need a database update</h3><p class="mu">Run <b>shop-v8.sql</b> once in the Supabase SQL Editor, then reload.</p></section>';
   const ss=S.ss||{},del=(k,a,id)=>S.shd===k+id?`<button class="sm dng" data-a="${a}" data-id="${id}">Confirm delete</button>`:`<button class="sm dng" data-a="${a}" data-id="${id}">Delete</button>`;
