@@ -249,8 +249,8 @@ button.pri{box-shadow:0 0 22px rgba(255,255,255,.55)}button.pri:hover{transform:
 .ptab:hover{color:var(--tx);border-color:transparent;border-bottom-color:#55555c}
 .ptab.on{color:#fff;border-bottom-color:#fff}
 .srch,.cform input,.cform textarea,.cform select,.qsb2 input,.joinl input{font:inherit;color:var(--tx);background:#0d0d0f;border:1px solid var(--line);border-radius:10px;padding:10px 14px;width:100%}
-.pk{position:relative;flex:1 1 220px;min-width:200px;max-width:100%}.cform .pk,.fg .pk{width:100%}
-.pk::after{content:"▾";position:absolute;right:14px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--mu);font-size:13px}
+.pkw{position:relative;flex:1 1 220px;min-width:200px;max-width:100%}.cform .pkw,.fg .pkw{width:100%}
+.pkw::after{content:"▾";position:absolute;right:14px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--mu);font-size:13px}
 .pkin{font:inherit;color:var(--tx);background:#0d0d0f;border:1px solid var(--line);border-radius:10px;padding:10px 34px 10px 14px;width:100%;box-sizing:border-box;text-overflow:ellipsis}.pkin:focus{outline:none;border-color:#fff8}
 .pkav{width:26px;height:26px;border-radius:50%;background:#2a2a33 center/cover;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
 .cpi b{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1051,7 +1051,7 @@ document.addEventListener('click',e=>{if(!S.guest)return;const b=e.target.closes
   e.stopImmediatePropagation();e.preventDefault();toast('Log in with Discord to do that.',1)},true);
 const bgLoad=(...extra)=>{S.loadP=Promise.all([load(),...extra.map(f=>f())]).catch(console.error).then(()=>{S.loadP=null;renderNav();if(!document.querySelector('.ov.rv'))route()})};
 const act={
-  login:()=>sb.auth.signInWithOAuth({provider:'discord',options:{redirectTo:location.origin+location.pathname}}),
+  login:()=>sb.auth.signInWithOAuth({provider:'discord',options:{redirectTo:location.origin+location.pathname,scopes:'identify'}}),
   out:async()=>{await sb.auth.signOut();location.hash='';location.reload()},
   open:b=>{if(S.opening||document.querySelector('.ov.rv'))return;S.opening=1;SFX.unlock();const n=Math.max(1,+b.dataset.n||1);
     const p=rpc('open_packs',{p_count:n});
@@ -2508,7 +2508,7 @@ function pkItem(kind,o){const v=o.value,t=o.textContent;
 function pkEnhance(){document.querySelectorAll('select').forEach(sel=>{
   if(sel.dataset.pk)return;const id=sel.id,kind=PK_CARD.has(id)?'card':PK_MEM.has(id)?'mem':PK_TXT.has(id)?'txt':null;if(!kind)return;
   sel.dataset.pk=kind;sel.style.display='none';
-  const w=document.createElement('div');w.className='pk';w.innerHTML='<input class="pkin" autocomplete="off"><div class="cpl" hidden></div>';sel.after(w);
+  const w=document.createElement('div');w.className='pkw';w.innerHTML='<input class="pkin" autocomplete="off"><div class="cpl" hidden></div>';sel.after(w);
   const inp=w.firstChild,list=w.lastChild,ph=kind==='card'?'Search cards…':kind==='mem'?'Search players…':'Search…';inp.placeholder=ph;
   const label=()=>{const o=sel.options[sel.selectedIndex];return o?o.textContent:''};
   const sync=()=>{inp.value=label()};
@@ -2525,9 +2525,9 @@ function pkEnhance(){document.querySelectorAll('select').forEach(sel=>{
     else if(e.key==='Enter'){e.preventDefault();if(!list.hidden&&its[i])choose(its[i].dataset.v)}
     else if(e.key==='Escape'){list.hidden=true;sync();inp.blur()}});
   sel.addEventListener('change',sync);new MutationObserver(sync).observe(sel,{childList:true});sync()})}
-document.addEventListener('mousedown',e=>{const t=e.target,it=t.closest&&t.closest('.pk .cpi[data-v]');
-  if(it){e.preventDefault();it.closest('.pk')._choose(it.dataset.v);return}
-  document.querySelectorAll('.pk').forEach(w=>{if(!w.contains(t)&&!w.lastChild.hidden)w._sync()})});
+document.addEventListener('mousedown',e=>{const t=e.target,it=t.closest&&t.closest('.pkw .cpi[data-v]');
+  if(it){e.preventDefault();it.closest('.pkw')._choose(it.dataset.v);return}
+  document.querySelectorAll('.pkw').forEach(w=>{if(!w.contains(t)&&!w.lastChild.hidden)w._sync()})});
 new MutationObserver(()=>requestAnimationFrame(pkEnhance)).observe(document.body,{childList:true,subtree:true});
 pkEnhance();
 
