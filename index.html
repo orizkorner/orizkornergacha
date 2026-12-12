@@ -1,4 +1,23 @@
 <!DOCTYPE html>
+<!--
+=== CHECKPOINT LOG (keep this updated; paste it into a new chat if the talk runs out) ===
+Project: card-collecting site (Supabase + single index.html). Database changes live in shop-v8.sql (run once).
+[v8 / checkpoint 1] DONE: holo foil redesign (pointer-driven rainbow foil + sparkles, card() now emits .hf/.hs layers)
+                    DONE: GIF / animated WebP / APNG uploads kept animated (shrinkImg + uploadImg overridden)
+                    DONE: "Unknown setting" fixed -> events use rpc oz_set_event (SQL); roles.icon + cards.id fixed in SQL
+[v8 / checkpoint 2] DONE: nav = Home + Friends removed (logo goes home); profile chip opens menu
+                          (Profile, Friends, Your clan, Report a bug, Log out); Friends now lives inside your Profile
+[v8 / checkpoint 3] DONE: Shop tabs Packs / Cards / Sell cards (rate: 10 points = 1 coin, holo 3x, set in Panel)
+                    DONE: Panel > Shop tab: create/edit/delete packs, list cards for sale, set sell rate + daily coins
+[v9 / checkpoint 4] DONE: holo is now a white/silver shine (no rainbow), tinted glow follows the card's rarity color
+                    DONE: profile menu says "My clan" (or "Find clan" if you have none)
+                    DONE: shop-bought cards live in their own table (shop_owned) and show next to the normal copies as a gold SPECIAL version
+                    DONE: card editor saves through host_save_card_v9 (works for custom rarities); falls back to the old path if the SQL isn't run
+                    NEEDS: run shop-v9.sql once
+TODO / ideas: bug-report viewer tab in Panel; sell-price preview in inspector; pack art upload polish.
+Files: index.html, shop-v8.sql
+=== END CHECKPOINT ===
+-->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -531,6 +550,54 @@ main>h2,main>p.mu,.phead h2,.ptitle,.phead>div>p{text-shadow:0 2px 14px #000c}
 .mypacks{display:flex;gap:18px;flex-wrap:wrap}.mypack{display:flex;gap:14px;align-items:center}
 .minifp{width:90px;height:135px;flex:none}.minifp .fp{transform:scale(.45);transform-origin:0 0}
 </style>
+<style id="v8">
+/* ===== v8: holo foil, shop, menu ===== */
+.card.holo{--mx:50%;--my:50%;--bx:50%;--by:50%;isolation:isolate;box-shadow:0 0 18px color-mix(in srgb,var(--r) 50%,transparent),0 0 3px rgba(255,255,255,.35)}
+.card.holo::after{content:none!important;animation:none!important}
+.card .hf,.card .hs{position:absolute;inset:0;pointer-events:none;border-radius:inherit}
+.card .hf{z-index:2;mix-blend-mode:screen;opacity:.7;
+  background:radial-gradient(circle at var(--mx) var(--my),rgba(255,255,255,var(--ga,0)),rgba(255,255,255,0) 38%),
+  linear-gradient(105deg,transparent 30%,rgba(255,255,255,.95) 47%,rgba(255,255,255,.3) 54%,transparent 68%),
+  repeating-linear-gradient(115deg,rgba(255,255,255,.08) 0 1px,transparent 1px 6px);
+  background-size:100% 100%,200% 100%,100% 100%;background-position:0 0,100% 0,0 0;animation:hfd 4.5s ease-in-out infinite}
+@keyframes hfd{0%,15%{background-position:0 0,100% 0,0 0}70%,100%{background-position:0 0,-10% 0,0 0}}
+.card .hs{z-index:2;mix-blend-mode:screen;opacity:.35;transition:opacity .25s;
+  background-image:radial-gradient(circle at 20% 30%,#fff 0 1px,transparent 2.2px),radial-gradient(circle at 72% 18%,#fff 0 1.3px,transparent 2.6px),radial-gradient(circle at 46% 76%,#fff 0 1px,transparent 2.2px),radial-gradient(circle at 86% 66%,#fff 0 1.5px,transparent 3px),radial-gradient(circle at 10% 86%,#fff 0 1px,transparent 2.2px);
+  background-size:72px 72px,94px 94px,62px 62px,112px 112px,82px 82px;animation:hst 2.6s ease-in-out infinite alternate;
+  -webkit-mask-image:radial-gradient(circle 110px at var(--mx) var(--my),#000,transparent);mask-image:radial-gradient(circle 110px at var(--mx) var(--my),#000,transparent)}
+@keyframes hst{from{filter:brightness(.7)}to{filter:brightness(1.7)}}
+.card.holo.hv{--ga:.55}
+.card.holo.hv .hf{animation:none;opacity:1;background-position:0 0,calc(96% - var(--bx)) 0,0 0}
+.card.holo.hv .hs{opacity:1}
+.card.holo.hv{transform:perspective(700px) translateY(-4px) rotateX(var(--trx,0deg)) rotateY(var(--try,0deg)) scale(1.04)}
+.tilt .card.holo.hv{transform:none}
+.card.holo .art{filter:saturate(1.12) contrast(1.04)}
+@media(prefers-reduced-motion:reduce){.card .hf,.card .hs{animation:none}.card.holo.hv{transform:none}}
+.umenu{position:fixed;z-index:60;min-width:250px;background:#0f1626;border:1px solid #fff2;border-radius:14px;padding:8px;box-shadow:0 18px 50px #000b}
+.umenu .umh{display:flex;align-items:center;gap:10px;padding:8px 8px 12px;border-bottom:1px solid #fff1;margin-bottom:6px}
+.umenu .umh div{flex:1;display:grid;gap:2px}.umenu .umh small{color:var(--mu)}
+.umenu .umi{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:8px;background:none;border:0;color:inherit;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;box-shadow:none}
+.umenu .umi:hover{background:#ffffff14}.umenu .umi.out{color:#ff6b6b}
+.umenu hr{border:0;border-top:1px solid #fff1;margin:6px 0}
+.uchip{cursor:pointer}
+.bgm{position:fixed;inset:0;z-index:70;background:#000b;display:grid;place-items:center;padding:18px}
+.bgb{background:#0f1626;border:1px solid #fff2;border-radius:16px;padding:20px;width:min(460px,100%)}
+.bgb textarea{width:100%;margin:8px 0 12px}
+.stabs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 16px}
+.stabs button.on{background:#fff;color:#000}
+.shopcards,.sellgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:18px}
+.scard,.sc{position:relative;text-align:center;display:grid;gap:8px;align-content:start}
+.scard .chips,.sc .chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.shopprice{display:flex;align-items:center;justify-content:center;gap:6px}
+.shopprice small{color:var(--mu)}
+.soldout{font-size:12px;font-weight:800;color:#ff8a8a}
+.tw{overflow-x:auto}
+.card.special{box-shadow:0 0 0 2px #ffd34d,0 0 22px rgba(255,211,77,.55)}
+.card .spf{position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;mix-blend-mode:screen;background:linear-gradient(120deg,transparent 40%,rgba(255,225,130,.35) 50%,transparent 60%);background-size:260% 100%;animation:spf 5s linear infinite}
+@keyframes spf{from{background-position:160% 0}to{background-position:-60% 0}}
+.card .spb{position:absolute;z-index:4;left:50%;top:5px;transform:translateX(-50%);padding:1px 8px;border-radius:999px;background:linear-gradient(90deg,#ffb800,#ffe27a);color:#2a1d00;font:800 9px/1.5 Outfit,system-ui,sans-serif;letter-spacing:.12em;box-shadow:0 2px 8px #0008}
+@media(prefers-reduced-motion:reduce){.card .spf{animation:none}}
+</style>
 </head>
 <body>
 <div id="bgp"></div>
@@ -670,7 +737,7 @@ const RAR=['common','uncommon','rare','epic','legendary'];
 
 function card(c,o={}){
   const u=c.image_url?`style="background-image:url('${esc(encodeURI(c.image_url).replace(/'/g,'%27'))}')"`:'';
-  return `<div class="card rr-${c.rarity} sty-${rr(c.rarity).style} ${o.holo?'holo':''} ${o.lock?'locked':''} ${o.pop?'pop':''}" data-id="${c.id}" data-holo="${o.holo?1:0}" style="--r:${/^#[0-9a-f]{6}$/i.test(c.accent||'')?c.accent:'var(--rar-'+c.rarity+')'}"><div class="top"><span>#${c.id}</span><span class="tag" style="color:${/^#/.test(c.accent||'')?ink(c.accent):'var(--ink-'+c.rarity+')'}">${rl(c.rarity)}</span></div><div class="art${c.image_url?'':' goatart'}" ${u}></div><div class="nm">${esc(c.name)}${o.holo?' (holo)':''}${c.subtitle?`<div class="sub">${esc(c.subtitle)}</div>`:''}${limTag(c)?`<div class="lim">${limTag(c)}</div>`:''}</div>${o.n>1?`<span class="cnt">×${o.n}</span>`:''}${o.isNew?'<span class="new">NEW</span>':''}</div>`;
+  return `<div class="card rr-${c.rarity} sty-${rr(c.rarity).style} ${o.holo?'holo':''} ${o.special?'special':''} ${o.lock?'locked':''} ${o.pop?'pop':''}" data-id="${c.id}" data-holo="${o.holo?1:0}" data-sp="${o.special?1:0}" style="--r:${/^#[0-9a-f]{6}$/i.test(c.accent||'')?c.accent:'var(--rar-'+c.rarity+')'}"><div class="top"><span>#${c.id}</span><span class="tag" style="color:${/^#/.test(c.accent||'')?ink(c.accent):'var(--ink-'+c.rarity+')'}">${rl(c.rarity)}</span></div><div class="art${c.image_url?'':' goatart'}" ${u}></div><div class="nm">${esc(c.name)}${o.holo?' (holo)':''}${c.subtitle?`<div class="sub">${esc(c.subtitle)}</div>`:''}${limTag(c)?`<div class="lim">${limTag(c)}</div>`:''}</div>${o.n>1?`<span class="cnt">×${o.n}</span>`:''}${o.isNew?'<span class="new">NEW</span>':''}${o.holo?'<i class="hf"></i><i class="hs"></i>':''}${o.special?'<i class="spf"></i><span class="spb">SPECIAL</span>':''}</div>`;
 }
 const opts=rows=>rows.map(r=>`<option value="${r.card_id}|${r.holo}">#${r.card_id} ${cn(r.card_id)}${r.holo?' (holo)':''} ×${r.count}</option>`).join('')||'<option value="">(no cards)</option>';
 const pv=v=>{const [i,h]=v.split('|');return [+i,h==='true']};
@@ -691,7 +758,7 @@ async function load(){
 const cur=()=>{const h=location.hash.slice(1);return views[h]?h:'home'};
 function renderNav(){
   {const a=S.user&&(S.cfg||{}).announcement,el=document.getElementById('ann');if(el)el.innerHTML=a?`<div class="ann">📢 ${esc(a)}</div>`:''}
-  const R={home:'Home',collection:'Collection',cards:'Cards',shop:'Shop',leaderboard:'Leaderboard',clans:'Clans',trading:'Trading',duels:'Duels · Beta',friends:'Friends',...(panelOK()?{panel:'Panel'}:{})};
+  const R={collection:'Collection',cards:'Cards',shop:'Shop',leaderboard:'Leaderboard',clans:'Clans',trading:'Trading',duels:'Duels · Beta',...(panelOK()?{panel:'Panel'}:{})};
   nav.innerHTML=`<a class="logo" href="#home"><span class="face"></span><b>${esc(SITE_NAME.split(' ')[0].toUpperCase())}</b><small>${esc((SITE_NAME.split(' ')[1]||'').toUpperCase())}</small></a>`+(S.user?Object.entries(R).map(([k,v])=>`<a href="#${k}" class="${cur()===k?'on':''}">${v}</a>`).join(''):'')+
   '<span class="sp"></span>'+DCBTN+(S.user?`<span class="pill">Packs ${S.st?.packs??0} / ${S.st?.max??10}</span>${bellBtn()}${uchip()}<button class="ghost sm" data-a="out">Log out</button>`:'');
 }
@@ -715,9 +782,9 @@ const views={
     $('#fo').value=F.own;$('#fr').value=F.rar;
     const draw=()=>{F.own=$('#fo').value;F.rar=$('#fr').value;let h='';
       for(const c of S.cards){if(F.rar!=='all'&&c.rarity!==F.rar)continue;
-        const a=m.get(c.id+'|false'),b=m.get(c.id+'|true');
-        if(F.own==='holo'){if(b)h+=card(c,{holo:1,n:b});}
-        else{if(a)h+=card(c,{n:a});if(b)h+=card(c,{holo:1,n:b});}}
+        const a=m.get(c.id+'|false'),b=m.get(c.id+'|true'),sp=soMap(),sx=sp.get(c.id+'|false'),sy=sp.get(c.id+'|true');
+        if(F.own==='holo'){if(b)h+=card(c,{holo:1,n:b});if(sy)h+=card(c,{holo:1,n:sy,special:1});}
+        else{if(a)h+=card(c,{n:a});if(b)h+=card(c,{holo:1,n:b});if(sx)h+=card(c,{n:sx,special:1});if(sy)h+=card(c,{holo:1,n:sy,special:1});}}
       $('#g').innerHTML=h||'<p class="mu">Nothing here yet. Open some packs!</p>'};
     $('#fo').onchange=$('#fr').onchange=draw;draw();
   },
@@ -805,13 +872,13 @@ function odds(c){
   const p=c.enabled===false?0:(o[c.rarity]/tot)*((c.weight??1)/sw),h=c.holo_chance??cf.holo_chance??.08;
   return {p,h,pack:1-Math.pow(1-p,cf.pack_size||5)};
 }
-function inspect(id,holo){
+function inspect(id,holo,special){
   document.querySelector('.insp')?.remove();
   const c=S.byId[id];if(!c)return;const o=odds(c);
   const own=h=>S.inv.find(r=>r.card_id===id&&r.holo===h)?.count||0;
   const kv=(k,v)=>`<div class="kv"><span>${k}</span><b>${v}</b></div>`;
   const el=document.createElement('div');el.className='insp';
-  el.innerHTML=`<div class="ib"><div class="stage"><div class="tilt">${card(c,{holo})}<div class="cbk">${esc(SITE_NAME)}</div></div><div class="row"><button class="sm" data-i="flip">Flip</button><button class="sm" data-i="reset">Reset</button><button class="sm" data-i="holo">${holo?'Show normal':'Show holo'}</button></div></div>
+  el.innerHTML=`<div class="ib"><div class="stage"><div class="tilt">${card(c,{holo,special})}<div class="cbk">${esc(SITE_NAME)}</div></div><div class="row"><button class="sm" data-i="flip">Flip</button><button class="sm" data-i="reset">Reset</button><button class="sm" data-i="holo">${holo?'Show normal':'Show holo'}</button></div></div>
   <div class="info"><button class="sm x" data-i="x">Close</button><h2>#${c.id} ${esc(c.name)}</h2><span class="tag" style="--r:var(--rar-${c.rarity});color:var(--ink-${c.rarity})">${rl(c.rarity)}</span>
   ${c.subtitle?`<p class="mu">${esc(c.subtitle)}</p>`:''}
   ${kv('Score value',`${pts(c).toLocaleString()} (${(pts(c)*3).toLocaleString()} as a holo)`)}
@@ -819,6 +886,7 @@ function inspect(id,holo){
   ${kv('Holo chance',`${pct(o.h)} per drop (${oneIn(o.p*o.h)} per card)`)}
   ${limTag(c)?kv('Limited',limTag(c)):''}
   ${kv('You own',`${own(false)} normal · ${own(true)} holo`)}
+  ${soN(id)?kv('Special (shop)',soN(id)):''}
   ${c.tags?.length?kv('Tags',c.tags.map(t=>`<i class="chip">${esc(t)}</i>`).join(' ')):''}
   ${c.blurb?`<p>${esc(c.blurb)}</p>`:''}</div></div>`;
   const tl=el.querySelector('.tilt'),st=el.querySelector('.stage');let fl=0;
@@ -828,10 +896,10 @@ function inspect(id,holo){
     if(a==='x')el.remove();
     else if(a==='flip'){fl=fl?0:180;tl.style.setProperty('--fl',fl+'deg')}
     else if(a==='reset'){fl=0;tl.style.setProperty('--fl','0deg')}
-    else if(a==='holo')inspect(id,!holo)};
+    else if(a==='holo')inspect(id,!holo,special)};
   document.body.append(el);
 }
-document.addEventListener('click',e=>{const c=e.target.closest('.card[data-id]');if(c&&!c.closest('.tilt'))inspect(+c.dataset.id,c.dataset.holo==='1')});
+document.addEventListener('click',e=>{const c=e.target.closest('.card[data-id]');if(c&&!c.closest('.tilt'))inspect(+c.dataset.id,c.dataset.holo==='1',c.dataset.sp==='1')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelector('.insp')?.remove()});
 
 /* ================= CLANS ================= */
@@ -1028,13 +1096,13 @@ const pLogTab=()=>`<section class="panel"><h3>Activity log</h3>${S.log.map(l=>`<
 views.panel=()=>{
   if(!S.cOK){app.innerHTML=setupNote('Panel');return}
   if(!panelOK()){app.innerHTML=`<div class="panel"><h2>Hosts only</h2><p class="mu">You need host access to open the panel. If this is your site, log in with your Discord account and run <b>upgrade-v5.sql</b> in the Supabase SQL editor.</p><p class="mu">Your account id: <code>${esc(S.user.id)}</code></p></div>`;return}
-  const TP={clans:'clans',players:null,requests:'clans',cards:'cards',rarities:'cards',site:'settings',drops:'settings',roles:'roles',tools:['give','moderate','settings'],log:'*'};
+  const TP={clans:'clans',players:null,requests:'clans',cards:'cards',rarities:'cards',site:'settings',drops:'settings',shop:'settings',roles:'roles',tools:['give','moderate','settings'],log:'*'};
   const okTab=k=>{const r=TP[k];return r===undefined||r===null?true:r==='*'?S.host:Array.isArray(r)?r.some(can):can(r)};
   if(!okTab(S.pt))S.pt='overview';
   const tab=S.pt,locked=S.clans.filter(c=>c.locked).length;
-  const tabs=[['overview','Overview'],['clans','Clans'],['players','Players'],['requests','Requests'+(S.creq.length?` (${S.creq.length})`:'')],['cards','Cards'],['rarities','Rarities'],['site','Site controls'],['drops','Drops & points'],['roles','Roles'],['tools','Tools'],['log','Activity log']];
+  const tabs=[['overview','Overview'],['clans','Clans'],['players','Players'],['requests','Requests'+(S.creq.length?` (${S.creq.length})`:'')],['cards','Cards'],['rarities','Rarities'],['site','Site controls'],['drops','Drops & points'],['shop','Shop'],['roles','Roles'],['tools','Tools'],['log','Activity log']];
   const manage=tab==='clans'&&S.pc&&cl(S.pc);
-  const body=tab==='clans'?(manage?pManage(cl(S.pc)):pClansTab()):tab==='players'?pPlayersTab():tab==='requests'?pRequestsTab():tab==='cards'?pCardsTab():tab==='rarities'?pRarTab():tab==='site'?pSiteTab():tab==='drops'?pDropsTab():tab==='roles'?pRolesTab():tab==='tools'?pToolsTab():tab==='log'?pLogTab():pOverview();
+  const body=tab==='clans'?(manage?pManage(cl(S.pc)):pClansTab()):tab==='players'?pPlayersTab():tab==='requests'?pRequestsTab():tab==='cards'?pCardsTab():tab==='rarities'?pRarTab():tab==='site'?pSiteTab():tab==='drops'?pDropsTab():tab==='shop'?pShopTab():tab==='roles'?pRolesTab():tab==='tools'?pToolsTab():tab==='log'?pLogTab():pOverview();
   app.innerHTML=`<div class="phead"><div><h1 class="ptitle">Panel</h1><p class="mu" style="margin:4px 0 0">${S.profiles.length} profiles · ${S.clans.length} clans · ${S.cm.length} clan members · ${S.creq.length} pending${locked?` · ${locked} locked`:''}</p></div><button class="qsbtn" data-a="qs">QUICK SEARCH · CTRL K</button></div>
   <div class="ptabs">${tabs.filter(([k])=>okTab(k)).map(([k,l])=>`<button class="ptab ${tab===k?'on':''}" data-a="ptab" data-t="${k}">${l}</button>`).join('')}</div>${body}`;
   if(manage)prevUpd();
@@ -1402,10 +1470,10 @@ function reveal(res,n,pt){
     if(k>=4){flash(x.col);ov.classList.remove('shk');void ov.offsetWidth;ov.classList.add('shk');ring(el,x.col);burst(el,x.col,38)}
     else if(k===3){ring(el,x.col);burst(el,x.col,20)}
     else if(k===2){ring(el,x.col);burst(el,x.col,8)}
-    if(x.r.holo){burst(el,'#ff5ad9',10);burst(el,'#5ae6ff',10)}};
+    if(x.r.holo){burst(el,'#ffffff',10);burst(el,'#ffe9a8',10)}};
   const faceHTML=(x,i)=>`<div class="fl" data-i="${i}" style="--g:${x.col}"><div class="fli"><div class="flb card back"><span class="gm"></span></div><div class="flf">${card(x.c,{holo:x.r.holo,isNew:x.r.is_new})}</div></div></div>`;
   const chipsHTML=()=>{const cnt={};info.forEach(x=>cnt[x.c.rarity]=(cnt[x.c.rarity]||0)+1);const hn=info.filter(x=>x.r.holo).length,nn=info.filter(x=>x.r.is_new).length;
-    return `<div class="rvchips">${RAR.slice().reverse().filter(r=>cnt[r]).map(r=>`<i style="--c:var(--rar-${r})">${cnt[r]} ${rl(r)}</i>`).join('')}${hn?`<i style="--c:#ff7ad9">${hn} holo</i>`:''}${nn?`<i style="--c:#ef4444">${nn} new</i>`:''}</div>`};
+    return `<div class="rvchips">${RAR.slice().reverse().filter(r=>cnt[r]).map(r=>`<i style="--c:var(--rar-${r})">${cnt[r]} ${rl(r)}</i>`).join('')}${hn?`<i style="--c:#ffe9a8">${hn} holo</i>`:''}${nn?`<i style="--c:#ef4444">${nn} new</i>`:''}</div>`};
   let phase='tear',skipped=false;
   const hideSkip=()=>{const b=ov.querySelector('.rvskipb');if(b)b.hidden=true};
   const cleanup=()=>{tm.forEach(clearTimeout);window.removeEventListener('resize',fit);document.removeEventListener('keydown',key)};
@@ -1764,7 +1832,7 @@ async function evBanner(){
   if(!e){if(b)b.remove();
     const u=num('event_until',0);
     if(S.host&&u&&u<=Date.now()&&!S.evEnding&&(num('luck',1)!==1||num('holo_boost',1)!==1)){S.evEnding=1;
-      try{await cfgSet('luck',1);await cfgSet('holo_boost',1);await cfgSet('event_until',0);await cfgSet('event_name','');await load();renderNav()}catch(x){console.error(x)}S.evEnding=0}
+      try{await rpc('oz_set_event',{p_name:'',p_luck:1,p_holo:1,p_until:0});await load();renderNav()}catch(x){console.error(x)}S.evEnding=0}
     return}
   if(!b){b=document.createElement('div');b.id='evb';b.className='evb';el.append(b)}
   b.innerHTML='🎉 <b>'+esc(e.name)+'</b> '+(e.luck!==1?'· Luck x'+e.luck+' ':'')+(e.holo!==1?'· Holo x'+e.holo+' ':'')+(e.until?'· ends in '+evLeft(e.until):'')}
@@ -1773,8 +1841,8 @@ setInterval(evBanner,30000);
 Object.assign(act,{
   evpre:b=>{$('#ev_name').value=b.dataset.n;$('#ev_luck').value=b.dataset.l;$('#ev_holo').value=b.dataset.h;$('#ev_min').value=b.dataset.m},
   evsave:()=>{const l=Math.min(1000,Math.max(.1,+$('#ev_luck').value||1)),h=Math.min(100,Math.max(0,+$('#ev_holo').value)),m=Math.min(10080,Math.max(0,Math.round(+$('#ev_min').value||0))),n=($('#ev_name').value.trim()||'Boost event').slice(0,40);
-    go(async()=>{await cfgSet('luck',l);await cfgSet('holo_boost',h);await cfgSet('event_name',n);await cfgSet('event_until',m?Date.now()+m*60000:0)},'Event started')},
-  evreset:()=>go(async()=>{await cfgSet('luck',1);await cfgSet('holo_boost',1);await cfgSet('event_name','');await cfgSet('event_until',0)},'Event ended')
+    go(async()=>{await rpc('oz_set_event',{p_name:n,p_luck:l,p_holo:h,p_until:m?Date.now()+m*60000:0})},'Event started')},
+  evreset:()=>go(async()=>{await rpc('oz_set_event',{p_name:'',p_luck:1,p_holo:1,p_until:0})},'Event ended')
 });
 
 /* ---------- duels: beta ---------- */
@@ -1888,6 +1956,215 @@ Object.assign(act,{
   shopopen:async b=>{if(S.opening)return;S.opening=1;
     try{const id=+b.dataset.id,n=Math.max(1,+b.dataset.n||1);const res=await rpc('shop_open',{p_pack:id,p_count:n});await load();await shopLoad();const pt=S.sp.find(x=>x.id===id);renderNav();reveal(res,n,pt)}catch(e){}finally{S.opening=0}}
 });
+
+/* ================= v8 (checkpoint 1): holo pointer foil, GIF uploads, events fix ================= */
+{let cur8=null;
+  const clear=()=>{if(cur8){cur8.classList.remove('hv');cur8.style.removeProperty('--trx');cur8.style.removeProperty('--try')}cur8=null};
+  document.addEventListener('pointermove',e=>{
+    const c=e.target&&e.target.closest?e.target.closest('.card.holo'):null;
+    if(cur8&&cur8!==c)clear();
+    if(!c)return;cur8=c;
+    const r=c.getBoundingClientRect();if(!r.width)return;
+    const x=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),y=Math.min(1,Math.max(0,(e.clientY-r.top)/r.height)),p=v=>(v*100).toFixed(1)+'%';
+    c.classList.add('hv');
+    c.style.setProperty('--mx',p(x));c.style.setProperty('--my',p(y));c.style.setProperty('--bx',p(x));c.style.setProperty('--by',p(y));
+    c.style.setProperty('--trx',((.5-y)*14).toFixed(1)+'deg');c.style.setProperty('--try',((x-.5)*14).toFixed(1)+'deg')
+  },{passive:true});
+  document.documentElement.addEventListener('pointerleave',clear)}
+
+/* animated images (GIF / animated WebP / APNG) are uploaded as-is instead of being flattened */
+{const _shr8=shrinkImg;
+  shrinkImg=async function(file,max){
+    let keep=file.type==='image/gif'||/\.gif$/i.test(file.name||'');
+    try{
+      if(!keep&&file.type==='image/webp'){const s=new TextDecoder('latin1').decode(new Uint8Array(await file.slice(0,1024).arrayBuffer()));keep=s.includes('ANIM')}
+      if(!keep&&file.type==='image/png'){const s=new TextDecoder('latin1').decode(new Uint8Array(await file.slice(0,8192).arrayBuffer())),a=s.indexOf('acTL'),d=s.indexOf('IDAT');keep=a>0&&(d<0||a<d)}
+    }catch(e){}
+    if(keep){if(file.size>8*1024*1024)throw Error('That animated image is over 8 MB.');return file.type?file:new Blob([file],{type:'image/gif'})}
+    return _shr8.apply(this,arguments)};
+  uploadImg=async function(blob){
+    const ext={'image/png':'png','image/jpeg':'jpg','image/gif':'gif','image/webp':'webp'}[blob.type]||'webp',
+      path=`${S.user.id}/${Date.now().toString(36)}${Math.random().toString(36).slice(2,8)}.${ext}`;
+    const {error}=await sb.storage.from(IMG_BUCKET).upload(path,blob,{contentType:blob.type||'image/webp',cacheControl:'31536000'});
+    if(error){const m=String(error.message||'');throw Error(/mime|not supported/i.test(m)?'The image bucket does not allow GIFs yet. Run shop-v8.sql once in Supabase.':/bucket|not found|policy|row-level|security/i.test(m)?'Uploads are not set up yet. Run upgrade-v5.sql in the Supabase SQL editor once.':m||'Upload failed.')}
+    const u=sb.storage.from(IMG_BUCKET).getPublicUrl(path).data.publicUrl;if(!u)throw Error('Upload worked but no link came back.');return u}}
+
+/* ================= v8 (checkpoint 2): profile menu, friends inside profile ================= */
+Object.assign(S,{um:false});
+const closeUM=()=>{S.um=false;document.getElementById('umenu')?.remove()};
+function openUM(){
+  closeUM();const chip=nav.querySelector('.uchip');if(!chip||!S.user)return;
+  const id=S.user.id,m=S.cmBy&&S.cmBy[id],c=m?cl(m.clan_id):null,r=chip.getBoundingClientRect();
+  const el=document.createElement('div');el.id='umenu';el.className='umenu';
+  el.style.top=(r.bottom+8)+'px';el.style.right=Math.max(8,innerWidth-r.right)+'px';
+  el.innerHTML=`<div class="umh">${pAv(id)}<div><b>${nameH(id,S.me?.username)}</b><small>${S.st?.packs??0} / ${S.st?.max??10} packs</small></div><button class="ghost sm" data-a="umedit" title="Edit profile">⚙</button></div>
+  <button class="umi" data-a="umgo" data-to="profile">Profile</button>
+  <button class="umi" data-a="umgo" data-to="friends">Friends</button>
+  <button class="umi" data-a="umclan">${c?`My clan ${tagOf(c)}`:'Find clan'}</button>
+  <button class="umi" data-a="umbug">Report a bug</button><hr>
+  <button class="umi out" data-a="out">Log out</button>`;
+  document.body.append(el);S.um=true}
+{const _r8=renderNav;renderNav=function(){_r8.apply(this,arguments);
+  const u=nav.querySelector('a.uchip');if(u){u.removeAttribute('href');u.setAttribute('role','button');u.dataset.a='umtog'}
+  nav.querySelector('button[data-a="out"]')?.remove();
+  if(S.um)openUM()}}
+document.addEventListener('click',e=>{if(S.um&&!e.target.closest('#umenu,.uchip'))closeUM()},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeUM()});
+Object.assign(act,{
+  umtog:()=>{S.um?closeUM():openUM()},
+  umgo:b=>{closeUM();const to=b.dataset.to;S.pvid=null;S.pfocus=to==='friends'?1:0;if(cur()==='profile')route();else location.hash='profile'},
+  umedit:()=>{closeUM();S.pvid=null;S.pe=1;if(cur()==='profile')route();else location.hash='profile'},
+  umclan:()=>{closeUM();const m=S.cmBy&&S.cmBy[S.user.id];S.cv=m?m.clan_id:null;S.cc=0;S.cd=null;if(cur()==='clans')route();else location.hash='clans'},
+  umbug:()=>{closeUM();const el=document.createElement('div');el.className='bgm';
+    el.innerHTML=`<div class="bgb"><h3>Report a bug</h3><p class="mu">What happened? Say which page you were on and what you clicked.</p><textarea id="bg_t" maxlength="1000" rows="5" placeholder="Describe the bug"></textarea><div class="row" style="margin:0"><button class="pri" id="bg_s">Send</button><button id="bg_x">Cancel</button></div></div>`;
+    document.body.append(el);el.onclick=e=>{if(e.target===el)el.remove()};el.querySelector('#bg_x').onclick=()=>el.remove();
+    el.querySelector('#bg_s').onclick=async()=>{const t=el.querySelector('#bg_t').value.trim();if(t.length<5)return toast('Describe the bug first.',1);
+      const {error}=await sb.rpc('report_bug',{p_text:t,p_page:location.hash||'#home'});
+      if(error){toast(/function|schema cache|does not exist/i.test(error.message)?'Bug reports are not set up yet. Run shop-v8.sql once.':error.message,1);return}
+      el.remove();toast('Thanks, bug report sent')}}
+});
+/* Friends now live inside your own profile */
+const friendsSection=()=>{
+  if(!S.fOK||!(flag('friends')||isStaff()))return '';
+  const me=S.user.id,ids=friendIds().filter(prof).sort((a,b)=>uPts(b)-uPts(a));
+  const inc=S.fr.filter(f=>f.status==='pending'&&f.addressee===me),out=S.fr.filter(f=>f.status==='pending'&&f.requester===me);
+  return `<div id="pf-friends"></div><h2 class="sec">Friends <span class="mu" style="font-size:14px">${ids.length}</span></h2>
+  <section class="panel"><h3>Add a friend</h3><input id="fq" class="srch" style="max-width:none" placeholder="Search by username" value="${esc(S.fq)}"><div id="fres" style="margin-top:12px">${fRes()}</div></section>
+  ${inc.length?`<section class="panel"><h3>Requests <span class="bdg">${inc.length}</span></h3>${inc.map(f=>`<div class="frrow">${pAv(f.requester)}<div class="who">${nameH(f.requester)}<small>wants to be your friend</small></div><div class="acts"><button class="sm pri" data-a="fresp" data-id="${f.id}" data-v="1">Accept</button><button class="sm" data-a="fresp" data-id="${f.id}" data-v="0">Decline</button></div></div>`).join('')}</section>`:''}
+  <section class="panel"><h3>Your friends</h3>${ids.map(id=>`<div class="frrow">${pAv(id)}<div class="who">${nameH(id)}<small>#${S.rk[id]||'?'} · ${fmt(uPts(id))} pts</small></div><div class="acts"><button class="sm" data-a="pview" data-id="${id}">Profile</button><a href="#trading"><button class="sm">Trade</button></a><button class="sm dng" data-a="frem" data-id="${id}">Remove</button></div></div>`).join('')||'<p class="mu" style="margin:0">No friends yet. Search for someone above.</p>'}</section>
+  ${out.length?`<section class="panel"><h3>Sent requests</h3>${out.map(f=>`<div class="frrow">${pAv(f.addressee)}<div class="who">${nameH(f.addressee)}<small>waiting for a reply</small></div><div class="acts"><button class="sm" data-a="frem" data-id="${f.addressee}">Cancel</button></div></div>`).join('')}</section>`:''}`};
+{const _pf=views.profile;views.profile=async()=>{
+  await _pf();const uid=S.pvid&&prof(S.pvid)?S.pvid:S.user.id;if(uid!==S.user.id)return;
+  app.insertAdjacentHTML('beforeend',friendsSection());
+  if(S.pfocus){S.pfocus=0;document.getElementById('pf-friends')?.scrollIntoView({behavior:'smooth'})}}}
+views.friends=()=>{S.pvid=null;S.pfocus=1;if(location.hash==='#profile')route();else location.hash='profile'};
+
+/* ================= v8 (checkpoint 3): shop = packs + cards + sell for coins, Shop panel tab ================= */
+Object.assign(S,{shl:[],scb:new Map(),shcOK:true,stab:'packs',sf:{q:'',r:'all'},shp:null,shc:null,shd:null,sarm:null});
+{const _sl8=shopLoad;shopLoad=async function(){await _sl8.apply(this,arguments);
+  try{const me=S.user.id,[a,b]=await Promise.all([sb.from('shop_cards').select('*').order('sort').order('id'),sb.from('shop_card_buys').select('*').eq('user_id',me)]);
+    S.shcOK=!a.error;S.shl=a.error?[]:(a.data||[]);S.scb=new Map((b.data||[]).map(r=>[r.shop_card_id,r.bought]))}catch(e){S.shcOK=false;S.shl=[]}}}
+const sellRate=()=>Math.max(1,+(S.ss&&S.ss.sell_rate)||10);
+const sellVal=(c,h)=>Math.max(1,Math.floor(pts(c)*(h?3:1)/sellRate()));
+const sellRows=()=>S.inv.filter(r=>S.byId[r.card_id]).sort((a,b)=>sellVal(S.byId[b.card_id],b.holo)-sellVal(S.byId[a.card_id],a.holo)||a.card_id-b.card_id);
+function shopCardsHTML(){
+  if(!S.shcOK)return '<div class="panel"><p class="mu">The card shop needs a database update. Run shop-v8.sql once.</p></div>';
+  const now=Date.now(),coins=S.sw.coins||0,L=S.shl.filter(l=>l.enabled&&S.byId[l.card_id]&&!(l.available_until&&new Date(l.available_until).getTime()<=now));
+  if(!L.length)return '<div class="panel"><p class="mu">No cards for sale right now. Check back soon.</p></div>';
+  return `<div class="shopcards">${L.map(l=>{const c=S.byId[l.card_id],bought=S.scb.get(l.id)||0,left=l.stock==null?null:Math.max(0,l.stock-l.sold),lim=l.per_user_limit==null?null:Math.max(0,l.per_user_limit-bought),cap=Math.min(left??99,lim??99),ok=cap>=1&&coins>=l.price;
+    return `<div class="scard">${card(c,{holo:l.holo,special:1})}<div class="chips">${left!=null?`<i>${left} left</i>`:''}${lim!=null?`<i>Limit: ${lim} more</i>`:''}${l.available_until?`<i>Ends in ${evLeft(new Date(l.available_until).getTime())}</i>`:''}</div><div class="shopprice"><i class="coin"></i><b>${fmt(l.price)}</b></div><button class="pri" data-a="scbuy" data-id="${l.id}" ${ok?'':'disabled'}>Buy</button>${cap<1?'<div class="soldout">Sold out</div>':''}</div>`}).join('')}</div>`}
+function sellCards(){
+  const F=S.sf,q=F.q.trim().toLowerCase().replace(/^#/,'');
+  const L=sellRows().filter(r=>{const c=S.byId[r.card_id];return (F.r==='all'||c.rarity===F.r)&&(!q||c.name.toLowerCase().includes(q)||String(c.id)===q)});
+  if(!L.length)return '<p class="mu">No cards to show.</p>';
+  return L.slice(0,120).map(r=>{const c=S.byId[r.card_id],v=sellVal(c,r.holo),b=(n,l)=>{const k=r.card_id+'|'+r.holo+'|'+n,arm=S.sarm===k;return `<button class="sm ${arm?'dng':''}" data-a="sell" data-c="${r.card_id}" data-h="${r.holo?1:0}" data-n="${n}">${arm?'Confirm +'+fmt(v*n):l}</button>`};
+    return `<div class="sc">${card(c,{holo:r.holo,n:r.count})}<div class="shopprice"><i class="coin"></i><b>+${fmt(v)}</b><small>each</small></div><div class="row" style="justify-content:center;margin:0">${b(1,'Sell 1')}${r.count>1?b(r.count-1,'Sell dupes ('+(r.count-1)+')'):''}</div></div>`}).join('')+(L.length>120?'<p class="mu">Showing the first 120. Use search to narrow down.</p>':'')}
+const redrawSell=()=>{const g=document.getElementById('sellgrid');if(g)g.innerHTML=sellCards()};
+function shopSellHTML(){
+  const rows=sellRows(),dupV=rows.reduce((a,r)=>a+Math.max(0,r.count-1)*sellVal(S.byId[r.card_id],r.holo),0),dupN=rows.reduce((a,r)=>a+Math.max(0,r.count-1),0),arm=S.sarm==='dup';
+  return `<div class="panel"><h3>Sell cards for coins</h3><p class="mu">${fmt(sellRate())} points = 1 coin. A card is worth its point value (holos count 3×), at least 1 coin.</p>
+  <div class="row" style="margin:0"><input id="sq" class="srch" placeholder="Search your cards" value="${esc(S.sf.q)}"><select id="sr"><option value="all">All rarities</option>${RAR.map(r=>`<option value="${r}" ${S.sf.r===r?'selected':''}>${rl(r)}</option>`).join('')}</select>
+  <button class="${arm?'dng':''}" data-a="sdup" ${dupN?'':'disabled'}>${arm?'Confirm: sell '+fmt(dupN)+' duplicates · +'+fmt(dupV):'Sell all duplicates (keep 1) · +'+fmt(dupV)}</button></div></div>
+  <div class="sellgrid" id="sellgrid">${sellCards()}</div>`}
+{const _shopV=views.shop;views.shop=async()=>{
+  await _shopV();if(!S.shopOK)return;
+  const head=app.querySelector('.tbhead');if(!head)return;
+  const tabs=`<div class="stabs">${[['packs','Packs'],['cards','Cards'],['sell','Sell cards']].map(([k,l])=>`<button class="${S.stab===k?'on':''}" data-a="stab" data-t="${k}">${l}</button>`).join('')}</div>`;
+  if(S.stab==='packs'||!['cards','sell'].includes(S.stab)){head.insertAdjacentHTML('afterend',tabs);return}
+  while(head.nextSibling)head.nextSibling.remove();
+  head.insertAdjacentHTML('afterend',tabs+(S.stab==='cards'?shopCardsHTML():shopSellHTML()))}}
+Object.assign(act,{
+  stab:b=>{S.stab=b.dataset.t;S.sarm=null;route()},
+  scbuy:async b=>{try{await rpc('shop_buy_card',{p_listing:+b.dataset.id,p_qty:1})}catch(e){return}toast('Card bought');await load();await shopLoad();renderNav();route()},
+  sell:async b=>{const c=+b.dataset.c,h=b.dataset.h==='1',n=+b.dataset.n,k=c+'|'+h+'|'+n;
+    if(S.sarm!==k){S.sarm=k;redrawSell();return}S.sarm=null;
+    try{const r=await rpc('shop_sell_card',{p_card:c,p_holo:h,p_count:n});await load();await shopLoad();toast('Sold for '+fmt(r&&r.earned)+' coins');renderNav();route()}catch(e){redrawSell()}},
+  sdup:async()=>{if(S.sarm!=='dup'){S.sarm='dup';route();return}S.sarm=null;let tot=0;
+    try{for(const r of sellRows().filter(x=>x.count>1)){const x=await rpc('shop_sell_card',{p_card:r.card_id,p_holo:r.holo,p_count:r.count-1});tot+=+(x&&x.earned)||0}}catch(e){}
+    await load();await shopLoad();if(tot)toast('Sold duplicates for '+fmt(tot)+' coins');renderNav();route()}
+});
+document.addEventListener('input',e=>{if(e.target.id==='sq'){S.sf.q=e.target.value;redrawSell()}});
+document.addEventListener('change',e=>{if(e.target.id==='sr'){S.sf.r=e.target.value;redrawSell()}});
+
+/* ---------- Shop tab in the Panel ---------- */
+const dtLocal=v=>{if(!v)return '';const d=new Date(v);if(isNaN(d))return '';const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`};
+const numOrNull=v=>{v=String(v??'').trim();if(v==='')return null;const n=+v;return Number.isFinite(n)?n:null};
+const allTags=()=>[...new Set(S.cards.flatMap(c=>[].concat(c.tags||[]).map(String)))].sort();
+const parseCardRef=v=>{v=String(v||'').trim();const m=/^#?(\d+)\b/.exec(v);if(m&&S.byId[+m[1]])return +m[1];const l=v.toLowerCase().replace(/^#\d+\s*/,'');const c=S.cards.find(x=>x.name.toLowerCase()===l);return c?c.id:null};
+function pkForm(){
+  if(S.shp===null)return '';const isNew=S.shp==='new',base={name:'',description:'',price:100,card_count:5,holo_chance:.08,tag:'',guarantee:[],weights:{common:60,uncommon:25,rare:10,epic:4,legendary:1},stock:null,per_user_limit:null,available_until:null,enabled:true,sort:0,color1:'#4b3a9e',color2:'#d56fb4',image_url:''};
+  const pt=isNew?base:S.sp.find(p=>p.id===S.shp);if(!pt)return '';const W=pt.weights||{},g=(pt.guarantee||[])[0]||'',f=(id,l,v,a='')=>`<label>${l}<input id="${id}" value="${esc(v??'')}" ${a}></label>`;
+  return `<section class="panel"><h3>${isNew?'New pack':'Edit '+esc(pt.name)}</h3><div class="edrow"><div class="cform"><div class="fg">
+  ${f('pk_name','Name',pt.name,'maxlength="30"')}${f('pk_price','Price (coins)',pt.price,'type="number" min="0"')}${f('pk_n','Cards per pack',pt.card_count,'type="number" min="1" max="50"')}${f('pk_holo','Holo chance %',+(pt.holo_chance*100).toFixed(3),'type="number" min="0" max="100" step="0.1"')}
+  <label>Only cards with tag<input id="pk_tag" list="pk_tags" value="${esc(pt.tag||'')}" placeholder="blank = all cards"><datalist id="pk_tags">${allTags().map(t=>`<option value="${esc(t)}">`).join('')}</datalist></label>
+  <label>Guaranteed at least<select id="pk_g"><option value="">Nothing</option>${RAR.map(r=>`<option value="${r}" ${g===r?'selected':''}>${rl(r)}</option>`).join('')}</select></label>
+  ${f('pk_stock','Stock (blank = unlimited)',pt.stock,'type="number" min="0"')}${f('pk_lim','Limit per player (blank = none)',pt.per_user_limit,'type="number" min="0"')}
+  <label>Ends at (blank = never)<input id="pk_until" type="datetime-local" value="${dtLocal(pt.available_until)}"></label>${f('pk_sort','Order (lower first)',pt.sort??0,'type="number"')}
+  <label>Color 1<input id="pk_c1" type="color" value="${safeC(pt.color1)==='#f2f2f3'?'#4b3a9e':pt.color1}"></label><label>Color 2<input id="pk_c2" type="color" value="${safeC(pt.color2)==='#f2f2f3'?'#d56fb4':pt.color2}"></label>
+  ${imgField('pk_img','Pack image (PNG, JPG, GIF)',pt.image_url,{shape:'wide',max:900})}
+  <label class="chk"><input id="pk_en" type="checkbox" ${pt.enabled?'checked':''}> For sale</label></div>
+  <label class="fw">Description<textarea id="pk_desc" maxlength="120" rows="2">${esc(pt.description||'')}</textarea></label>
+  <h4>Rarity weights (0 = never drops)</h4><div class="fg">${RAR.map(r=>`<label>${rl(r)}<input class="pk_w" data-r="${r}" type="number" min="0" step="any" value="${+(W[r]??0)}"></label>`).join('')}</div>
+  <div class="row" style="margin-top:14px"><button class="pri" data-a="shpsave">${isNew?'Create pack':'Save pack'}</button><button data-a="shpx">Cancel</button></div></div><div class="cepv" id="pk_pv"></div></div></section>`}
+const readPack=()=>{const w={};document.querySelectorAll('.pk_w').forEach(i=>{w[i.dataset.r]=Math.max(0,+i.value||0)});const g=$('#pk_g').value;
+  return {name:$('#pk_name').value.trim(),description:$('#pk_desc').value.trim(),price:Math.max(0,Math.round(+$('#pk_price').value||0)),card_count:Math.min(50,Math.max(1,Math.round(+$('#pk_n').value||5))),holo_chance:Math.min(1,Math.max(0,(+$('#pk_holo').value||0)/100)),tag:$('#pk_tag').value.trim()||null,guarantee:g?[g]:[],weights:w,stock:numOrNull($('#pk_stock').value),per_user_limit:numOrNull($('#pk_lim').value),available_until:$('#pk_until').value?new Date($('#pk_until').value).toISOString():null,enabled:$('#pk_en').checked,sort:Math.round(+$('#pk_sort').value||0),color1:$('#pk_c1').value,color2:$('#pk_c2').value,image_url:$('#pk_img').value||null}};
+const pkPrev=()=>{const el=$('#pk_pv');if(!el||!$('#pk_name'))return;const d=readPack();el.innerHTML=`<div class="shopart">${fpHTML('',{...d,id:0})}</div>`};
+function slForm(){
+  if(S.shc===null)return '';const isNew=S.shc==='new',l=isNew?{card_id:'',holo:false,price:50,stock:null,per_user_limit:null,available_until:null,enabled:true,sort:0}:S.shl.find(x=>x.id===S.shc);if(!l)return '';
+  return `<section class="panel"><h3>${isNew?'Add a card to the shop':'Edit listing'}</h3><div class="edrow"><div class="cform"><div class="fg">
+  <label>Card<input id="sl_card" list="sl_cards" placeholder="Type a name or #id" value="${l.card_id?esc('#'+l.card_id+' '+(S.byId[l.card_id]?.name||'')):''}"><datalist id="sl_cards">${S.cards.map(c=>`<option value="${esc('#'+c.id+' '+c.name)}">`).join('')}</datalist></label>
+  <label>Price (coins)<input id="sl_price" type="number" min="0" value="${l.price}"></label><label>Stock (blank = unlimited)<input id="sl_stock" type="number" min="0" value="${l.stock??''}"></label><label>Limit per player<input id="sl_lim" type="number" min="0" value="${l.per_user_limit??''}"></label>
+  <label>Ends at<input id="sl_until" type="datetime-local" value="${dtLocal(l.available_until)}"></label><label>Order<input id="sl_sort" type="number" value="${l.sort??0}"></label>
+  <label class="chk"><input id="sl_holo" type="checkbox" ${l.holo?'checked':''}> Holo version</label><label class="chk"><input id="sl_en" type="checkbox" ${l.enabled?'checked':''}> For sale</label></div>
+  <div class="row" style="margin-top:14px"><button class="pri" data-a="slsave">${isNew?'Add to shop':'Save listing'}</button><button data-a="slx">Cancel</button></div></div><div class="cepv" id="sl_pv"></div></div></section>`}
+const slPrev=()=>{const el=$('#sl_pv');if(!el||!$('#sl_card'))return;const id=parseCardRef($('#sl_card').value),c=id&&S.byId[id];el.innerHTML=c?card(c,{holo:$('#sl_holo').checked}):'<p class="mu">Pick a card to preview it.</p>'};
+function pShopTab(){
+  if(!S.shopOK||!S.shcOK)return '<section class="panel"><h3>Shop tools need a database update</h3><p class="mu">Run <b>shop-v8.sql</b> once in the Supabase SQL Editor, then reload.</p></section>';
+  const ss=S.ss||{},del=(k,a,id)=>S.shd===k+id?`<button class="sm dng" data-a="${a}" data-id="${id}">Confirm delete</button>`:`<button class="sm dng" data-a="${a}" data-id="${id}">Delete</button>`;
+  const packRows=S.sp.map(p=>`<tr><td><b>${esc(p.name)}</b>${p.tag?` <i class="chip">${esc(p.tag)}</i>`:''}</td><td>${fmt(p.price)}</td><td>${p.card_count}</td><td>${fmt(p.sold||0)}${p.stock!=null?' / '+fmt(p.stock):''}</td><td><button class="sm ${p.enabled?'pri':''}" data-a="shpen" data-id="${p.id}" data-v="${p.enabled?0:1}">${p.enabled?'ON':'OFF'}</button></td><td><div class="acts"><button class="sm" data-a="shpedit" data-id="${p.id}">Edit</button>${del('p','shpdel',p.id)}</div></td></tr>`).join('')||'<tr><td colspan="6" class="mu">No packs yet.</td></tr>';
+  const listRows=S.shl.map(l=>{const c=S.byId[l.card_id];return `<tr><td><b>#${l.card_id} ${esc(c?c.name:'(deleted card)')}</b>${l.holo?' <i class="chip">holo</i>':''}</td><td>${fmt(l.price)}</td><td>${fmt(l.sold||0)}${l.stock!=null?' / '+fmt(l.stock):''}</td><td><button class="sm ${l.enabled?'pri':''}" data-a="slen" data-id="${l.id}" data-v="${l.enabled?0:1}">${l.enabled?'ON':'OFF'}</button></td><td><div class="acts"><button class="sm" data-a="sledit" data-id="${l.id}">Edit</button>${del('c','sldel',l.id)}</div></td></tr>`}).join('')||'<tr><td colspan="5" class="mu">No cards listed yet.</td></tr>';
+  return `<section class="panel"><h3>Coins & selling</h3><div class="cform"><div class="fg"><label>Points per 1 coin (selling cards)<input id="st_rate" type="number" min="1" value="${sellRate()}"></label><label>Daily coins<input id="st_daily" type="number" min="0" value="${ss.daily_coins??100}"></label><label>Hours between claims<input id="st_hours" type="number" min="1" value="${ss.daily_hours??20}"></label></div><div class="row" style="margin-top:12px"><button class="pri" data-a="shset">Save</button></div></div></section>
+  ${pkForm()}<section class="panel"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="margin:0">Packs</h3><button class="pri" data-a="shpnew">New pack</button></div><div class="tw"><table><tr><th>Pack</th><th>Price</th><th>Cards</th><th>Sold</th><th>For sale</th><th></th></tr>${packRows}</table></div></section>
+  ${slForm()}<section class="panel"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="margin:0">Cards for sale</h3><button class="pri" data-a="slnew">Add card</button></div><div class="tw"><table><tr><th>Card</th><th>Price</th><th>Sold</th><th>For sale</th><th></th></tr>${listRows}</table></div></section>`}
+{const _vp8=views.panel;views.panel=async()=>{if(S.pt==='shop'&&panelOK()){try{await shopLoad()}catch(e){console.error(e)}}
+  await _vp8();if(S.pt==='shop'){pkPrev();slPrev()}}}
+{const _pt8=act.ptab;act.ptab=b=>{S.shp=null;S.shc=null;S.shd=null;_pt8(b)}}
+const shGo=(fn,msg)=>go(async()=>{await fn();await shopLoad()},msg);
+Object.assign(act,{
+  shset:()=>shGo(()=>rpc('host_save_shop_settings',{p_data:{sell_rate:Math.max(1,Math.round(+$('#st_rate').value||10)),daily_coins:Math.max(0,Math.round(+$('#st_daily').value||0)),daily_hours:Math.max(1,Math.round(+$('#st_hours').value||20))}}),'Shop settings saved'),
+  shpnew:()=>{S.shp='new';S.shc=null;route()},shpedit:b=>{S.shp=+b.dataset.id;S.shc=null;route()},shpx:()=>{S.shp=null;route()},
+  shpsave:()=>{const d=readPack();if(!d.name)return toast('Give the pack a name.',1);if(!Object.values(d.weights).some(v=>v>0))return toast('Give at least one rarity a weight above 0.',1);
+    const id=S.shp==='new'?null:S.shp;shGo(async()=>{await rpc('host_save_pack_type',{p_id:id,p_data:d});S.shp=null},'Pack saved')},
+  shpen:b=>shGo(()=>rpc('host_save_pack_type',{p_id:+b.dataset.id,p_data:{enabled:b.dataset.v==='1'}})),
+  shpdel:b=>{const id=+b.dataset.id;if(S.shd!=='p'+id){S.shd='p'+id;route();return}shGo(async()=>{await rpc('host_delete_pack_type',{p_id:id});S.shd=null;S.shp=null},'Pack deleted')},
+  slnew:()=>{S.shc='new';S.shp=null;route()},sledit:b=>{S.shc=+b.dataset.id;S.shp=null;route()},slx:()=>{S.shc=null;route()},
+  slsave:()=>{const cid=parseCardRef($('#sl_card').value);if(!cid)return toast('Pick a card from the list.',1);
+    const d={card_id:cid,holo:$('#sl_holo').checked,price:Math.max(0,Math.round(+$('#sl_price').value||0)),stock:numOrNull($('#sl_stock').value),per_user_limit:numOrNull($('#sl_lim').value),available_until:$('#sl_until').value?new Date($('#sl_until').value).toISOString():null,enabled:$('#sl_en').checked,sort:Math.round(+$('#sl_sort').value||0)};
+    const id=S.shc==='new'?null:S.shc;shGo(async()=>{await rpc('host_save_shop_card',{p_id:id,p_data:d});S.shc=null},'Listing saved')},
+  slen:b=>shGo(()=>rpc('host_save_shop_card',{p_id:+b.dataset.id,p_data:{enabled:b.dataset.v==='1'}})),
+  sldel:b=>{const id=+b.dataset.id;if(S.shd!=='c'+id){S.shd='c'+id;route();return}shGo(async()=>{await rpc('host_delete_shop_card',{p_id:id});S.shd=null;S.shc=null},'Listing removed')}
+});
+document.addEventListener('input',e=>{const id=e.target.id||'';if(id.startsWith('pk_')||e.target.classList.contains('pk_w'))pkPrev();if(id.startsWith('sl_'))slPrev()});
+document.addEventListener('change',e=>{const id=e.target.id||'';if(id.startsWith('sl_'))slPrev()});
+
+
+/* v8: the first render happens before these layers exist, so redraw the top bar once */
+try{if(S.user)renderNav()}catch(e){console.error(e)}
+
+/* ================= v9 (checkpoint 4): special shop versions, card editor RPC ================= */
+S.so=[];
+const soMap=()=>new Map((S.so||[]).map(r=>[r.card_id+'|'+r.holo,r.count]));
+const soN=id=>(S.so||[]).filter(r=>r.card_id===id).reduce((a,r)=>a+r.count,0);
+async function loadSO(){try{const r=await sb.from('shop_owned').select('*').eq('user_id',S.user.id);S.so=r.error?[]:(r.data||[])}catch(e){S.so=[]}}
+{const _l9=load;load=async function(){await _l9.apply(this,arguments);await loadSO()}}
+{const _xc=act.xcsave;
+  act.xcsave=async()=>{
+    const d=readCard();if(!d.name)return toast('Give the card a name.',1);
+    const x=readExtra(),nu=S.xe==='new',id=nu?Math.max(0,...S.cards.map(c=>+c.id||0))+1:S.xe;
+    const r=await sb.rpc('host_save_card_v9',{p_id:id,p_data:{...d,...x},p_new:nu});
+    if(r.error){if(/could not find|schema cache|does not exist/i.test(r.error.message))return _xc();toast(r.error.message,1);return}
+    S.xe=null;S.xd=null;try{await load();toast('Card saved');route()}catch(e){console.error(e)}}}
+try{if(S.user){await loadSO();renderNav()}}catch(e){console.error(e)}
 </script>
 </body>
 </html>
