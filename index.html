@@ -737,6 +737,30 @@ main.pgin{animation:pgIn .14s ease-out}
 .hostnum input{width:110px;font:inherit;color:var(--tx);background:#0d0d0f;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
 .hostnum small{font-size:12px}
 </style>
+<style id="v14">
+/* dark native controls + slim scrollbars everywhere (fixes the bright white slider track) */
+:root{color-scheme:dark}
+*{scrollbar-width:thin;scrollbar-color:#46464f transparent}
+*::-webkit-scrollbar{width:10px;height:10px}
+*::-webkit-scrollbar-track{background:transparent}
+*::-webkit-scrollbar-thumb{background:#46464f;border-radius:999px;border:2px solid transparent;background-clip:content-box}
+*::-webkit-scrollbar-thumb:hover{background:#6a6a76;background-clip:content-box}
+*::-webkit-scrollbar-corner{background:transparent}
+/* home: no more sideways scrolling, cards wrap into a grid */
+.strip:not(.bests){flex-wrap:wrap;overflow:visible}
+.strip.bests{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 14px;overflow:visible;padding:8px 0 4px}
+.strip.bests .bi{flex:none;min-width:0}
+.bestsec:not(.all) .bi:nth-child(n+11){display:none}
+.bestmore{display:flex;justify-content:center;margin-top:14px}
+@media(max-width:560px){.strip.bests{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px 10px}}
+/* home search (cards + players) */
+.gsearch{position:relative;margin:0 0 18px;z-index:30}
+.gsearch input{width:100%;box-sizing:border-box;padding:14px 16px;border-radius:12px;font-size:15px}
+.gsr{position:absolute;left:0;right:0;top:calc(100% + 6px);max-height:60vh;overflow:auto;background:#0d0d0f;border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px #000c;padding:6px}
+.gsr[hidden]{display:none}
+.gsr .gh{padding:8px 10px 4px;font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--mu);text-transform:uppercase}
+.gsr .cpi b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
 </head>
 <body>
 <div id="bgp"></div>
@@ -2123,9 +2147,9 @@ Object.assign(act,{
 Object.assign(S,{cq:'',cr:[],cs:'rank',cpg:1,co:'all'});
 views.cards=()=>{
   const CPP=50,ownN=new Map();S.inv.forEach(r=>ownN.set(r.card_id,(ownN.get(r.card_id)||0)+r.count));
-  const rk=new Map([...S.cards].sort((a,b)=>RAR.indexOf(b.rarity)-RAR.indexOf(a.rarity)||(+cnum(a)-+cnum(b))||(a.id-b.id)).map((c,i)=>[c.id,i+1]));
-  app.innerHTML=`<h2>Cards</h2><div class="ctools"><input id="cq" type="search" placeholder="Search name or rank" value="${esc(S.cq)}"><div class="rchips">${RAR.map(r=>`<button type="button" class="rchip${S.cr.includes(r)?' on':''}" data-rc="${r}" style="--c:var(--rar-${r})"><i></i>${rl(r)}</button>`).join('')}</div><select id="co"><option value="all">All cards</option><option value="owned">Owned</option><option value="missing">Not owned</option></select></div>
-  <div class="ctools2"><span class="mu" id="cn"></span><select id="cs"><option value="rank">Rank (highest first)</option><option value="rankr">Rank (lowest first)</option><option value="name">Name A to Z</option><option value="owned">Owned first</option></select></div><div id="ctab"></div>
+  const rk=new Map(S.cards.map(c=>[c.id,+cnum(c)||c.id]));
+  app.innerHTML=`<h2>Cards</h2><div class="ctools"><input id="cq" type="search" placeholder="Search name or #" value="${esc(S.cq)}"><div class="rchips">${RAR.map(r=>`<button type="button" class="rchip${S.cr.includes(r)?' on':''}" data-rc="${r}" style="--c:var(--rar-${r})"><i></i>${rl(r)}</button>`).join('')}</div><select id="co"><option value="all">All cards</option><option value="owned">Owned</option><option value="missing">Not owned</option></select></div>
+  <div class="ctools2"><span class="mu" id="cn"></span><select id="cs"><option value="rank">Number (low to high)</option><option value="rankr">Number (high to low)</option><option value="name">Name A to Z</option><option value="owned">Owned first</option></select></div><div id="ctab"></div>
   <p class="mu" style="margin-top:14px">Pack odds per card: ${oddsText()}. Holo chance is ${+(Math.min(1,((S.cfg||{}).holo_chance??.08)*num('holo_boost',1))*100).toFixed(1)}% unless a card has its own.</p>`;
   $('#co').value=S.co;$('#cs').value=S.cs;
   const draw=()=>{const q=S.cq.trim().toLowerCase().replace(/^#/,'');
@@ -2136,7 +2160,7 @@ views.cards=()=>{
     const pg=`<div class="cpg"><button data-p="1" ${S.cpg<2?'disabled':''}>« First</button><button data-p="${S.cpg-1}" ${S.cpg<2?'disabled':''}>‹ Prev</button><span class="mu">Page <input id="cpi" type="number" min="1" max="${pages}" value="${S.cpg}"> / ${pages}</span><button data-p="${S.cpg+1}" ${S.cpg>=pages?'disabled':''}>Next ›</button><button data-p="${pages}" ${S.cpg>=pages?'disabled':''}>Last »</button></div>`;
     const rows=L.slice((S.cpg-1)*CPP,S.cpg*CPP).map(c=>{const u=c.image_url&&safeU(c.image_url)?c.image_url:'';
       return `<tr class="crow" data-id="${c.id}"><td><b>#${rk.get(c.id)}</b></td><td><span class="cth">${u?`<img src="${esc(u)}" alt="" loading="lazy">`:''}</span></td><td><b>${esc(c.name)}</b>${c.subtitle?`<small class="mu" style="display:block">${esc(c.subtitle)}</small>`:''}</td><td><span class="crt" style="color:${rcol(c)}">${rl(c.rarity).toUpperCase()}</span></td><td>${ownN.has(c.id)?'✓ '+ownN.get(c.id):'-'}</td></tr>`}).join('');
-    $('#ctab').innerHTML=`${pg}<div class="panel ctable"><table><tr><th>RANK</th><th></th><th>CARD</th><th>RARITY</th><th>OWNED</th></tr>${rows||'<tr><td colspan="5" class="mu">No cards match.</td></tr>'}</table></div>${L.length>CPP?pg:''}`};
+    $('#ctab').innerHTML=`${pg}<div class="panel ctable"><table><tr><th>#</th><th></th><th>CARD</th><th>RARITY</th><th>OWNED</th></tr>${rows||'<tr><td colspan="5" class="mu">No cards match.</td></tr>'}</table></div>${L.length>CPP?pg:''}`};
   $('#cq').oninput=e=>{S.cq=e.target.value;S.cpg=1;draw()};
   $('#co').onchange=e=>{S.co=e.target.value;S.cpg=1;draw()};
   $('#cs').onchange=e=>{S.cs=e.target.value;S.cpg=1;draw()};
@@ -2201,10 +2225,10 @@ views.trading=async()=>{
 };
 async function tdBuilder(){const T=S.tb;
   if(!T.theirs){const r=await sb.from('inventory').select('*').eq('user_id',T.to);T.theirs=r.data||[]}
-  const rk=new Map([...S.cards].sort((a,b)=>RAR.indexOf(b.rarity)-RAR.indexOf(a.rarity)||(+cnum(a)-+cnum(b))||(a.id-b.id)).map((c,i)=>[c.id,i+1]));
+  const rk=new Map(S.cards.map(c=>[c.id,+cnum(c)||c.id]));
   const myOwn=new Map(),thOwn=new Map();S.inv.forEach(r=>myOwn.set(r.card_id,(myOwn.get(r.card_id)||0)+r.count));T.theirs.forEach(r=>thOwn.set(r.card_id,(thOwn.get(r.card_id)||0)+r.count));
   const on=plainName(T.to),F=T.f||(T.f={give:{q:'',s:'rank',r:'all',k:'all',dup:0,oth:0,lim:40},get:{q:'',s:'rank',r:'all',k:'all',dup:0,oth:0,lim:40}});
-  const panel=sd=>`<section class="panel tbp"><h3>${sd==='give'?'You give':'You get from '+on}</h3><input class="srch tq" data-s="${sd}" placeholder="Search name or rank" value="${esc(F[sd].q)}"><div class="tbf"><select class="ts" data-s="${sd}"><option value="rank">Rank (highest first)</option><option value="rankr">Rank (lowest first)</option><option value="name">Name A to Z</option><option value="val">Value (highest first)</option></select><select class="tr" data-s="${sd}"><option value="all">All rarities</option>${RAR.map(r=>`<option value="${r}">${rl(r)}</option>`).join('')}</select><select class="tkk" data-s="${sd}"><option value="all">Normal + holo</option><option value="n">Normal only</option><option value="h">Holo only</option></select></div><div class="tbc"><label class="chk"><input type="checkbox" class="td" data-s="${sd}"> Duplicates only</label><label class="chk"><input type="checkbox" class="to" data-s="${sd}"> ${sd==='give'?on+" doesn't have it":"I don't have it"}</label></div><div class="tbg" data-s="${sd}"></div><button class="ghost sm tmore" data-s="${sd}" hidden>Show more</button></section>`;
+  const panel=sd=>`<section class="panel tbp"><h3>${sd==='give'?'You give':'You get from '+on}</h3><input class="srch tq" data-s="${sd}" placeholder="Search name or #" value="${esc(F[sd].q)}"><div class="tbf"><select class="ts" data-s="${sd}"><option value="rank">Number (low to high)</option><option value="rankr">Number (high to low)</option><option value="name">Name A to Z</option><option value="val">Value (highest first)</option></select><select class="tr" data-s="${sd}"><option value="all">All rarities</option>${RAR.map(r=>`<option value="${r}">${rl(r)}</option>`).join('')}</select><select class="tkk" data-s="${sd}"><option value="all">Normal + holo</option><option value="n">Normal only</option><option value="h">Holo only</option></select></div><div class="tbc"><label class="chk"><input type="checkbox" class="td" data-s="${sd}"> Duplicates only</label><label class="chk"><input type="checkbox" class="to" data-s="${sd}"> ${sd==='give'?on+" doesn't have it":"I don't have it"}</label></div><div class="tbg" data-s="${sd}"></div><button class="ghost sm tmore" data-s="${sd}" hidden>Show more</button></section>`;
   app.innerHTML=`<div class="tbhead"><h2>Trade with ${on}</h2><button data-a="tbback">Back</button></div><div class="tbgrid">${panel('give')}${panel('get')}</div><div class="tbbar" id="tbbar"></div>`;
   document.querySelectorAll('.ts,.tr,.tkk').forEach(el=>{const sd=el.dataset.s,k=el.classList.contains('ts')?'s':el.classList.contains('tr')?'r':'k';el.value=F[sd][k]});
   const rows=sd=>sd==='give'?S.inv:T.theirs;
@@ -2457,7 +2481,7 @@ const slPrev=()=>{const el=$('#sl_pv');if(!el||!$('#sl_card'))return;const id=pa
 function bestCardsHTML(){
   const l=(S.cards||[]).filter(c=>c.enabled!==false).slice().sort((a,b)=>pts(b)-pts(a)||RAR.indexOf(b.rarity)-RAR.indexOf(a.rarity)||(+cnum(a)-+cnum(b))||(a.id-b.id)).slice(0,20);
   if(!l.length)return '';
-  return `<section class="panel bestsec"><h2>Best cards</h2><div class="strip bests">${l.map((c,i)=>`<div class="bi"><span class="bn">${i+1}</span>${card(c)}<div class="bpts">${fmt(pts(c))} pts</div></div>`).join('')}</div></section>`}
+  return `<section class="panel bestsec"><h2>Best cards</h2><div class="strip bests">${l.map((c,i)=>`<div class="bi"><span class="bn">${i+1}</span>${card(c)}<div class="bpts">${fmt(pts(c))} pts</div></div>`).join('')}</div>${l.length>10?`<div class="bestmore"><button type="button" class="sm" data-bestall>Show all ${l.length}</button></div>`:''}</section>`}
 {const _hb=views.home;views.home=function(){const r=_hb.apply(this,arguments);
   try{app.querySelector('.bestsec')?.remove();const h=bestCardsHTML();if(h){const rec=[...app.querySelectorAll('section.panel')].find(x=>/^Recently pulled/.test(x.querySelector('h2')?.textContent||''));if(rec)rec.insertAdjacentHTML('afterend',h);else app.insertAdjacentHTML('beforeend',h)}}catch(e){console.error(e)}
   return r}}
@@ -2866,6 +2890,40 @@ const clanLock=()=>`You need ${fmt(CLAN_MIN)} points to create a clan. You have 
 {const _n=act.cnew,_c=act.ccreate;
   act.cnew=b=>myPts()<CLAN_MIN?toast(clanLock(),1):_n(b);
   act.ccreate=b=>myPts()<CLAN_MIN?toast(clanLock(),1):_c(b)}
+
+
+/* ================= v14: home search (cards + players), best cards grid, slim scrollbars ================= */
+function gsHTML(){return '<div class="gsearch"><input id="gsq" type="search" class="srch" style="max-width:none" placeholder="Search cards and players" autocomplete="off"><div class="gsr" id="gsr" hidden></div></div>'}
+function gsDraw(){const box=$('#gsr'),inp=$('#gsq');if(!box||!inp)return;
+  const ws=inp.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  if(!ws.length){box.hidden=true;box.innerHTML='';return}
+  const cs=(S.cards||[]).filter(c=>(S.host||c.enabled!==false)&&ws.every(w=>(c.name+' #'+cnum(c)+' #'+c.id+' '+rr(c.rarity).label).toLowerCase().includes(w)))
+    .sort((a,b)=>(+String(b.name).toLowerCase().startsWith(ws[0]))-(+String(a.name).toLowerCase().startsWith(ws[0]))||pts(b)-pts(a)).slice(0,8);
+  const ps=(S.profiles||[]).filter(p=>ws.every(w=>String(p.username||'').toLowerCase().includes(w)))
+    .sort((a,b)=>(+String(b.username).toLowerCase().startsWith(ws[0]))-(+String(a.username).toLowerCase().startsWith(ws[0]))||(uPts(b.id)||0)-(uPts(a.id)||0)).slice(0,6);
+  let h='';
+  if(cs.length)h+='<div class="gh">Cards</div>'+cs.map(c=>`<div class="cpi" data-gc="${c.id}"><span class="mini" style="${esc(cardBg(c)?'background-image:'+cardBg(c):'')}"></span><b>${esc(c.name)}</b><span class="tag" style="--r:var(--rar-${c.rarity})">${rl(c.rarity)}</span><small>#${esc(cnum(c))}</small></div>`).join('');
+  if(ps.length)h+='<div class="gh">Players</div>'+ps.map(p=>{const b=p.avatar_url?bgu(p.avatar_url):'';return `<div class="cpi" data-gp="${esc(p.id)}"><span class="pkav" style="${b?esc('background-image:'+b):''}">${b?'':esc((p.username||'?').charAt(0).toUpperCase())}</span><b>${esc(p.username)}</b><small>${fmt(uPts(p.id)||0)} pts</small></div>`}).join('');
+  box.innerHTML=h||'<div class="cpi mu">No cards or players found.</div>';
+  const f=box.querySelector('.cpi[data-gc],.cpi[data-gp]');if(f)f.classList.add('on');box.hidden=false}
+function gsPick(it){const box=$('#gsr');if(box)box.hidden=true;
+  if(it.dataset.gc)inspect(+it.dataset.gc,false);
+  else if(it.dataset.gp){if(S.guest)return toast('Log in to view profiles.',1);act.pview({dataset:{id:it.dataset.gp}})}}
+document.addEventListener('input',e=>{if(e.target.id==='gsq')gsDraw()});
+document.addEventListener('focusin',e=>{if(e.target.id==='gsq')gsDraw()});
+document.addEventListener('keydown',e=>{if(e.target.id!=='gsq')return;const box=$('#gsr');if(!box)return;
+  const its=[...box.querySelectorAll('.cpi[data-gc],.cpi[data-gp]')];let i=its.findIndex(x=>x.classList.contains('on'));
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(box.hidden)gsDraw();if(!its.length)return;its[i]?.classList.remove('on');i=(i+(e.key==='ArrowDown'?1:-1)+its.length)%its.length;its[i].classList.add('on');its[i].scrollIntoView({block:'nearest'})}
+  else if(e.key==='Enter'&&its[i]){e.preventDefault();gsPick(its[i])}
+  else if(e.key==='Escape'){box.hidden=true}});
+document.addEventListener('mousedown',e=>{const t=e.target,it=t.closest&&t.closest('.gsr .cpi[data-gc],.gsr .cpi[data-gp]');
+  if(it){e.preventDefault();gsPick(it);return}
+  if(!(t.closest&&t.closest('.gsearch'))){const b=$('#gsr');if(b)b.hidden=true}});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bestall]');if(!b)return;
+  const sec=b.closest('.bestsec');if(!sec)return;const all=sec.classList.toggle('all');b.textContent=all?'Show top 10':'Show all 20'});
+{const _hs=views.home;views.home=function(){const r=_hs.apply(this,arguments);
+  try{app.querySelector('.gsearch')?.remove();app.insertAdjacentHTML('afterbegin',gsHTML())}catch(e){console.error(e)}
+  return r}}
 
 /* record today's starting numbers for quest progress */
 if(S.user&&!S.guest){try{const r=await sb.rpc('oz_quests_today',{});if(!r.error){S.q=r.data;S.qd=new Date().toDateString()}}catch(e){}}
