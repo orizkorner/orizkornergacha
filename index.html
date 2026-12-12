@@ -77,20 +77,24 @@ td img{width:28px;height:28px;border-radius:6px;vertical-align:middle;margin-rig
 /* pack pull */
 .rvstage .fp{--p:0}
 .rvstage .fp .fp-top{z-index:3}
+.rvstage .fp .tearh,.rvstage .fp .tearfill{z-index:4}
 .rvstage .fp.wait{cursor:default}
 .rvstage .fp:not(.torn):not(.open) .fp-top{transform:rotate(calc(var(--p) * -7deg));transition:transform .25s}
 .rvstage .fp.pulling .fp-top{transition:none}
-.fp-top .tearh{position:absolute;left:6px;bottom:-15px;width:62px;height:30px;border-radius:999px;border:2px solid #fff;background:linear-gradient(#ffffffee,#d9d9dfee);color:#111;font:900 13px/1 Outfit,system-ui,sans-serif;letter-spacing:.06em;display:grid;place-items:center;cursor:grab;touch-action:none;z-index:4;padding:0;box-shadow:0 4px 14px #0009,0 0 18px rgba(255,255,255,.55);transform:translateX(calc(var(--p) * 124px));transition:transform .25s cubic-bezier(.2,1.2,.4,1)}
-.fp-top .tearh b{display:block;animation:tnudge 1.1s ease-in-out infinite}
+.fp .tearh{position:absolute;left:6px;top:37px;width:62px;height:30px;border-radius:999px;border:2px solid #fff;background:linear-gradient(#ffffffee,#d9d9dfee);color:#111;font:900 13px/1 Outfit,system-ui,sans-serif;letter-spacing:.06em;display:grid;place-items:center;cursor:grab;touch-action:none;z-index:4;padding:0;box-shadow:0 4px 14px #0009,0 0 18px rgba(255,255,255,.55);transform:translateX(calc(var(--p) * 124px));transition:transform .25s cubic-bezier(.2,1.2,.4,1)}
+.fp .tearh b{display:block;animation:tnudge 1.1s ease-in-out infinite}
 .fp.pulling .tearh{cursor:grabbing;transition:none}
 .fp.pulling .tearh b,.fp:not(.wait) .tearh b{animation:none}
-.fp-top .tearfill{position:absolute;left:8px;bottom:-1px;height:3px;width:calc(var(--p) * 184px);background:#fff;box-shadow:0 0 12px 3px rgba(255,255,255,.95);border-radius:2px;pointer-events:none;transition:width .25s}
+.fp .tearfill{position:absolute;left:8px;top:51px;height:3px;width:calc(var(--p) * 184px);background:#fff;box-shadow:0 0 12px 3px rgba(255,255,255,.95);border-radius:2px;pointer-events:none;transition:width .25s}
 .fp.pulling .tearfill{transition:none}
 .fp.torn .tearh,.fp.torn .tearfill{opacity:0}
 .fp.nudge .tearh{animation:tnudge2 .5s}
 @keyframes tnudge{50%{transform:translateX(4px)}}
 @keyframes tnudge2{30%{transform:translateX(calc(var(--p) * 124px + 18px))}60%{transform:translateX(calc(var(--p) * 124px + 4px))}}
 .rvhint{letter-spacing:.14em}
+.fp-tear i{display:none}
+.rvskipb{position:fixed;right:16px;top:14px;z-index:7}
+.rvskipb[hidden]{display:none}
 /* thrown cards */
 .rvwrap{display:grid;justify-items:center;gap:22px;width:100%}
 .rvdeal{--cw:170px;display:flex;flex-wrap:wrap;justify-content:center;gap:14px;width:100%}
@@ -524,7 +528,7 @@ function demoClient(){
     host_save_role:a=>{if(!isH())throw Error('Hosts only');if(T.roles.some(r=>r.id!==a.p_id&&r.name.toLowerCase()===a.p_name.toLowerCase()))throw Error('A role with that name already exists');if(a.p_id==null){const r={id:nid(T.roles),name:a.p_name,color:a.p_color,icon:a.p_icon};T.roles.push(r);lg(null,'host','created role '+r.name);return r.id}const r=T.roles.find(x=>x.id===a.p_id);Object.assign(r,{name:a.p_name,color:a.p_color,icon:a.p_icon});lg(null,'host','edited role '+r.name);return r.id},
     host_delete_role:a=>{if(!isH())throw Error('Hosts only');T.roles.splice(T.roles.findIndex(r=>r.id===a.p_id),1);T.user_roles=T.user_roles.filter(x=>x.role_id!==a.p_id)},
     host_set_user_role:a=>{if(!isH())throw Error('Hosts only');T.user_roles=T.user_roles.filter(x=>!(x.user_id===a.p_user&&x.role_id===a.p_role));if(a.p_on)T.user_roles.push({user_id:a.p_user,role_id:a.p_role})},
-    host_clear_profile:a=>{if(!isH())throw Error('Hosts only');const p=profiles.find(x=>x.id===a.p_user);if(p)Object.assign(p,{bio:'',banner_url:null,favs:[]})}
+    host_clear_profile:a=>{if(!isH())throw Error('Hosts only');const p=profiles.find(x=>x.id===a.p_user);if(p)Object.assign(p,{bio:'',banner_url:null,favs:[]})},host_set_role_perms:a=>{if(!isH())throw Error('Hosts only');const r=T.roles.find(x=>x.id===a.p_id);if(r)r.perms=a.p_perms},oz_my_perms:()=>isH()?['*']:[...new Set(T.user_roles.filter(x=>x.user_id===ME).flatMap(x=>(T.roles.find(r=>r.id===x.role_id)||{}).perms||[]))]
   };
   const q=t=>{let rows=T[t]||[],one=false;const o={range:()=>o,select:()=>o,eq:(k,v)=>{rows=rows.filter(r=>r[k]===v);return o},order:()=>o,limit:()=>o,or:()=>o,single:()=>{one=true;return o},then:(a,b)=>Promise.resolve({data:one?rows[0]:rows,error:null}).then(a,b)};return o};
   const blobs={};
@@ -550,6 +554,7 @@ if(SUPABASE_URL.includes('PASTE')||SUPABASE_ANON_KEY.includes('PASTE')){fail('Op
 const sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const S={user:null,me:null,cards:[],byId:{},inv:[],profiles:[],st:null,stAt:0};
 const F={own:'all',rar:'all'};
+if(DEMO)window.__oz=S;
 const toast=(m,bad)=>{const t=document.createElement('div');t.className='toast'+(bad?' bad':'');t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),3500)};
 const rpc=async(fn,a)=>{const {data,error}=await sb.rpc(fn,a);if(error){toast(error.message,1);throw error}return data};
 const nm=id=>nameH(id);
@@ -579,7 +584,7 @@ async function load(){
 const cur=()=>{const h=location.hash.slice(1);return views[h]?h:'home'};
 function renderNav(){
   {const a=S.user&&(S.cfg||{}).announcement,el=document.getElementById('ann');if(el)el.innerHTML=a?`<div class="ann">📢 ${esc(a)}</div>`:''}
-  const R={home:'Home',collection:'Collection',cards:'Cards',leaderboard:'Leaderboard',clans:'Clans',trading:'Trading',duels:'Duels',friends:'Friends',...(S.host?{panel:'Panel'}:{})};
+  const R={home:'Home',collection:'Collection',cards:'Cards',leaderboard:'Leaderboard',clans:'Clans',trading:'Trading',duels:'Duels',friends:'Friends',...(panelOK()?{panel:'Panel'}:{})};
   nav.innerHTML=`<a class="logo" href="#home"><span class="face"></span><b>${esc(SITE_NAME.split(' ')[0].toUpperCase())}</b><small>${esc((SITE_NAME.split(' ')[1]||'').toUpperCase())}</small></a>`+(S.user?Object.entries(R).map(([k,v])=>`<a href="#${k}" class="${cur()===k?'on':''}">${v}</a>`).join(''):'')+
   '<span class="sp"></span>'+DCBTN+(S.user?`<span class="pill">Packs ${S.st?.packs??0} / ${S.st?.max??10}</span>${bellBtn()}${uchip()}<button class="ghost sm" data-a="out">Log out</button>`:'');
 }
@@ -651,7 +656,8 @@ async function route(){
 const act={
   login:()=>sb.auth.signInWithOAuth({provider:'discord',options:{redirectTo:location.origin+location.pathname}}),
   out:async()=>{await sb.auth.signOut();location.hash='';location.reload()},
-  open:async b=>{const res=await rpc('open_packs',{p_count:+b.dataset.n});await load();S.last=[...res,...(S.last||[])].slice(0,12);renderNav();reveal(res,+b.dataset.n)},
+  open:async b=>{if(S.opening||document.querySelector('.ov.rv'))return;S.opening=1;
+    try{const res=await rpc('open_packs',{p_count:+b.dataset.n});await load();S.last=[...res,...(S.last||[])].slice(0,12);renderNav();reveal(res,+b.dataset.n)}finally{S.opening=0}},
   sendtrade:async()=>{const to=$('#tp').value,o=$('#to').value,w=$('#tw').value;if(!to||!o||!w)return toast('Pick a player, your card and their card.',1);
     const [oc,oh]=pv(o),[wc,wh]=pv(w);await rpc('create_trade',{p_to:to,p_offer:oc,p_offer_holo:oh,p_want:wc,p_want_holo:wh});toast('Offer sent');route()},
   trade:async b=>{await rpc('respond_trade',{p_id:+b.dataset.id,p_action:b.dataset.act});toast('Done');await load();route()},
@@ -733,7 +739,10 @@ const prof=id=>S.profiles.find(p=>p.id===id);
 const myM=()=>S.user?S.cmBy[S.user.id]:null;
 const myC=()=>{const m=myM();return m?cl(m.clan_id):null};
 const cCount=id=>S.cm.filter(m=>m.clan_id===id).length;
-const rankIn=id=>{if(S.host)return 3;const m=myM();return m&&m.clan_id===id?RK[m.role]:-1};
+const PERMS=[['cards','Cards','Create, edit and delete cards'],['give','Give items','Give cards and packs to players'],['clans','Clans','Moderate every clan, requests and members'],['roles','Roles','Give and remove roles (editing what a role can do stays host only)'],['moderate','Moderation','Reset player profiles'],['settings','Site settings','Drops, points and the announcement banner']];
+const can=k=>!!(S.host||(S.perms||[]).includes(k));
+const panelOK=()=>!!(S.host||(S.perms||[]).length);
+const rankIn=id=>{if(can('clans'))return 3;const m=myM();return m&&m.clan_id===id?RK[m.role]:-1};
 const fdate=d=>d?new Date(d).toLocaleDateString():'';
 const tagOf=c=>`<span class="ctag" style="--c:${safeC(c.color)}">[${esc(c.tag)}]</span>`;
 const tagH=uid=>{const m=S.cmBy[uid],c=m&&m.show_tag!==false&&cl(m.clan_id);return c?tagOf(c)+' ':''};
@@ -759,6 +768,7 @@ async function loadClans(){
     S.cmBy=Object.fromEntries(S.cm.map(x=>[x.user_id,x]));
     S.host=S.staff.some(x=>x.user_id===S.user.id);
     if(!S.host){try{const h=await sb.rpc('oz_am_host');if(h&&h.data===true){S.host=true;if(!S.staff.some(x=>x.user_id===S.user.id))S.staff.push({user_id:S.user.id,created_at:new Date().toISOString()})}}catch(e){}}
+    S.perms=[];if(!S.host){try{const r=await sb.rpc('oz_my_perms');if(r&&Array.isArray(r.data))S.perms=r.data}catch(e){}}
     S.log=[];
     if(S.host&&S.cOK){const l=await sb.from('clan_log').select('*').order('id',{ascending:false}).limit(100);S.log=l.data||[]}
   }catch(e){S.cOK=false;console.error(e)}
@@ -794,15 +804,15 @@ function memPanel(c,mem,rk){
     if(rk>=2&&!self&&x.role!=='owner'){
       b.push(`<button class="sm" data-a="mrole" data-c="${c.id}" data-u="${x.user_id}" data-r="${x.role==='officer'?'member':'officer'}">${x.role==='officer'?'Demote':'Make officer'}</button>`);
       b.push(`<button class="sm" data-a="mrole" data-c="${c.id}" data-u="${x.user_id}" data-r="owner">Make owner</button>`)}
-    if(S.host&&!self)b.push(`<button class="sm" data-a="tagother" data-u="${x.user_id}" data-v="${x.show_tag===false?1:0}">${x.show_tag===false?'Show tag':'Hide tag'}</button>`);
+    if(can('clans')&&!self)b.push(`<button class="sm" data-a="tagother" data-u="${x.user_id}" data-v="${x.show_tag===false?1:0}">${x.show_tag===false?'Show tag':'Hide tag'}</button>`);
     if(rk>=1&&!self&&rk>t)b.push(`<button class="sm dng" data-a="kick" data-c="${c.id}" data-u="${x.user_id}">Kick</button>`);
     return `<tr><td>${pAv(x.user_id)} ${nameH(x.user_id)}</td><td><span class="bdg ${x.role}">${x.role.toUpperCase()}</span></td><td>${fmt(uPts(x.user_id))}</td><td class="mu">${fdate(x.joined_at)}</td><td><div class="acts">${b.join('')}</div></td></tr>`}).join('');
-  const free=S.host?S.profiles.filter(p=>!S.cmBy[p.id]):[];
+  const free=can('clans')?S.profiles.filter(p=>!S.cmBy[p.id]):[];
   return `<section class="panel"><h3>Members <span class="bdg">${mem.length}</span></h3><div class="tw"><table><tr><th>Player</th><th>Role</th><th>Points</th><th>Joined</th><th></th></tr>${rows}</table></div>${free.length?`<div class="row" style="margin:14px 0 0"><select id="pa_u">${free.map(p=>`<option value="${p.id}">${esc(p.username)}</option>`).join('')}</select><button class="sm pri" data-a="paddto" data-c="${c.id}">Add player to clan</button></div>`:''}</section>`;
 }
 const reqItem=(r,withClan)=>{const c=cl(r.clan_id);return `<div class="item"><span>${pAv(r.user_id)} <b>${nameH(r.user_id)}</b>${withClan&&c?` <span class="mu">wants to join</span> ${tagOf(c)} ${esc(c.name)}`:''}${r.message?`<span class="mu"> · ${esc(r.message)}</span>`:''}</span><span class="acts"><button class="sm pri" data-a="rresp" data-id="${r.id}" data-v="accept">Accept</button><button class="sm" data-a="rresp" data-id="${r.id}" data-v="decline">Decline</button></span></div>`};
 const reqPanel=(c,rq,rk)=>rk<1?'':`<section class="panel"><h3>Join requests <span class="bdg">${rq.length}</span></h3>${rq.map(r=>reqItem(r)).join('')||'<p class="mu">No pending requests.</p>'}</section>`;
-const editPanel=c=>`<section class="panel"><h3>Customize clan</h3>${clanForm(c,S.host)}<div class="row" style="margin:14px 0 0"><button class="pri" data-a="csave" data-id="${c.id}">Save changes</button>${S.host?`<button data-a="clock" data-id="${c.id}" data-v="${c.locked?0:1}">${c.locked?'Unlock clan':'Lock clan'}</button>`:''}<button class="dng" data-a="cdel" data-id="${c.id}">${S.cd===c.id?'Click again to confirm delete':'Delete clan'}</button></div></section>`;
+const editPanel=c=>`<section class="panel"><h3>Customize clan</h3>${clanForm(c,can('clans'))}<div class="row" style="margin:14px 0 0"><button class="pri" data-a="csave" data-id="${c.id}">Save changes</button>${can('clans')?`<button data-a="clock" data-id="${c.id}" data-v="${c.locked?0:1}">${c.locked?'Unlock clan':'Lock clan'}</button>`:''}<button class="dng" data-a="cdel" data-id="${c.id}">${S.cd===c.id?'Click again to confirm delete':'Delete clan'}</button></div></section>`;
 
 /* ---------- player-facing clans page ---------- */
 function clanRows(){
@@ -849,7 +859,7 @@ function clanDetail(c){
     else join=`<section class="panel"><h3>${c.join_mode==='open'?'Join this clan':'Request to join'}</h3>${c.join_mode==='open'?'':'<label class="joinl">Message (optional)<input id="cmsg" maxlength="200" placeholder="Tell them why you want to join"></label>'}<div class="row" style="margin:14px 0 0"><button class="pri" data-a="cjoin" data-id="${c.id}">${c.join_mode==='open'?'Join now':'Send request'}</button></div></section>`;
   }
   const tagBox=inThis?`<section class="panel"><h3>Your clan tag</h3><p class="mu">When set to Auto, ${tagOf(c)} shows next to your name on the leaderboard, in trades and duels, and in the top bar.</p><div class="row"><button class="${m.show_tag!==false?'pri':''}" data-a="tagmode" data-v="1">Auto (show tag)</button><button class="${m.show_tag===false?'pri':''}" data-a="tagmode" data-v="0">Hidden</button><span class="sp"></span><button class="dng" data-a="cleave">Leave clan</button></div><p style="margin:0">Preview: ${m.show_tag===false?'':tagOf(c)+' '}${plainName(S.user.id)}</p></section>`:'';
-  app.innerHTML=`<p><button class="sm ghost" data-a="cback">← All clans</button>${S.host?' <button class="sm ghost" data-a="topanel" data-id="'+c.id+'">Manage in Panel</button>':''}</p>${heroH(c,mem.length)}${join}${tagBox}${memPanel(c,mem,rk)}${reqPanel(c,rq,rk)}${rk>=2?editPanel(c):''}`;
+  app.innerHTML=`<p><button class="sm ghost" data-a="cback">← All clans</button>${can('clans')?' <button class="sm ghost" data-a="topanel" data-id="'+c.id+'">Manage in Panel</button>':''}</p>${heroH(c,mem.length)}${join}${tagBox}${memPanel(c,mem,rk)}${reqPanel(c,rq,rk)}${rk>=2?editPanel(c):''}`;
   if(rk>=2)prevUpd();
 }
 
@@ -900,7 +910,7 @@ function pPlayerRows(){
     const m=S.cmBy[p.id],c=m&&cl(m.clan_id),isH=hosts.has(p.id),self=p.id===S.user.id;
     const cell=c?`<div class="cl1">${cIcon(c)}<span>${tagOf(c)} ${esc(c.name)}</span><span class="bdg ${m.role}">${m.role.toUpperCase()}</span></div>`:'<span class="mu">No clan</span>';
     const a1=c?(self?'':`<button class="sm dng" data-a="kick" data-c="${c.id}" data-u="${p.id}">Remove from clan</button>`):(S.clans.length?`<select id="pa_${p.id}"><option value="">Add to clan</option>${S.clans.map(x=>`<option value="${x.id}">[${esc(x.tag)}] ${esc(x.name)}</option>`).join('')}</select><button class="sm" data-a="padd" data-u="${p.id}">Add</button>`:'');
-    const a2=self?'':`<button class="sm" data-a="pstaff" data-u="${p.id}" data-v="${isH?0:1}">${isH?'Remove host':'Make host'}</button>`;
+    const a2=self||!S.host?'':`<button class="sm" data-a="pstaff" data-u="${p.id}" data-v="${isH?0:1}">${isH?'Remove host':'Make host'}</button>`;
     return `<tr><td>${pAv(p.id)} ${nameH(p.id)}${isH?' <span class="bdg host">HOST</span>':''}${roleChips(p.id)?' '+roleChips(p.id):''}</td><td>${cell}</td><td><div class="acts">${a1}${a2}</div></td></tr>`}).join('')}</table></div>`;
 }
 const pPlayersTab=()=>`<div class="row"><input id="pq" class="srch" placeholder="Search players" value="${esc(S.pq)}"></div><section class="panel"><div id="pl">${pPlayerRows()}</div></section>`;
@@ -909,13 +919,16 @@ const pLogTab=()=>`<section class="panel"><h3>Activity log</h3>${S.log.map(l=>`<
 
 views.panel=()=>{
   if(!S.cOK){app.innerHTML=setupNote('Panel');return}
-  if(!S.host){app.innerHTML=`<div class="panel"><h2>Hosts only</h2><p class="mu">You need host access to open the panel. If this is your site, log in with your Discord account and run <b>upgrade-v5.sql</b> in the Supabase SQL editor.</p><p class="mu">Your account id: <code>${esc(S.user.id)}</code></p></div>`;return}
+  if(!panelOK()){app.innerHTML=`<div class="panel"><h2>Hosts only</h2><p class="mu">You need host access to open the panel. If this is your site, log in with your Discord account and run <b>upgrade-v5.sql</b> in the Supabase SQL editor.</p><p class="mu">Your account id: <code>${esc(S.user.id)}</code></p></div>`;return}
+  const TP={clans:'clans',players:null,requests:'clans',cards:'cards',drops:'settings',roles:'roles',tools:['give','moderate','settings'],log:'*'};
+  const okTab=k=>{const r=TP[k];return r===undefined||r===null?true:r==='*'?S.host:Array.isArray(r)?r.some(can):can(r)};
+  if(!okTab(S.pt))S.pt='overview';
   const tab=S.pt,locked=S.clans.filter(c=>c.locked).length;
   const tabs=[['overview','Overview'],['clans','Clans'],['players','Players'],['requests','Requests'+(S.creq.length?` (${S.creq.length})`:'')],['cards','Cards'],['drops','Drops & points'],['roles','Roles'],['tools','Tools'],['log','Activity log']];
   const manage=tab==='clans'&&S.pc&&cl(S.pc);
   const body=tab==='clans'?(manage?pManage(cl(S.pc)):pClansTab()):tab==='players'?pPlayersTab():tab==='requests'?pRequestsTab():tab==='cards'?pCardsTab():tab==='drops'?pDropsTab():tab==='roles'?pRolesTab():tab==='tools'?pToolsTab():tab==='log'?pLogTab():pOverview();
   app.innerHTML=`<div class="phead"><div><h1 class="ptitle">Panel</h1><p class="mu" style="margin:4px 0 0">${S.profiles.length} profiles · ${S.clans.length} clans · ${S.cm.length} clan members · ${S.creq.length} pending${locked?` · ${locked} locked`:''}</p></div><button class="qsbtn" data-a="qs">QUICK SEARCH · CTRL K</button></div>
-  <div class="ptabs">${tabs.map(([k,l])=>`<button class="ptab ${tab===k?'on':''}" data-a="ptab" data-t="${k}">${l}</button>`).join('')}</div>${body}`;
+  <div class="ptabs">${tabs.filter(([k])=>okTab(k)).map(([k,l])=>`<button class="ptab ${tab===k?'on':''}" data-a="ptab" data-t="${k}">${l}</button>`).join('')}</div>${body}`;
   if(manage)prevUpd();
 };
 
@@ -1163,10 +1176,11 @@ function pDropsTab(){
 /* ---------- panel: roles ---------- */
 function pRolesTab(){
   const e=S.re==='new'?{name:'',color:'#a5a0ff',icon:''}:S.roles.find(r=>r.id===S.re);
-  const form=e?`<section class="panel"><h3>${S.re==='new'?'New role':'Edit role'}</h3><div class="cform"><div class="fg"><label>Name<input id="ro_name" maxlength="20" value="${esc(e.name)}" placeholder="Moderator"></label><label>Color<input id="ro_col" type="color" value="${safeC(e.color)}"></label><label>Emoji (optional)<input id="ro_ico" maxlength="4" value="${esc(e.icon||'')}"></label></div><div class="row" style="margin:0"><button class="pri" data-a="xrsave">Save role</button><button data-a="xrx">Cancel</button></div></div></section>`:'';
+  const permsBox=!S.host||!e?'':S.re==='new'?'<p class="mu">Save the role first, then edit it to choose what it can do in the Panel.</p>':`<h4>What this role can do in the Panel</h4><div class="fg">${PERMS.map(([k,l,d])=>`<label class="chk"><input type="checkbox" class="rp" value="${k}" ${(e.perms||[]).includes(k)?'checked':''}> <span><b>${l}</b><br><small class="mu">${d}</small></span></label>`).join('')}</div><div class="row"><button class="sm pri" data-a="xrperms">Save permissions</button></div>`;
+  const form=e?`<section class="panel"><h3>${S.re==='new'?'New role':'Edit role'}</h3><div class="cform"><div class="fg"><label>Name<input id="ro_name" maxlength="20" value="${esc(e.name)}" placeholder="Moderator"></label><label>Color<input id="ro_col" type="color" value="${safeC(e.color)}"></label><label>Emoji (optional)<input id="ro_ico" maxlength="4" value="${esc(e.icon||'')}"></label></div>${permsBox}<div class="row" style="margin:0"><button class="pri" data-a="xrsave">Save role</button><button data-a="xrx">Cancel</button></div></div></section>`:'';
   const pl=S.profiles.slice().sort(byName);
   return `<div class="row"><button class="pri" data-a="xrnew">New role</button></div>${form}
-  <section class="panel"><h3>Roles <span class="bdg">${S.roles.length}</span></h3>${S.roles.map(r=>{const h=S.ur.filter(x=>x.role_id===r.id);return `<div class="item"><span>${rchip(r)} <span class="mu">${h.length} member${h.length===1?'':'s'}${h.length?': '+h.slice(0,8).map(x=>plainName(x.user_id)).join(', ')+(h.length>8?'…':''):''}</span></span><span class="acts"><button class="sm" data-a="xredit" data-id="${r.id}">Edit</button><button class="sm dng" data-a="xrdel" data-id="${r.id}">${S.rd===r.id?'Click again to delete':'Delete'}</button></span></div>`}).join('')||'<p class="mu">No roles yet. Create one above.</p>'}</section>
+  <section class="panel"><h3>Roles <span class="bdg">${S.roles.length}</span></h3>${S.roles.map(r=>{const h=S.ur.filter(x=>x.role_id===r.id);return `<div class="item"><span>${rchip(r)} <span class="mu">${h.length} member${h.length===1?'':'s'}${h.length?': '+h.slice(0,8).map(x=>plainName(x.user_id)).join(', ')+(h.length>8?'…':''):''}${(r.perms||[]).length?' · can: '+r.perms.map(k=>(PERMS.find(p=>p[0]===k)||[k,k])[1]).join(', '):''}</span></span><span class="acts"><button class="sm" data-a="xredit" data-id="${r.id}">Edit</button><button class="sm dng" data-a="xrdel" data-id="${r.id}">${S.rd===r.id?'Click again to delete':'Delete'}</button></span></div>`}).join('')||'<p class="mu">No roles yet. Create one above.</p>'}</section>
   ${S.roles.length?`<section class="panel"><h3>Give or remove a role</h3><div class="row" style="margin:0"><select id="rg_u">${pl.map(p=>`<option value="${p.id}">${esc(p.username)}</option>`).join('')}</select><select id="rg_r">${S.roles.map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join('')}</select><button class="sm pri" data-a="xrgive" data-v="1">Give role</button><button class="sm" data-a="xrgive" data-v="0">Remove role</button></div></section>`:''}`;
 }
 
@@ -1174,16 +1188,16 @@ function pRolesTab(){
 function pToolsTab(){
   const pl=S.profiles.slice().sort(byName),po=pl.map(p=>`<option value="${p.id}">${esc(p.username)}</option>`).join(''),ann=(S.cfg||{}).announcement||'';
   return `<div class="tg">
-  <section class="panel"><h3>Give cards</h3><div class="cform" style="display:grid;gap:10px"><select id="tg_u">${po}</select><select id="tg_c">${S.cards.map(c=>`<option value="${c.id}">#${c.id} ${esc(c.name)} (${c.rarity})</option>`).join('')}</select><label class="chk"><input id="tg_h" type="checkbox"> Holo version</label><label>Amount<input id="tg_n" type="number" min="1" max="1000" value="1"></label><div><button class="pri" data-a="xtcard">Give cards</button></div></div></section>
-  <section class="panel"><h3>Give packs</h3><div class="cform" style="display:grid;gap:10px"><select id="tp_u">${po}</select><label>Amount<input id="tp_n" type="number" min="1" max="100" value="1"></label><div><button class="pri" data-a="xtpack">Give packs</button></div></div></section>
-  <section class="panel"><h3>Announcement banner</h3><p class="mu">Shown at the top of the site for everyone.</p><div class="cform" style="display:grid;gap:10px"><input id="an_t" maxlength="200" value="${esc(ann)}" placeholder="Event this weekend: double holo chance!"><div class="row" style="margin:0"><button class="pri" data-a="xtann" data-v="1">Post</button><button data-a="xtann" data-v="0">Clear</button></div></div></section>
-  <section class="panel"><h3>Reset a profile</h3><p class="mu">Clears a player's bio, banner and favorite cards (moderation).</p><div class="cform" style="display:grid;gap:10px"><select id="tr_u">${po}</select><div><button class="dng" data-a="xtclear">Reset profile</button></div></div></section></div>`;
+  ${can('give')?`<section class="panel"><h3>Give cards</h3><div class="cform" style="display:grid;gap:10px"><select id="tg_u">${po}</select><select id="tg_c">${S.cards.map(c=>`<option value="${c.id}">#${c.id} ${esc(c.name)} (${c.rarity})</option>`).join('')}</select><label class="chk"><input id="tg_h" type="checkbox"> Holo version</label><label>Amount<input id="tg_n" type="number" min="1" max="1000" value="1"></label><div><button class="pri" data-a="xtcard">Give cards</button></div></div></section>`:''}
+  ${can('give')?`<section class="panel"><h3>Give packs</h3><div class="cform" style="display:grid;gap:10px"><select id="tp_u">${po}</select><label>Amount<input id="tp_n" type="number" min="1" max="100" value="1"></label><div><button class="pri" data-a="xtpack">Give packs</button></div></div></section>`:''}
+  ${can('settings')?`<section class="panel"><h3>Announcement banner</h3><p class="mu">Shown at the top of the site for everyone.</p><div class="cform" style="display:grid;gap:10px"><input id="an_t" maxlength="200" value="${esc(ann)}" placeholder="Event this weekend: double holo chance!"><div class="row" style="margin:0"><button class="pri" data-a="xtann" data-v="1">Post</button><button data-a="xtann" data-v="0">Clear</button></div></div></section>`:''}
+  ${can('moderate')?`<section class="panel"><h3>Reset a profile</h3><p class="mu">Clears a player's bio, banner and favorite cards (moderation).</p><div class="cform" style="display:grid;gap:10px"><select id="tr_u">${po}</select><div><button class="dng" data-a="xtclear">Reset profile</button></div></div></section>`:''}</div>`;
 }
 
 /* ---------- wiring ---------- */
 {const _vc=views.clans;views.clans=async()=>{if(S.cOK&&(!S.sc||Date.now()-S.scAt>=60000))await loadScores();return _vc()}}
 {const _vp=views.panel;views.panel=async()=>{
-  try{if(S.host&&(!S.sc||Date.now()-S.scAt>=60000))await loadScores()}catch(e){console.error(e)}
+  try{if(panelOK()&&(!S.sc||Date.now()-S.scAt>=60000))await loadScores()}catch(e){console.error(e)}
   try{return _vp()}catch(e){console.error(e);app.innerHTML=`<div class="panel"><h2>Panel hit a problem</h2><p class="mu">${esc(e.message||String(e))}</p><button data-a="ptab" data-t="overview">Back to overview</button></div>`}}}
 {const _pt=act.ptab;act.ptab=b=>{S.xe=null;S.xd=null;S.re=null;S.rd=null;_pt(b)}}
 const setS=async(key,value)=>rpc('host_set_setting',{p_key:key,p_value:value});
@@ -1214,6 +1228,7 @@ Object.assign(act,{
   xrx:()=>{S.re=null;route()},
   xrsave:()=>{const n=$('#ro_name').value.trim();if(!n)return toast('Give the role a name.',1);
     go(async()=>{await rpc('host_save_role',{p_id:S.re==='new'?null:S.re,p_name:n,p_color:$('#ro_col').value,p_icon:$('#ro_ico').value.trim()});S.re=null},'Role saved')},
+  xrperms:()=>{if(typeof S.re!=='number')return;go(()=>rpc('host_set_role_perms',{p_id:S.re,p_perms:[...document.querySelectorAll('.rp:checked')].map(x=>x.value)}),'Permissions saved')},
   xrdel:b=>{const id=+b.dataset.id;if(S.rd!==id){S.rd=id;route();return}go(async()=>{await rpc('host_delete_role',{p_id:id});S.rd=null},'Role deleted')},
   xrgive:b=>{const u=$('#rg_u').value,r=+$('#rg_r').value;if(!u||!r)return;go(()=>rpc('host_set_user_role',{p_user:u,p_role:r,p_on:b.dataset.v==='1'}),b.dataset.v==='1'?'Role given':'Role removed')},
   /* tools */
@@ -1251,7 +1266,7 @@ function reveal(res,n){
   const bulk=(n||1)>1,ov=document.createElement('div');ov.className='ov rv'+(bulk?' bulk':'');
   const info=res.map(r=>{const c=S.byId[r.card_id];return {r,c,k:RAR.indexOf(c.rarity),col:rcol(c)}});
   const score=x=>x.k+(x.r.holo?.5:0),top=info.reduce((m,x)=>score(x)>score(m)?x:m,info[0]);
-  ov.innerHTML=`<div class="rvfx"></div>
+  ov.innerHTML=`<div class="rvfx"></div><button class="sm rvskipb" data-r="skip">Skip</button>
   <div class="rvstage">${fpHTML('')}<p class="rvhint" id="rvh">${bulk?'Opening '+n+' packs. ':''}Pull the strip across to tear the pack</p></div><div class="rvmain" hidden></div>`;
   const stage=ov.querySelector('.rvstage'),fp=stage.querySelector('.fp'),main=ov.querySelector('.rvmain'),fxl=ov.querySelector('.rvfx');
   const tm=[],later=(f,ms)=>tm.push(setTimeout(f,ms));
@@ -1264,10 +1279,11 @@ function reveal(res,n){
   const faceHTML=(x,i)=>`<div class="fl" data-i="${i}" style="--g:${x.col}"><div class="fli"><div class="flb card back"><span class="gm"></span></div><div class="flf">${card(x.c,{holo:x.r.holo,isNew:x.r.is_new})}</div></div></div>`;
   const chipsHTML=()=>{const cnt={};info.forEach(x=>cnt[x.c.rarity]=(cnt[x.c.rarity]||0)+1);const hn=info.filter(x=>x.r.holo).length,nn=info.filter(x=>x.r.is_new).length;
     return `<div class="rvchips">${RAR.slice().reverse().filter(r=>cnt[r]).map(r=>`<i style="--c:var(--${r})">${cnt[r]} ${r}</i>`).join('')}${hn?`<i style="--c:#ff7ad9">${hn} holo</i>`:''}${nn?`<i style="--c:#ef4444">${nn} new</i>`:''}</div>`};
-  let phase='tear',off=null;
+  let phase='tear',skipped=false;
+  const hideSkip=()=>{const b=ov.querySelector('.rvskipb');if(b)b.hidden=true};
   const cleanup=()=>{tm.forEach(clearTimeout);window.removeEventListener('resize',fit);document.removeEventListener('keydown',key)};
   /* bulk: everything face up, duplicates grouped, best first */
-  const summary=()=>{phase='sum';tm.forEach(clearTimeout);stage.remove();main.hidden=false;
+  const summary=()=>{phase='sum';hideSkip();tm.forEach(clearTimeout);stage.remove();main.hidden=false;
     let list=info.map(x=>({c:x.c,holo:!!x.r.holo,isNew:!!x.r.is_new,n:1,k:x.k}));
     const g=new Map();list.forEach(x=>{const key=x.c.id+'|'+x.holo,e=g.get(key);if(e){e.n++;e.isNew=e.isNew||x.isNew}else g.set(key,{...x})});
     list=[...g.values()].sort((a,b)=>(b.k+(b.holo?.5:0))-(a.k+(a.holo?.5:0))||a.c.id-b.c.id);
@@ -1279,7 +1295,7 @@ function reveal(res,n){
     for(rows=1;rows<=N;rows++){cols=Math.ceil(N/rows);cw=(W-gap*(cols-1))/cols;if(cw>=104)break}
     cw=Math.min(190,cw,(H-gap*(rows-1))/rows/1.4);d.style.setProperty('--cw',Math.max(70,cw)+'px');d.style.maxWidth=Math.ceil(N/rows)*(Math.max(70,cw)+gap)+'px'};
   const flipCard=f=>{if(!f||f.classList.contains('open'))return;const x=info[+f.dataset.i];f.classList.remove('tease');f.classList.add('open','fx'+Math.min(x.k,4));if(x.r.holo)f.classList.add('hfx');later(()=>fx(f,x),380)};
-  const finish=()=>{phase='done';const h=main.querySelector('#rvh2');if(h)h.textContent='';main.querySelector('.rvend').classList.add('show')};
+  const finish=()=>{phase='done';hideSkip();const h=main.querySelector('#rvh2');if(h)h.textContent='';main.querySelector('.rvend').classList.add('show')};
   const autoReveal=()=>{phase='flip';const cards=[...main.querySelectorAll('.rvdeal .fl')];
     const step=()=>{const f=cards.find(c=>!c.classList.contains('open'));if(!f)return later(finish,900);
       const x=info[+f.dataset.i],rare=x.k>=3||x.r.holo;
@@ -1291,11 +1307,14 @@ function reveal(res,n){
     fit();window.addEventListener('resize',fit);
     const cs=[...main.querySelectorAll('.rvdeal .fl')],cx=innerWidth/2,cy=innerHeight/2;
     cs.forEach((f,i)=>{const r=f.getBoundingClientRect();f.style.setProperty('--tx',(cx-(r.left+r.width/2))+'px');f.style.setProperty('--ty',(cy-(r.top+r.height/2))+'px');f.style.setProperty('--tr',(Math.random()*50-25)+'deg');f.style.setProperty('--td',i*110+'ms');f.classList.add('thr')});
+    if(skipped){tm.forEach(clearTimeout);phase='flip';cs.forEach(f=>{f.classList.remove('thr');flipCard(f)});later(finish,700);return}
     later(autoReveal,info.length*110+750)};
+  const skipAll=()=>{if(phase==='sum'||phase==='done')return;skipped=true;
+    if(phase==='tear'){tear();return}
+    if(phase==='deal'||phase==='flip'){tm.forEach(clearTimeout);phase='flip';main.querySelectorAll('.rvdeal .fl').forEach(f=>{f.classList.remove('thr');flipCard(f)});later(finish,700)}};
   /* the pull: drag the strip across the tear line */
-  const topEl=fp.querySelector('.fp-top');
-  topEl.insertAdjacentHTML('beforeend','<i class="tearfill"></i><button type="button" class="tearh" aria-label="Pull to tear open the pack"><b>›››</b></button>');
-  const h=topEl.querySelector('.tearh');
+  fp.insertAdjacentHTML('beforeend','<i class="tearfill"></i><button type="button" class="tearh" aria-label="Pull to tear open the pack"><b>›››</b></button>');
+  const h=fp.querySelector('.tearh');
   const tear=()=>{if(phase!=='tear')return;phase='tearing';fp.classList.remove('wait');fp.style.setProperty('--p',1);fp.classList.add('torn');bits(fp);
     ov.querySelector('#rvh').textContent='';
     later(()=>{fp.classList.add('open');flash(top.col)},600);
@@ -1313,7 +1332,7 @@ function reveal(res,n){
   h.addEventListener('keydown',e=>{if(['Enter',' ','ArrowRight'].includes(e.key)){e.preventDefault();e.stopPropagation();tear()}});
   /* events */
   ov.onclick=e=>{const b=e.target.closest('[data-r]');
-    if(b){if(b.dataset.r==='close'){cleanup();ov.remove();route()}return}
+    if(b){if(b.dataset.r==='close'){cleanup();ov.remove();route()}else if(b.dataset.r==='skip')skipAll();return}
     const f=e.target.closest('.rvdeal .fl');if(f&&(phase==='flip'||phase==='done'))flipCard(f)};
   const key=e=>{if(!document.body.contains(ov)){document.removeEventListener('keydown',key);return}};
   document.addEventListener('keydown',key);
