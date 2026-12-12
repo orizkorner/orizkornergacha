@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <!--
 === CHECKPOINT LOG (keep this updated; paste it into a new chat if the talk runs out) ===
+[v11] DONE: Quests tab + Panel > Quests, Suggest a card + Panel > Suggestions, Photo dump (Panel > Cards),
+            simpler events, tab-switch lag fixed, clans need 10,000 points (run shop-v12.sql), "Unknown setting" fixed (settings now use oz_kv). NEEDS: run shop-v11.sql once
 Project: card-collecting site (Supabase + single index.html). Database changes live in shop-v8.sql (run once).
 [v8 / checkpoint 1] DONE: holo foil redesign (pointer-driven rainbow foil + sparkles, card() now emits .hf/.hs layers)
                     DONE: GIF / animated WebP / APNG uploads kept animated (shrinkImg + uploadImg overridden)
@@ -637,11 +639,8 @@ main>h2,main>p.mu,.phead h2,.ptitle,.phead>div>p{text-shadow:0 2px 14px #000c}
 #ft .ftin{border-top:1px solid var(--line);padding-top:18px;color:var(--mu);font-size:12.5px;line-height:1.6;text-align:center}
 #ft b{color:#d8d8de}
 .rolechip{display:inline-block;vertical-align:middle}
-@keyframes pgIn{from{opacity:0;transform:translateY(14px) scale(.985);filter:blur(5px)}to{opacity:1;transform:none;filter:none}}
-@keyframes pgItem{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
-main.pgin{animation:pgIn .42s cubic-bezier(.2,.8,.2,1) both}
-main.pgin>*{animation:pgItem .5s cubic-bezier(.2,.8,.2,1) both}
-main.pgin>*:nth-child(2){animation-delay:.05s}main.pgin>*:nth-child(3){animation-delay:.1s}main.pgin>*:nth-child(4){animation-delay:.15s}main.pgin>*:nth-child(5){animation-delay:.2s}main.pgin>*:nth-child(n+6){animation-delay:.25s}
+@keyframes pgIn{from{opacity:0}to{opacity:1}}
+main.pgin{animation:pgIn .14s ease-out}
 #nav a{transition:background .25s,color .25s,transform .2s}#nav a:active{transform:scale(.95)}
 .pgbar{position:fixed;left:0;top:0;height:3px;width:100%;transform-origin:left;transform:scaleX(0);background:linear-gradient(90deg,#a5a0ff,#4da3ff,#7df9ff);z-index:60;pointer-events:none;box-shadow:0 0 12px #4da3ff}
 .pgbar.go{animation:pgBar .6s ease-out forwards}
@@ -681,6 +680,18 @@ main.pgin>*:nth-child(2){animation-delay:.05s}main.pgin>*:nth-child(3){animation
 .dtab input[type=number]{width:100px;background:#0d0d10;color:#f2f2f3;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;font-weight:700}
 .dsh{font-weight:800;min-width:64px;display:inline-block}
 .evcur{border-color:var(--ec)!important}
+
+/* ===== v11: quests, drop zone, photo dump ===== */
+.qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.qcard{display:grid;gap:10px;margin:0;align-content:start}
+.dz{display:grid;gap:6px;justify-items:center;text-align:center;padding:34px 16px;border:2px dashed var(--line);border-radius:14px;cursor:pointer}
+.dz:hover,.dz.over{border-color:#a5a0ff;background:#a5a0ff14}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px;margin-top:14px}
+.dgrid:empty{display:none}
+.ditem{display:grid;gap:6px;align-content:start;min-width:0}
+.ditem input,.ditem select{width:100%}
+.dpic{aspect-ratio:4/5;border-radius:12px;background:#0d0d10 center/cover}
+.dprev .card{pointer-events:none}
 
 /* ===== checkpoint 3: pack rarity + main pack ===== */
 .prb{display:inline-block;font:800 10px/1 Outfit,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;padding:5px 10px;border-radius:999px;background:var(--pr);margin-bottom:6px}
@@ -813,6 +824,20 @@ function demoClient(){
     shop_claim_daily:()=>{T.user_wallet[0].coins+=100;T.user_wallet[0].daily_at=now()},
     host_set_coins:a=>{H6();let w=T.user_wallet.find(x=>x.user_id===a.p_user);if(!w){w={user_id:a.p_user,coins:0,daily_at:null};T.user_wallet.push(w)}w.coins=Math.max(0,a.p_mode==='set'?a.p_amount:w.coins+a.p_amount);return w.coins}
   });
+  T.oz_kv=[];T.oz_suggestions=[];
+  T.oz_quests=[['Open 3 packs','open_packs',3,'rare'],['Find 2 new cards','new_cards',2,'uncommon'],['Daily check-in','checkin',1,'common'],['Pull a holo','holo',1,'epic']].map(([title,kind,target,r],i)=>({id:i+1,title,kind,target,reward_card:null,reward_rarity:r,reward_count:1,enabled:true}));
+  const qClaim=new Set();
+  const qToday=()=>{const n=+((T.oz_kv.find(x=>x.key==='quests_per_day')||{}).value||3);return {ends:new Date().setHours(24,0,0,0),quests:T.oz_quests.filter(x=>x.enabled).slice(0,n).map(x=>({...x,progress:x.kind==='checkin'?1:x.kind==='open_packs'?x.target:0,claimed:qClaim.has(x.id)}))}};
+  Object.assign(HX,{
+    oz_kv_set:a=>{H6();T.oz_kv=T.oz_kv.filter(x=>x.key!==a.p_key);T.oz_kv.push({key:a.p_key,value:a.p_value})},
+    oz_quests_today:()=>qToday(),
+    oz_quest_claim:a=>{const x=qToday().quests.find(v=>v.id===a.p_id);if(!x||x.claimed||x.progress<x.target)throw Error('Not ready yet');qClaim.add(x.id);const L=cards.filter(c=>c.rarity===x.reward_rarity),c=x.reward_card?cards.find(c=>c.id===x.reward_card):L[Math.floor(Math.random()*L.length)]||cards[0];give(ME,c.id,false,x.reward_count);return {card_id:c.id}},
+    oz_save_quest:a=>{H6();let r=T.oz_quests.find(x=>x.id===a.p_id);if(!r)T.oz_quests.push(r={id:Math.max(0,...T.oz_quests.map(x=>x.id))+1});Object.assign(r,a.p_data)},
+    oz_delete_quest:a=>{H6();T.oz_quests=T.oz_quests.filter(x=>x.id!==a.p_id)},
+    oz_suggest:a=>{T.oz_suggestions.push({id:T.oz_suggestions.length+1,user_id:ME,image_url:a.p_url,title:a.p_title,note:a.p_note,status:'pending',created_at:now()})},
+    oz_suggestion_set:a=>{const r=T.oz_suggestions.find(x=>x.id===a.p_id);if(r)r.status=a.p_status},
+    host_save_card_v9:a=>{H6();let c=cards.find(x=>x.id===a.p_id);if(!c)cards.push(c={id:a.p_id});Object.assign(c,a.p_data)}
+  });
   const q=t=>{let rows=T[t]||[],one=false;const o={range:()=>o,select:()=>o,eq:(k,v)=>{rows=rows.filter(r=>r[k]===v);return o},order:()=>o,limit:()=>o,or:()=>o,single:()=>{one=true;return o},maybeSingle:()=>{one=true;return o},then:(a,b)=>Promise.resolve({data:one?rows[0]:rows,error:null}).then(a,b)};return o};
   const blobs={};
   return {from:q,
@@ -867,7 +892,7 @@ async function load(){
 const cur=()=>{const h=location.hash.slice(1);return views[h]?h:'home'};
 function renderNav(){
   {const a=S.user&&(S.cfg||{}).announcement,el=document.getElementById('ann');if(el)el.innerHTML=a?`<div class="ann">📢 ${esc(a)}</div>`:''}
-  const R=S.guest?{cards:'Cards',shop:'Shop',leaderboard:'Leaderboard',clans:'Clans'}:{collection:'Collection',cards:'Cards',shop:'Shop',leaderboard:'Leaderboard',clans:'Clans',trading:'Trading',duels:'Duels · Beta',...(panelOK()?{panel:'Panel'}:{})};
+  const R=S.guest?{cards:'Cards',shop:'Shop',leaderboard:'Leaderboard',clans:'Clans'}:{collection:'Collection',quests:'Quests',cards:'Cards',shop:'Shop',leaderboard:'Leaderboard',clans:'Clans',trading:'Trading',duels:'Duels · Beta',...(panelOK()?{panel:'Panel'}:{})};
   nav.innerHTML=`<a class="logo" href="#home"><span class="face"></span><b>${esc(SITE_NAME.split(' ')[0].toUpperCase())}</b><small>${esc((SITE_NAME.split(' ')[1]||'').toUpperCase())}</small></a>`+(S.user?Object.entries(R).map(([k,v])=>`<a href="#${k}" class="${cur()===k?'on':''}">${v}</a>`).join(''):'')+
   '<span class="sp"></span>'+DCBTN+(S.guest?'<button class="dc sm" data-a="login">Log in with Discord</button>':S.user?`<span class="pill">Packs ${S.st?.packs??0} / ${S.st?.max??10}</span>${bellBtn()}${uchip()}<button class="ghost sm" data-a="out">Log out</button>`:'');
 }
@@ -1221,13 +1246,13 @@ const pLogTab=()=>`<section class="panel"><h3>Activity log</h3>${S.log.map(l=>`<
 views.panel=()=>{
   if(!S.cOK){app.innerHTML=setupNote('Panel');return}
   if(!panelOK()){app.innerHTML=`<div class="panel"><h2>Hosts only</h2><p class="mu">You need host access to open the panel. If this is your site, log in with your Discord account and run <b>upgrade-v5.sql</b> in the Supabase SQL editor.</p><p class="mu">Your account id: <code>${esc(S.user.id)}</code></p></div>`;return}
-  const TP={clans:'clans',players:null,requests:'clans',cards:'cards',rarities:'cards',site:'settings',drops:'settings',events:'settings',main:'settings',shop:'settings',roles:'roles',tools:['give','moderate','settings'],log:'*'};
+  const TP={clans:'clans',players:null,requests:'clans',cards:'cards',rarities:'cards',site:'settings',drops:'settings',events:'settings',main:'settings',shop:'settings',roles:'roles',quests:'settings',suggestions:'cards',tools:['give','moderate','settings'],log:'*'};
   const okTab=k=>{const r=TP[k];return r===undefined||r===null?true:r==='*'?S.host:Array.isArray(r)?r.some(can):can(r)};
   if(!okTab(S.pt))S.pt='overview';
   const tab=S.pt,locked=S.clans.filter(c=>c.locked).length;
-  const tabs=[['overview','Overview'],['clans','Clans'],['players','Players'],['requests','Requests'+(S.creq.length?` (${S.creq.length})`:'')],['cards','Cards'],['rarities','Rarities'],['site','Site controls'],['drops','Drops & points'],['events','Events'],['main','Main pack'],['shop','Shop'],['roles','Roles'],['tools','Tools'],['log','Activity log']];
+  const tabs=[['overview','Overview'],['clans','Clans'],['players','Players'],['requests','Requests'+(S.creq.length?` (${S.creq.length})`:'')],['cards','Cards'],['rarities','Rarities'],['site','Site controls'],['drops','Drops & points'],['events','Events'],['main','Main pack'],['shop','Shop'],['roles','Roles'],['quests','Quests'],['suggestions','Suggestions'],['tools','Tools'],['log','Activity log']];
   const manage=tab==='clans'&&S.pc&&cl(S.pc);
-  const body=tab==='clans'?(manage?pManage(cl(S.pc)):pClansTab()):tab==='players'?pPlayersTab():tab==='requests'?pRequestsTab():tab==='cards'?pCardsTab():tab==='rarities'?pRarTab():tab==='site'?pSiteTab():tab==='drops'?pDropsTab():tab==='events'?pEventsTab():tab==='main'?pMainTab():tab==='shop'?pShopTab():tab==='roles'?pRolesTab():tab==='tools'?pToolsTab():tab==='log'?pLogTab():pOverview();
+  const body=tab==='clans'?(manage?pManage(cl(S.pc)):pClansTab()):tab==='players'?pPlayersTab():tab==='requests'?pRequestsTab():tab==='cards'?pCardsTab():tab==='rarities'?pRarTab():tab==='site'?pSiteTab():tab==='drops'?pDropsTab():tab==='events'?pEventsTab():tab==='main'?pMainTab():tab==='shop'?pShopTab():tab==='roles'?pRolesTab():tab==='quests'?pQuestsTab():tab==='suggestions'?pSugTab():tab==='tools'?pToolsTab():tab==='log'?pLogTab():pOverview();
   app.innerHTML=`<div class="phead"><div><h1 class="ptitle">Panel</h1><p class="mu" style="margin:4px 0 0">${S.profiles.length} profiles · ${S.clans.length} clans · ${S.cm.length} clan members · ${S.creq.length} pending${locked?` · ${locked} locked`:''}</p></div><button class="qsbtn" data-a="qs">QUICK SEARCH · CTRL K</button></div>
   <div class="ptabs">${tabs.filter(([k])=>okTab(k)).map(([k,l])=>`<button class="ptab ${tab===k?'on':''}" data-a="ptab" data-t="${k}">${l}</button>`).join('')}</div>${body}`;
   if(manage)prevUpd();
@@ -1455,12 +1480,13 @@ const readCard=()=>{const v=id=>$('#'+id).value.trim(),hc=v('ce_hc'),pt=v('ce_pt
   return {name:v('ce_name'),subtitle:v('ce_sub')||null,rarity:$('#ce_rar').value,image_url:v('ce_img')||null,accent:$('#ce_noacc').checked?null:$('#ce_acc').value,weight:Math.max(0,+v('ce_w')||0),points:pt===''?null:Math.max(0,Math.round(+pt)),holo_chance:hc===''?null:Math.min(1,Math.max(0,+hc/100)),enabled:$('#ce_en').checked,tags:v('ce_tags').split(',').map(t=>t.trim()).filter(Boolean).slice(0,8),blurb:v('ce_blurb')}};
 const cePrev=()=>{const el=$('#cepv');if(!el||!$('#ce_name'))return;const d=readCard();el.innerHTML=card({id:S.xe==='new'?'new':S.xe,...d,...readExtra(),name:d.name||'Card name',tags:d.tags});};
 function pCardsTab(){
+  if(S.dumpOpen)return dumpHTML();
   if(S.xe!=null){
     const isNew=S.xe==='new',c=isNew?{name:'',rarity:'common',weight:1,enabled:true,tags:[]}:S.byId[S.xe];
-    if(c)return `<p><button class="sm ghost" data-a="xcx">← All cards</button></p><section class="panel"><h3>${isNew?'New card':'Edit card #'+c.id}</h3><div class="edrow">${ceForm(c)}<div class="cepv" id="cepv"></div></div><div class="row" style="margin:16px 0 0"><button class="pri" data-a="xcsave">${isNew?'Create card':'Save card'}</button><button data-a="xcx">Cancel</button>${isNew?'':`<span class="sp"></span><button class="dng" data-a="xcdel">${S.xd===c.id?'Click again to delete':'Delete card'}</button>`}</div></section>`;
+    if(c)return `<p><button class="sm ghost" data-a="xcx">← All cards</button> ${isNew?'<button class="sm" data-a="dumpopen">📸 Photo dump (many at once)</button>':''}</p><section class="panel"><h3>${isNew?'New card':'Edit card #'+c.id}</h3><div class="edrow">${ceForm(c)}<div class="cepv" id="cepv"></div></div><div class="row" style="margin:16px 0 0"><button class="pri" data-a="xcsave">${isNew?'Create card':'Save card'}</button><button data-a="xcx">Cancel</button>${isNew?'':`<span class="sp"></span><button class="dng" data-a="xcdel">${S.xd===c.id?'Click again to delete':'Delete card'}</button>`}</div></section>`;
     S.xe=null;
   }
-  return `<div class="row"><input id="pcdq" class="srch" placeholder="Search cards" value="${esc(S.xq)}"><select id="pcdr"><option value="all">All rarities</option>${RAR.map(r=>`<option value="${r}" ${S.xr===r?'selected':''}>${rl(r)}</option>`).join('')}</select><span class="sp"></span><button class="pri" data-a="xcnew">New card</button></div><section class="panel"><div id="pcdl">${pCardRows()}</div></section>`;
+  return `<div class="row"><input id="pcdq" class="srch" placeholder="Search cards" value="${esc(S.xq)}"><select id="pcdr"><option value="all">All rarities</option>${RAR.map(r=>`<option value="${r}" ${S.xr===r?'selected':''}>${rl(r)}</option>`).join('')}</select><span class="sp"></span><button data-a="dumpopen">📸 Photo dump</button><button class="pri" data-a="xcnew">New card</button></div><section class="panel"><div id="pcdl">${pCardRows()}</div></section>`;
 }
 
 /* ---------- panel: drops & points ---------- */
@@ -1777,6 +1803,7 @@ async function loadV6(){
     const [c,b,s]=await Promise.all([sb.from('oz_config').select('*'),sb.from('oz_bans').select('*').eq('user_id',S.user.id),sb.rpc('oz_supply')]);
     S.oc=Object.fromEntries((c.data||[]).map(x=>[x.key,x.value]));
     S.ban=(b.data||[])[0]||null;
+    try{const kv=await sb.from('oz_kv').select('*');(kv.data||[]).forEach(x=>S.oc[x.key]=x.value)}catch(e){}
     S.supply=Object.fromEntries((s.data||[]).map(x=>[x.card_id,+x.minted]));
   }catch(e){console.error(e);S.v6=false}
 }
@@ -1839,11 +1866,7 @@ function pSiteTab(){
   if(!S.v6)return needV6;
   const sw=(k,l,d,def=true)=>`<div class="item"><span><b>${l}</b><br><small class="mu">${d}</small></span><button class="sm ${flag(k,def)?'pri':''}" data-a="cfg" data-k="${k}" data-v="${flag(k,def)?0:1}">${flag(k,def)?'ON':'OFF'}</button></div>`;
   return `<section class="panel"><h3>Switches</h3><p class="mu">Hosts can still use everything while it is off.</p>${sw('packs','Pack opening','Players can open packs')}${sw('trading','Trading','Send and accept trades')}${sw('duels','Duels','Challenge and accept duels')}${sw('clans','Clans','Create, join and edit clans')}${sw('friends','Friends','Send friend requests')}${sw('maintenance','Maintenance mode','Locks the whole site for players',false)}
-    <div class="row" style="margin:14px 0 0"><input id="mt" class="srch" maxlength="200" placeholder="Maintenance message" value="${esc(S.oc.maintenance_text||'')}"><button class="sm" data-a="mtsave">Save message</button></div></section>
-  <section class="panel"><h3>Events</h3><p class="mu">Start a boost event and players see a banner while it runs. Luck 3 makes every rarity except the most common one 3 times heavier. Holo boost 2 doubles holo chance. 1 is normal.</p>
-    <div class="row"><button class="sm" data-a="evpre" data-n="Lucky Hour" data-l="2" data-h="1" data-m="60">Lucky Hour</button><button class="sm" data-a="evpre" data-n="Holo Fever" data-l="1" data-h="3" data-m="60">Holo Fever</button><button class="sm" data-a="evpre" data-n="Mega Weekend" data-l="3" data-h="2" data-m="1440">Mega Weekend</button></div>
-    <div class="cform"><div class="fg"><label>Event name<input id="ev_name" maxlength="40" placeholder="Weekend Boost" value="${esc(S.oc.event_name||'')}"></label><label>Luck multiplier<input id="ev_luck" type="number" min="0.1" max="1000" step="0.1" value="${num('luck',1)}"></label><label>Holo boost<input id="ev_holo" type="number" min="0" max="100" step="0.1" value="${num('holo_boost',1)}"></label><label>Minutes (0 = until I end it)<input id="ev_min" type="number" min="0" max="10080" value="60"></label></div><div class="row" style="margin:0"><button class="pri" data-a="evsave">Start event</button><button data-a="evreset">End event</button></div></div>
-    <p class="mu" style="margin-top:10px">${evText()||'No event running.'}</p></section>`;
+    <div class="row" style="margin:14px 0 0"><input id="mt" class="srch" maxlength="200" placeholder="Maintenance message" value="${esc(S.oc.maintenance_text||'')}"><button class="sm" data-a="mtsave">Save message</button></div></section>`;
 }
 
 /* ---------- panel: drops (odds + points moved to Rarities) ---------- */
@@ -2198,6 +2221,7 @@ function openUM(){
   <button class="umi" data-a="umgo" data-to="profile">Profile</button>
   <button class="umi" data-a="umgo" data-to="friends">Friends</button>
   <button class="umi" data-a="umclan">${c?`My clan ${tagOf(c)}`:'Find clan'}</button>
+  <button class="umi" data-a="umgo" data-to="suggest">Suggest a card</button>
   <button class="umi" data-a="umbug">Report a bug</button><hr>
   <button class="umi out" data-a="out">Log out</button>`;
   document.body.append(el);S.um=true}
@@ -2209,7 +2233,7 @@ document.addEventListener('click',e=>{if(S.um&&!e.target.closest('#umenu,.uchip'
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeUM()});
 Object.assign(act,{
   umtog:()=>{S.um?closeUM():openUM()},
-  umgo:b=>{closeUM();const to=b.dataset.to;S.pvid=null;S.pfocus=to==='friends'?1:0;if(cur()==='profile')route();else location.hash='profile'},
+  umgo:b=>{closeUM();const to=b.dataset.to;if(to==='suggest'){if(cur()==='suggest')route();else location.hash='suggest';return}S.pvid=null;S.pfocus=to==='friends'?1:0;if(cur()==='profile')route();else location.hash='profile'},
   umedit:()=>{closeUM();S.pvid=null;S.pe=1;if(cur()==='profile')route();else location.hash='profile'},
   umclan:()=>{closeUM();const m=S.cmBy&&S.cmBy[S.user.id];S.cv=m?m.clan_id:null;S.cc=0;S.cd=null;if(cur()==='clans')route();else location.hash='clans'},
   umbug:()=>{closeUM();const el=document.createElement('div');el.className='bgm';
@@ -2368,12 +2392,8 @@ async function loadSO(){try{const r=await sb.from('shop_owned').select('*').eq('
     S.xe=null;S.xd=null;try{await load();toast('Card saved');route()}catch(e){console.error(e)}}}
 
 /* ================= checkpoint 1: page transitions, buy animation, player search ================= */
-{const app_=document.getElementById('app');let flag=false,bar=document.createElement('div');bar.className='pgbar';document.body.append(bar);
-  const play=()=>{app_.classList.remove('pgin');void app_.offsetWidth;app_.classList.add('pgin');bar.classList.remove('go');void bar.offsetWidth;bar.classList.add('go')};
-  window.addEventListener('hashchange',()=>{flag=true;setTimeout(()=>{if(flag){flag=false;play()}},450)});
-  new MutationObserver(()=>{if(flag){flag=false;play()}}).observe(app_,{childList:true});
-  app_.addEventListener('animationend',e=>{if(e.target===app_)app_.classList.remove('pgin')});
-  setTimeout(play,60)}
+{const app_=document.getElementById('app');
+  window.addEventListener('hashchange',()=>{app_.classList.remove('pgin');void app_.offsetWidth;app_.classList.add('pgin')})}
 function buyFx(html,label,col,cls=''){
   if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
   const o=document.createElement('div');o.className='buyfx';o.style.setProperty('--bfc',col||'#a5a0ff');
@@ -2403,7 +2423,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.i
 
 /* ================= checkpoint 2: events, Home event box, Drops & points ================= */
 const jget=(k,d)=>{let v=S.oc&&S.oc[k];if(typeof v==='string'){try{v=JSON.parse(v)}catch(e){return d}}return v==null||v===''?d:v};
-const jset=(k,v)=>cfgSet(k,JSON.stringify(v));
+const jset=(k,v)=>rpc('oz_kv_set',{p_key:k,p_value:JSON.stringify(v)});
 evActive=function(){const u=num('event_until',0),l=num('luck',1),h=num('holo_boost',1),nm=S.oc&&S.oc.event_name;
   if(u&&u<=Date.now())return null;
   if(l!==1||h!==1||nm)return {name:nm||'Boost event',luck:l,holo:h,until:u,meta:jget('event_meta',{})||{}};return null};
@@ -2511,6 +2531,179 @@ Object.assign(act,{
 });
 {const _vp=views.panel;views.panel=function(){const r=_vp.apply(this,arguments);if(S.pt==='drops')dropShare();return r}}
 try{if(S.user){await loadSO()}}catch(e){console.error(e)}
+/* ================= v11: simple events, faster shop tabs, quests, suggestions, photo dump ================= */
+/* events: one short form, banner only */
+evHome=()=>{};
+pEventsTab=()=>{
+  if(!S.v6)return needV6;const e=evActive();
+  return `<section class="panel"><h3>Events</h3>
+  ${e?`<p>Running now: <b>${esc(e.name)}</b> · Luck ×${e.luck} · Holo ×${e.holo}${e.until?' · ends in '+evLeft(e.until):''} <button class="sm dng" data-a="evreset">End</button></p>`:'<p class="mu">No event running.</p>'}
+  <div class="cform"><div class="fg"><label>Name<input id="ev_name" maxlength="40" placeholder="Weekend Boost"></label><label>Luck ×<input id="ev_luck" type="number" min="0.1" max="1000" step="0.1" value="2"></label><label>Holo ×<input id="ev_holo" type="number" min="0" max="100" step="0.1" value="1"></label>
+  <label>Lasts<select id="ev_min"><option value="60">1 hour</option><option value="360">6 hours</option><option value="1440" selected>1 day</option><option value="4320">3 days</option><option value="0">Until I end it</option></select></label></div>
+  <div class="row" style="margin:12px 0 0"><button class="pri" data-a="evsave">Start event</button></div></div></section>`};
+act.evsave=()=>{const l=Math.min(1000,Math.max(.1,+$('#ev_luck').value||1)),h=Math.min(100,Math.max(0,+$('#ev_holo').value)),m=+$('#ev_min').value||0,n=($('#ev_name').value.trim()||'Boost event').slice(0,40);
+  go(()=>rpc('oz_set_event',{p_name:n,p_luck:l,p_holo:h,p_until:m?Date.now()+m*60000:0}),'Event started')};
+act.evreset=()=>go(()=>rpc('oz_set_event',{p_name:'',p_luck:1,p_holo:1,p_until:0}),'Event ended');
+
+/* shop: draw from what we already have, refresh in the background */
+{const full=shopLoad;let seen=false,skip=false;
+  const sig=()=>JSON.stringify([S.sp,S.sw,[...S.sup],S.shl,[...(S.scb||[])]]);
+  shopLoad=async function(){if(skip){skip=false;return}await full.apply(this,arguments);seen=true};
+  const view=views.shop;views.shop=async()=>{await view();seen=true};
+  act.stab=b=>{S.stab=b.dataset.t;S.sarm=null;skip=seen;route()};
+  const pt=act.ptab;act.ptab=b=>{skip=seen&&b.dataset.t==='shop';pt(b)};
+  window.addEventListener('hashchange',()=>{skip=false});
+  const nav_=route;route=async function(){const to=cur(),quick=to==='shop'&&seen&&S.lastView!=='shop';S.lastView=to;
+    if(!quick)return nav_.apply(this,arguments);
+    skip=true;const before=sig();await nav_.apply(this,arguments);
+    full().then(()=>{if(cur()==='shop'&&sig()!==before&&!document.querySelector('.ov.rv')){skip=true;route()}}).catch(()=>{})}}
+setTimeout(()=>{if(S.user&&!S.guest){loadScores().catch(()=>{});shopLoad().catch(()=>{})}},1500);
+
+const need11=t=>`<h2>${t}</h2><section class="panel"><p class="mu" style="margin:0">Run <b>shop-v11.sql</b> once in the Supabase SQL Editor, then reload.</p></section>`;
+const err11=e=>toast(/could not find|schema cache|does not exist/i.test(e.message)?'Run shop-v11.sql once in Supabase first.':e.message,1);
+const call11=async(fn,a)=>{const r=await sb.rpc(fn,a);if(r.error){err11(r.error);throw r.error}return r.data};
+
+/* ---------- quests ---------- */
+const QK={open_packs:'Open packs',new_cards:'Find new cards',get_cards:'Get cards',holo:'Get holo cards',checkin:'Just visit the site'};
+const qReward=x=>{const c=x.reward_card&&S.byId[x.reward_card];return (x.reward_count>1?x.reward_count+'× ':'')+(c?esc(c.name):'random '+rl(x.reward_rarity||'common')+' card')};
+/* the first load of the day records the starting numbers, so progress counts from there */
+{const _l=load;load=async function(){await _l.apply(this,arguments);const d=new Date().toDateString();
+  if(S.qd!==d){try{const r=await sb.rpc('oz_quests_today',{});if(!r.error){S.q=r.data;S.qd=d}}catch(e){}}}}
+function questHTML(){const Q=S.q;
+  return `<h2>Quests</h2><p class="mu">New quests every day. These reset in ${evLeft(+Q.ends)}.</p><div class="qgrid">${Q.quests.map(x=>{const p=Math.min(x.target,Math.max(0,x.progress)),done=p>=x.target;
+    return `<section class="panel qcard"><b>${esc(x.title)}</b><span class="mu">Reward: ${qReward(x)}</span><div class="bar"><div style="width:${p/x.target*100}%"></div></div><div class="row" style="margin:0;justify-content:space-between"><span class="mu">${p} / ${x.target}</span>${x.claimed?'<span class="bdg">CLAIMED</span>':`<button class="sm ${done?'pri':''}" data-a="qclaim" data-id="${x.id}" ${done?'':'disabled'}>Claim</button>`}</div></section>`}).join('')||'<p class="mu">No quests today.</p>'}</div>`}
+views.quests=async()=>{
+  if(S.q)app.innerHTML=questHTML();else app.innerHTML='<h2>Quests</h2><p class="mu">Loading…</p>';
+  const r=await sb.rpc('oz_quests_today',{});if(cur()!=='quests')return;
+  if(r.error){app.innerHTML=need11('Quests');return}
+  S.q=r.data;app.innerHTML=questHTML()};
+act.qclaim=async b=>{b.disabled=true;try{const r=await call11('oz_quest_claim',{p_id:+b.dataset.id});await load();const c=r&&S.byId[r.card_id];toast(c?'You got '+c.name:'Reward claimed');if(c)buyFx(card(c),'Quest reward',rr(c.rarity).color,'cardfx');route()}catch(e){b.disabled=false}};
+
+function pQuestsTab(){
+  if(!S.ql){sb.from('oz_quests').select('*').order('id').then(r=>{if(r.error){S.qlErr=1;S.ql=[]}else{S.qlErr=0;S.ql=r.data||[]}route()});return '<p class="mu">Loading…</p>'}
+  if(S.qlErr){S.ql=null;return need11('Quests')}
+  const e=S.qe==='new'?{title:'',kind:'open_packs',target:3,reward_card:null,reward_rarity:'common',reward_count:1,enabled:true}:S.ql.find(x=>x.id===S.qe);
+  const form=e?`<section class="panel"><h3>${S.qe==='new'?'New quest':'Edit quest'}</h3><div class="cform"><div class="fg">
+    <label>Title<input id="q_title" maxlength="60" value="${esc(e.title)}" placeholder="Open 3 packs"></label>
+    <label>Task<select id="q_kind">${Object.entries(QK).map(([k,v])=>`<option value="${k}" ${e.kind===k?'selected':''}>${v}</option>`).join('')}</select></label>
+    <label>How many<input id="q_target" type="number" min="1" value="${e.target}"></label>
+    <label>Reward<select id="q_rar">${RAR.map(r=>`<option value="${r}" ${e.reward_rarity===r?'selected':''}>Random ${rl(r)}</option>`).join('')}</select></label>
+    <label>…or one exact card<select id="q_card"><option value="">No, use random</option>${S.cards.map(c=>`<option value="${c.id}" ${+e.reward_card===c.id?'selected':''}>#${c.id} ${esc(c.name)}</option>`).join('')}</select></label>
+    <label>Copies<input id="q_count" type="number" min="1" max="20" value="${e.reward_count}"></label>
+    <label class="chk"><input id="q_en" type="checkbox" ${e.enabled?'checked':''}> In the daily rotation</label></div>
+    <div class="row" style="margin:12px 0 0"><button class="pri" data-a="qsave">Save quest</button><button data-a="qx">Cancel</button></div></div></section>`:'';
+  return `<section class="panel"><h3>Daily quests</h3><p class="mu">Each day the site picks some quests from this list. Add more quests than the daily number so they change.</p><div class="row" style="margin:0"><label>Quests per day <input id="q_per" type="number" min="1" max="12" style="width:80px" value="${jget('quests_per_day',3)}"></label><button class="sm" data-a="qper">Save</button><span class="sp"></span><button class="pri" data-a="qnew">New quest</button></div></section>${form}
+  <section class="panel">${S.ql.map(x=>`<div class="item"><span><b>${esc(x.title)}</b> <span class="mu">${QK[x.kind]||x.kind} × ${x.target} → ${qReward(x)}${x.enabled?'':' · off'}</span></span><span class="acts"><button class="sm" data-a="qedit" data-id="${x.id}">Edit</button><button class="sm dng" data-a="qdel" data-id="${x.id}">${S.qdl===x.id?'Confirm':'Delete'}</button></span></div>`).join('')||'<p class="mu">No quests yet.</p>'}</section>`}
+const qDone=async msg=>{S.ql=null;S.qd=null;await load();toast(msg);route()};
+Object.assign(act,{
+  qnew:()=>{S.qe='new';route()},qedit:b=>{S.qe=+b.dataset.id;route()},qx:()=>{S.qe=null;route()},
+  qper:async()=>{try{await jset('quests_per_day',Math.min(12,Math.max(1,Math.round(+$('#q_per').value||3))));await qDone('Saved')}catch(e){}},
+  qsave:async()=>{const d={title:$('#q_title').value.trim(),kind:$('#q_kind').value,target:Math.max(1,Math.round(+$('#q_target').value||1)),reward_card:+$('#q_card').value||null,reward_rarity:$('#q_rar').value,reward_count:Math.min(20,Math.max(1,Math.round(+$('#q_count').value||1))),enabled:$('#q_en').checked};
+    if(!d.title)return toast('Give the quest a title.',1);if(d.kind==='checkin')d.target=1;
+    try{await call11('oz_save_quest',{p_id:S.qe==='new'?null:S.qe,p_data:d});S.qe=null;await qDone('Quest saved')}catch(e){}},
+  qdel:async b=>{const id=+b.dataset.id;if(S.qdl!==id){S.qdl=id;route();return}S.qdl=null;try{await call11('oz_delete_quest',{p_id:id});await qDone('Quest deleted')}catch(e){}}
+});
+
+/* ---------- drop zone shared by suggestions and photo dump ---------- */
+const dropZone=(id,text)=>`<label class="dz" id="${id}"><b>${text}</b><small class="mu">or click to choose · PNG, JPG, WEBP or GIF, up to 8 MB each</small><input type="file" accept="image/*" multiple hidden></label>`;
+const niceName=f=>{const n=f.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim();return /^(img|image|photo|screenshot|whatsapp|signal|pxl|dsc)\b|^[\d\s().]+$/i.test(n)?'':n.slice(0,40)};
+let dseq=0;
+function addFiles(zone,files){
+  const list=[...files].filter(f=>/^image\//.test(f.type)),L=zone==='sdz'?S.sug:S.dump;
+  if(list.some(f=>f.size>8*1024*1024))toast('Images over 8 MB were skipped.',1);
+  for(const f of list){if(f.size>8*1024*1024)continue;if(zone==='sdz'&&L.length>=10){toast('10 images at a time is the limit.',1);break}
+    L.push({key:++dseq,file:f,preview:URL.createObjectURL(f),name:niceName(f),note:'',rarity:S.drar||RAR[0]})}
+  route()}
+for(const ev of ['dragover','drop','dragleave'])document.addEventListener(ev,e=>{const dz=document.querySelector('.dz');if(!dz||![...(e.dataTransfer?.types||[])].includes('Files'))return;
+  e.preventDefault();const over=e.target.closest?.('.dz');dz.classList.toggle('over',ev==='dragover');
+  if(ev==='drop')addFiles(dz.id,e.dataTransfer.files)});
+document.addEventListener('change',e=>{const dz=e.target.closest?.('.dz');if(dz&&e.target.type==='file')addFiles(dz.id,e.target.files)});
+const putImg=async file=>uploadImg(await shrinkImg(file,900));
+
+/* ---------- suggest a card ---------- */
+S.sug=[];
+const ST={pending:'Waiting',accepted:'Added',rejected:'Not this time'};
+views.suggest=async()=>{
+  const draw=()=>{app.innerHTML=`<h2>Suggest a card</h2><p class="mu">Send us pictures you want to see as cards.</p>
+    <section class="panel">${dropZone('sdz','Drag your images here')}
+    <div class="dgrid">${S.sug.map(d=>`<div class="ditem"><div class="dpic" style="background-image:url('${d.preview}')"></div><input data-sg="name" data-k="${d.key}" maxlength="40" placeholder="Card name (optional)" value="${esc(d.name)}"><input data-sg="note" data-k="${d.key}" maxlength="200" placeholder="Note (optional)" value="${esc(d.note)}"><button class="sm ghost" data-a="sgrm" data-k="${d.key}">Remove</button></div>`).join('')}</div>
+    ${S.sug.length?`<div class="row" style="margin:14px 0 0"><button class="pri" data-a="sgsend" ${S.sending?'disabled':''}>${S.sending?'Sending…':'Send '+S.sug.length}</button></div>`:''}</section>
+    ${(S.mine||[]).length?`<section class="panel"><h3>Your suggestions</h3><div class="dgrid">${S.mine.map(r=>`<div class="ditem"><div class="dpic" style="background-image:${bgu(r.image_url)}"></div><b>${esc(r.title||'Untitled')}</b><span class="mu">${ST[r.status]||r.status}</span></div>`).join('')}</div></section>`:''}`};
+  draw();
+  const r=await sb.from('oz_suggestions').select('*').eq('user_id',S.user.id).order('id',{ascending:false}).limit(30);
+  if(cur()!=='suggest')return;if(r.error){app.innerHTML=need11('Suggest a card');return}
+  S.mine=r.data||[];draw()};
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset?.sg){const d=S.sug.find(x=>x.key===+t.dataset.k);if(d)d[t.dataset.sg]=t.value}});
+Object.assign(act,{
+  sgrm:b=>{S.sug=S.sug.filter(x=>x.key!==+b.dataset.k);route()},
+  sgsend:async()=>{if(S.sending)return;S.sending=1;route();let n=0;
+    try{for(const d of [...S.sug]){d.url=d.url||await putImg(d.file);await call11('oz_suggest',{p_url:d.url,p_title:d.name.trim(),p_note:d.note.trim()});S.sug=S.sug.filter(x=>x!==d);n++}}
+    catch(e){if(!e.code&&e.message)toast(e.message,1)}
+    S.sending=0;if(n)toast('Sent '+n+(n===1?' suggestion':' suggestions'));route()}
+});
+
+function pSugTab(){
+  if(!S.sl){sb.from('oz_suggestions').select('*').eq('status','pending').order('id').then(r=>{S.slErr=!!r.error;S.sl=r.data||[];route()});return '<p class="mu">Loading…</p>'}
+  if(S.slErr){S.sl=null;return need11('Suggestions')}
+  return `<section class="panel"><div class="row" style="justify-content:space-between;margin:0 0 10px"><h3 style="margin:0">Suggestions <span class="bdg">${S.sl.length}</span></h3><button class="sm" data-a="sgref">Refresh</button></div><div class="dgrid">${S.sl.map(r=>`<div class="ditem"><div class="dpic" style="background-image:${bgu(r.image_url)}"></div><b>${esc(r.title||'Untitled')}</b><span class="mu">by ${esc(plainName(r.user_id))}${r.note?' · '+esc(r.note):''}</span><div class="row" style="margin:0"><button class="sm pri" data-a="sgmake" data-id="${r.id}">Make card</button><button class="sm dng" data-a="sgno" data-id="${r.id}">Reject</button></div></div>`).join('')||'<p class="mu">Nothing waiting.</p>'}</div></section>`}
+Object.assign(act,{
+  sgref:()=>{S.sl=null;route()},
+  sgmake:b=>{const r=S.sl.find(x=>x.id===+b.dataset.id);if(!r)return;
+    if(!S.dump.some(d=>d.sid===r.id))S.dump.push({key:++dseq,url:r.image_url,preview:r.image_url,name:r.title||'',rarity:S.drar||RAR[0],sid:r.id});
+    S.pt='cards';S.dumpOpen=1;S.xe=null;route()},
+  sgno:async b=>{try{await call11('oz_suggestion_set',{p_id:+b.dataset.id,p_status:'rejected'});S.sl=null;route()}catch(e){}}
+});
+
+/* ---------- photo dump ---------- */
+S.dump=[];
+const dCard=d=>card({id:'new',name:d.name||'Card name',rarity:d.rarity,image_url:d.preview});
+function dumpHTML(){
+  const ro=sel=>RAR.map(r=>`<option value="${r}" ${sel===r?'selected':''}>${rl(r)}</option>`).join('');
+  return `<p><button class="sm ghost" data-a="dumpx">← All cards</button></p><section class="panel"><h3>Photo dump</h3>${dropZone('ddz','Drag all your photos here')}
+  ${S.dump.length?`<div class="row" style="margin:14px 0"><label>Rarity for all <select id="d_all">${ro(S.drar||RAR[0])}</select></label><span class="sp"></span><button data-a="dclear">Clear</button><button class="pri" data-a="dmake" ${S.dbusy?'disabled':''}>${S.dbusy?'Creating…':'Create '+S.dump.length+' card'+(S.dump.length===1?'':'s')}</button></div>
+  <div class="dgrid">${S.dump.map(d=>`<div class="ditem" id="d${d.key}"><div class="dprev">${dCard(d)}</div><input data-dn="${d.key}" maxlength="40" placeholder="Name this card" value="${esc(d.name)}"><select data-dr="${d.key}">${ro(d.rarity)}</select><button class="sm ghost" data-a="drm" data-k="${d.key}">Remove</button></div>`).join('')}</div>`:''}</section>`}
+const dGet=k=>S.dump.find(x=>x.key===+k),dPaint=d=>{const el=document.querySelector('#d'+d.key+' .dprev');if(el)el.innerHTML=dCard(d)};
+document.addEventListener('input',e=>{const k=e.target.dataset?.dn;if(k){const d=dGet(k);d.name=e.target.value;dPaint(d)}});
+document.addEventListener('change',e=>{const t=e.target,k=t.dataset?.dr;
+  if(k){const d=dGet(k);d.rarity=t.value;dPaint(d)}else if(t.id==='d_all'){S.drar=t.value;S.dump.forEach(d=>d.rarity=t.value);route()}});
+async function newCard(d){
+  const id=Math.max(0,...S.cards.map(c=>+c.id||0))+1;
+  const data={name:d.name.trim(),subtitle:null,rarity:d.rarity,image_url:d.url,accent:null,weight:1,points:null,holo_chance:null,enabled:true,tags:[],blurb:'',max_supply:null,available_until:null};
+  let r=await sb.rpc('host_save_card_v9',{p_id:id,p_data:data,p_new:true}),nid=id;
+  if(r.error&&/could not find|schema cache|does not exist/i.test(r.error.message)){
+    r=await sb.rpc('host_upsert_card',{p_id:id,p_data:{...data,rarity:CLASSIC.includes(d.rarity)?d.rarity:'common'}});
+    if(!r.error&&!CLASSIC.includes(d.rarity))r=await sb.rpc('oz_set_card_extra',{p_card:nid,p_rarity:d.rarity,p_max:null,p_until:null})}
+  if(r.error)throw r.error;
+  if(!S.cards.some(c=>c.id===nid))S.cards.push({...data,id:nid})}
+Object.assign(act,{
+  dumpopen:()=>{S.dumpOpen=1;S.xe=null;route()},
+  dumpx:()=>{S.dumpOpen=0;route()},
+  drm:b=>{S.dump=S.dump.filter(x=>x.key!==+b.dataset.k);route()},
+  dclear:()=>{S.dump=[];route()},
+  dmake:async()=>{if(S.dbusy)return;
+    if(S.dump.some(d=>!d.name.trim())){S.dump.forEach((d,i)=>{if(!d.name.trim())d.name='Card '+(Math.max(0,...S.cards.map(c=>+c.id||0))+i+1)})}
+    S.dbusy=1;route();let n=0;
+    try{for(const d of [...S.dump]){d.url=d.url||await putImg(d.file);await newCard(d);S.dump=S.dump.filter(x=>x!==d);n++;
+      if(d.sid){await sb.rpc('oz_suggestion_set',{p_id:d.sid,p_status:'accepted'});S.sl=null}}}
+    catch(e){toast(e.message||'Could not create a card',1)}
+    S.dbusy=0;try{await load()}catch(e){console.error(e)}if(n)toast(n+(n===1?' card created':' cards created'));route()}
+});
+{const pt=act.ptab;act.ptab=b=>{S.dumpOpen=0;S.sl=null;S.ql=null;S.qe=null;pt(b)}}
+/* creating a clan needs points (kept, not spent); the database enforces it too (shop-v12.sql) */
+const CLAN_MIN=10000,myPts=()=>calc(S.inv).score;
+const clanLock=()=>`You need ${fmt(CLAN_MIN)} points to create a clan. You have ${fmt(myPts())}.`;
+{const _v=views.clans;views.clans=async()=>{
+  if(myPts()<CLAN_MIN)S.cc=0;
+  await _v();
+  const b=app.querySelector('[data-a="cnew"]');if(!b||S.guest||myPts()>=CLAN_MIN)return;
+  b.disabled=true;b.closest('.phead').insertAdjacentHTML('afterend',`<p class="mu">${clanLock()} They are not spent.</p>`)}}
+{const _n=act.cnew,_c=act.ccreate;
+  act.cnew=b=>myPts()<CLAN_MIN?toast(clanLock(),1):_n(b);
+  act.ccreate=b=>myPts()<CLAN_MIN?toast(clanLock(),1):_c(b)}
+
+/* record today's starting numbers for quest progress */
+if(S.user&&!S.guest){try{const r=await sb.rpc('oz_quests_today',{});if(!r.error){S.q=r.data;S.qd=new Date().toDateString()}}catch(e){}}
+
 /* first render happens last, so every view override above is already in place (fixes opening #shop directly showing Home) */
 await route();setTimeout(bootHide,Math.max(0,1600-performance.now()));
 </script>
