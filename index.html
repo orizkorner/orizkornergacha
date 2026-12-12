@@ -746,20 +746,20 @@ main.pgin{animation:pgIn .14s ease-out}
 *::-webkit-scrollbar-thumb{background:#46464f;border-radius:999px;border:2px solid transparent;background-clip:content-box}
 *::-webkit-scrollbar-thumb:hover{background:#6a6a76;background-clip:content-box}
 *::-webkit-scrollbar-corner{background:transparent}
-/* home: no more sideways scrolling, cards wrap into a grid */
-.strip:not(.bests){flex-wrap:wrap;overflow:visible}
-.strip.bests{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 14px;overflow:visible;padding:8px 0 4px}
-.strip.bests .bi{flex:none;min-width:0}
-.bestsec:not(.all) .bi:nth-child(n+11){display:none}
-.bestmore{display:flex;justify-content:center;margin-top:14px}
-@media(max-width:560px){.strip.bests{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px 10px}}
-/* home search (cards + players) */
-.gsearch{position:relative;margin:0 0 18px;z-index:30}
-.gsearch input{width:100%;box-sizing:border-box;padding:14px 16px;border-radius:12px;font-size:15px}
-.gsr{position:absolute;left:0;right:0;top:calc(100% + 6px);max-height:60vh;overflow:auto;background:#0d0d0f;border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px #000c;padding:6px}
-.gsr[hidden]{display:none}
-.gsr .gh{padding:8px 10px 4px;font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--mu);text-transform:uppercase}
-.gsr .cpi b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* sliding menus (arrows, no native scrollbar) */
+.sw{position:relative}
+.sw .strip{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;scroll-behavior:smooth;scrollbar-width:none;-ms-overflow-style:none;padding:8px 2px 12px}
+.sw .strip::-webkit-scrollbar{display:none}
+.sw .strip>*{scroll-snap-align:start;flex:none}
+.sw .strip.bests .bi{flex:0 0 172px}
+.sw .strip:not(.bests) .card{flex:0 0 150px}
+.sa{position:absolute;top:50%;transform:translateY(-60%);z-index:5;width:42px;height:42px;border-radius:50%;padding:0;display:grid;place-items:center;font-size:22px;line-height:1;background:#0d0d0fe6;border:1px solid rgba(255,255,255,.35);color:#fff;box-shadow:0 6px 20px #000a;cursor:pointer}
+.sa:hover{background:#fff;color:#000}
+.sa.l{left:-10px}.sa.r{right:-10px}
+.sa[disabled]{opacity:0;pointer-events:none}
+@media(max-width:560px){.sa{width:36px;height:36px}.sa.l{left:-6px}.sa.r{right:-6px}}
+/* rarity label no longer overlaps the number on small cards */
+.card .top{gap:6px}.card .top span:first-child{flex:none}.card .top .tag,.card .top span:last-child:not(:first-child){font-size:10px;padding:2px 6px;min-width:0;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -928,7 +928,18 @@ const cn=id=>esc(S.byId[id]?.name||'#'+id);
 const RAR=['common','uncommon','rare','epic','legendary'];
 
 /* ===== v13: favorites from the card popup + host card numbers (#) ===== */
-const cnum=c=>(c&&c.num!=null&&c.num!=='')?c.num:(c?c.id:'');
+const cnumRaw=c=>(c&&c.num!=null&&c.num!=='')?c.num:(c?c.id:'');
+/* placement: GODLIKE > LIMITED > MYTHIC > LEGENDARY > EPIC > RARE > UNCOMMON > COMMON, then the stored number inside a rarity */
+const RORD=['godlike','limited','mythic','legendary','epic','rare','uncommon','common'];
+const rarKey=r=>{const i=RORD.indexOf(r);return i>=0?i:100+(RAR.length-RAR.indexOf(r))};
+let _plSrc=null,_plLen=-1,_plSig='',PL={map:new Map(),order:[]};
+const plReset=()=>{_plSrc=null};
+function plGet(){const cs=(typeof S!=='undefined'&&S.cards)||[];
+  const sig=cs.length?cs.length+':'+cs[0].id+':'+cs[cs.length-1].id+':'+cs.reduce((a,c)=>a+(+cnumRaw(c)||0)+c.rarity.length,0):'';
+  if(_plSrc===cs&&_plLen===cs.length&&_plSig===sig)return PL;
+  const order=cs.slice().sort((a,b)=>rarKey(a.rarity)-rarKey(b.rarity)||(+cnumRaw(a)-+cnumRaw(b))||(a.id-b.id));
+  PL={map:new Map(order.map((c,i)=>[c.id,i+1])),order};_plSrc=cs;_plLen=cs.length;_plSig=sig;return PL}
+const cnum=c=>{if(!c)return '';const m=plGet().map.get(c.id);return m!=null?m:cnumRaw(c)};
 const cnId=id=>cnum(S.byId[id]||{id});
 const sortCards=a=>a.slice().sort((x,y)=>(+cnum(x)-+cnum(y))||(x.id-y.id));
 const myFavs=()=>{try{const p=(S.profiles||[]).find(x=>x.id===S.user?.id);return (Array.isArray(p?.favs)?p.favs:[]).map(Number)}catch(e){return []}};
@@ -1156,7 +1167,9 @@ async function setCardNum(id,val,holo,special){
   const want=Math.round(+val),c=S.byId[id];if(!c)return;
   if(!(want>=1&&want<=99999))return toast('Enter a number from 1 to 99999.',1);
   if(want===+cnum(c))return toast('This card is already #'+want+'.');
-  const r=await sb.rpc('oz_move_card',{p_card:id,p_to:want});
+  const P=plGet(),t=P.order[want-1];
+  if(!t||t.rarity!==c.rarity){const g=P.order.map((x,i)=>x.rarity===c.rarity?i+1:0).filter(Boolean);return toast(`Cards are grouped by rarity. ${rr(c.rarity).label} cards are #${g[0]} to #${g[g.length-1]}.`,1)}
+  const r=await sb.rpc('oz_move_card',{p_card:id,p_to:+cnumRaw(t)});
   if(r.error){const m=String(r.error.message||'');toast(/could not find|schema cache|does not exist/i.test(m)?'Run cards-num.sql once in the Supabase SQL editor, then try again.':m,1);return}
   try{await load()}catch(e){console.error(e)}
   const now=S.byId[id];toast(`Card moved to #${now?cnum(now):want}`);
@@ -2481,7 +2494,7 @@ const slPrev=()=>{const el=$('#sl_pv');if(!el||!$('#sl_card'))return;const id=pa
 function bestCardsHTML(){
   const l=(S.cards||[]).filter(c=>c.enabled!==false).slice().sort((a,b)=>pts(b)-pts(a)||RAR.indexOf(b.rarity)-RAR.indexOf(a.rarity)||(+cnum(a)-+cnum(b))||(a.id-b.id)).slice(0,20);
   if(!l.length)return '';
-  return `<section class="panel bestsec"><h2>Best cards</h2><div class="strip bests">${l.map((c,i)=>`<div class="bi"><span class="bn">${i+1}</span>${card(c)}<div class="bpts">${fmt(pts(c))} pts</div></div>`).join('')}</div>${l.length>10?`<div class="bestmore"><button type="button" class="sm" data-bestall>Show all ${l.length}</button></div>`:''}</section>`}
+  return `<section class="panel bestsec"><h2>Best cards</h2><div class="strip bests">${l.map((c,i)=>`<div class="bi"><span class="bn">${i+1}</span>${card(c)}<div class="bpts">${fmt(pts(c))} pts</div></div>`).join('')}</div></section>`}
 {const _hb=views.home;views.home=function(){const r=_hb.apply(this,arguments);
   try{app.querySelector('.bestsec')?.remove();const h=bestCardsHTML();if(h){const rec=[...app.querySelectorAll('section.panel')].find(x=>/^Recently pulled/.test(x.querySelector('h2')?.textContent||''));if(rec)rec.insertAdjacentHTML('afterend',h);else app.insertAdjacentHTML('beforeend',h)}}catch(e){console.error(e)}
   return r}}
@@ -2892,38 +2905,19 @@ const clanLock=()=>`You need ${fmt(CLAN_MIN)} points to create a clan. You have 
   act.ccreate=b=>myPts()<CLAN_MIN?toast(clanLock(),1):_c(b)}
 
 
-/* ================= v14: home search (cards + players), best cards grid, slim scrollbars ================= */
-function gsHTML(){return '<div class="gsearch"><input id="gsq" type="search" class="srch" style="max-width:none" placeholder="Search cards and players" autocomplete="off"><div class="gsr" id="gsr" hidden></div></div>'}
-function gsDraw(){const box=$('#gsr'),inp=$('#gsq');if(!box||!inp)return;
-  const ws=inp.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
-  if(!ws.length){box.hidden=true;box.innerHTML='';return}
-  const cs=(S.cards||[]).filter(c=>(S.host||c.enabled!==false)&&ws.every(w=>(c.name+' #'+cnum(c)+' #'+c.id+' '+rr(c.rarity).label).toLowerCase().includes(w)))
-    .sort((a,b)=>(+String(b.name).toLowerCase().startsWith(ws[0]))-(+String(a.name).toLowerCase().startsWith(ws[0]))||pts(b)-pts(a)).slice(0,8);
-  const ps=(S.profiles||[]).filter(p=>ws.every(w=>String(p.username||'').toLowerCase().includes(w)))
-    .sort((a,b)=>(+String(b.username).toLowerCase().startsWith(ws[0]))-(+String(a.username).toLowerCase().startsWith(ws[0]))||(uPts(b.id)||0)-(uPts(a.id)||0)).slice(0,6);
-  let h='';
-  if(cs.length)h+='<div class="gh">Cards</div>'+cs.map(c=>`<div class="cpi" data-gc="${c.id}"><span class="mini" style="${esc(cardBg(c)?'background-image:'+cardBg(c):'')}"></span><b>${esc(c.name)}</b><span class="tag" style="--r:var(--rar-${c.rarity})">${rl(c.rarity)}</span><small>#${esc(cnum(c))}</small></div>`).join('');
-  if(ps.length)h+='<div class="gh">Players</div>'+ps.map(p=>{const b=p.avatar_url?bgu(p.avatar_url):'';return `<div class="cpi" data-gp="${esc(p.id)}"><span class="pkav" style="${b?esc('background-image:'+b):''}">${b?'':esc((p.username||'?').charAt(0).toUpperCase())}</span><b>${esc(p.username)}</b><small>${fmt(uPts(p.id)||0)} pts</small></div>`}).join('');
-  box.innerHTML=h||'<div class="cpi mu">No cards or players found.</div>';
-  const f=box.querySelector('.cpi[data-gc],.cpi[data-gp]');if(f)f.classList.add('on');box.hidden=false}
-function gsPick(it){const box=$('#gsr');if(box)box.hidden=true;
-  if(it.dataset.gc)inspect(+it.dataset.gc,false);
-  else if(it.dataset.gp){if(S.guest)return toast('Log in to view profiles.',1);act.pview({dataset:{id:it.dataset.gp}})}}
-document.addEventListener('input',e=>{if(e.target.id==='gsq')gsDraw()});
-document.addEventListener('focusin',e=>{if(e.target.id==='gsq')gsDraw()});
-document.addEventListener('keydown',e=>{if(e.target.id!=='gsq')return;const box=$('#gsr');if(!box)return;
-  const its=[...box.querySelectorAll('.cpi[data-gc],.cpi[data-gp]')];let i=its.findIndex(x=>x.classList.contains('on'));
-  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(box.hidden)gsDraw();if(!its.length)return;its[i]?.classList.remove('on');i=(i+(e.key==='ArrowDown'?1:-1)+its.length)%its.length;its[i].classList.add('on');its[i].scrollIntoView({block:'nearest'})}
-  else if(e.key==='Enter'&&its[i]){e.preventDefault();gsPick(its[i])}
-  else if(e.key==='Escape'){box.hidden=true}});
-document.addEventListener('mousedown',e=>{const t=e.target,it=t.closest&&t.closest('.gsr .cpi[data-gc],.gsr .cpi[data-gp]');
-  if(it){e.preventDefault();gsPick(it);return}
-  if(!(t.closest&&t.closest('.gsearch'))){const b=$('#gsr');if(b)b.hidden=true}});
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bestall]');if(!b)return;
-  const sec=b.closest('.bestsec');if(!sec)return;const all=sec.classList.toggle('all');b.textContent=all?'Show top 10':'Show all 20'});
-{const _hs=views.home;views.home=function(){const r=_hs.apply(this,arguments);
-  try{app.querySelector('.gsearch')?.remove();app.insertAdjacentHTML('afterbegin',gsHTML())}catch(e){console.error(e)}
-  return r}}
+/* ================= v14: sliding menus on Home ================= */
+function slEnhance(){app.querySelectorAll('.strip').forEach(st=>{if(st.parentElement.classList.contains('sw'))return;
+  const w=document.createElement('div');w.className='sw';st.before(w);w.append(st);
+  w.insertAdjacentHTML('afterbegin','<button type="button" class="sa l" aria-label="Previous" disabled>‹</button>');
+  w.insertAdjacentHTML('beforeend','<button type="button" class="sa r" aria-label="Next">›</button>');
+  const L=w.querySelector('.sa.l'),R=w.querySelector('.sa.r');
+  const upd=()=>{L.disabled=st.scrollLeft<4;R.disabled=st.scrollLeft+st.clientWidth>=st.scrollWidth-4};
+  L.onclick=()=>st.scrollBy({left:-st.clientWidth*.85,behavior:'smooth'});
+  R.onclick=()=>st.scrollBy({left:st.clientWidth*.85,behavior:'smooth'});
+  st.addEventListener('scroll',upd,{passive:true});new ResizeObserver(upd).observe(st);
+  st.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)&&st.scrollWidth>st.clientWidth+4){/* let page scroll normally */}},{passive:true});
+  requestAnimationFrame(upd)})}
+{const _hs=views.home;views.home=function(){const r=_hs.apply(this,arguments);try{slEnhance()}catch(e){console.error(e)}return r}}
 
 /* record today's starting numbers for quest progress */
 if(S.user&&!S.guest){try{const r=await sb.rpc('oz_quests_today',{});if(!r.error){S.q=r.data;S.qd=new Date().toDateString()}}catch(e){}}
