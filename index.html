@@ -163,8 +163,8 @@ td img{width:28px;height:28px;border-radius:6px;vertical-align:middle;margin-rig
 .card.sty-shine .art{position:relative}
 .card.sty-shine .art::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);background-size:300% 100%;animation:szs 2.6s linear infinite;pointer-events:none}
 @keyframes szs{from{background-position:150% 0}to{background-position:-50% 0}}
-.card.sty-rainbow{animation:szr 4s linear infinite;box-shadow:0 0 24px var(--r)}
-@keyframes szr{to{filter:hue-rotate(360deg)}}
+.card.sty-rainbow{animation:szr 6s linear infinite;box-shadow:0 0 22px #ff6b6b}
+@keyframes szr{0%,100%{box-shadow:0 0 22px #ff6b6b}17%{box-shadow:0 0 22px #ffd35c}33%{box-shadow:0 0 22px #5cff9a}50%{box-shadow:0 0 22px #5ce8ff}67%{box-shadow:0 0 22px #6b83ff}83%{box-shadow:0 0 22px #e05cff}}
 @media(prefers-reduced-motion:reduce){.card.sty-glow,.card.sty-rainbow,.card.sty-shine .art::after{animation:none}}
 .panel h3 .pav{vertical-align:middle}
 </style>
@@ -247,7 +247,18 @@ button.pri{box-shadow:0 0 22px rgba(255,255,255,.55)}button.pri:hover{transform:
 .ptab:hover{color:var(--tx);border-color:transparent;border-bottom-color:#55555c}
 .ptab.on{color:#fff;border-bottom-color:#fff}
 .srch,.cform input,.cform textarea,.cform select,.qsb2 input,.joinl input{font:inherit;color:var(--tx);background:#0d0d0f;border:1px solid var(--line);border-radius:10px;padding:10px 14px;width:100%}
+.pk{position:relative;flex:1 1 220px;min-width:200px;max-width:100%}.cform .pk,.fg .pk{width:100%}
+.pk::after{content:"▾";position:absolute;right:14px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--mu);font-size:13px}
+.pkin{font:inherit;color:var(--tx);background:#0d0d0f;border:1px solid var(--line);border-radius:10px;padding:10px 34px 10px 14px;width:100%;box-sizing:border-box;text-overflow:ellipsis}.pkin:focus{outline:none;border-color:#fff8}
+.pkav{width:26px;height:26px;border-radius:50%;background:#2a2a33 center/cover;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.cpi b{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cpl{min-width:min(280px,90vw)}
 .srch{max-width:380px}
+.owners{margin-top:14px}.olist{margin-top:10px;max-height:260px;overflow:auto;display:grid;gap:6px;padding-right:4px}
+.oi{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:10px;background:#ffffff0d;border:1px solid var(--line);cursor:pointer}.oi:hover{border-color:#fff6;background:#ffffff16}
+.oi .pav{width:28px;height:28px;border-radius:8px;margin:0;flex:none}.oi .on{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}.oi small{color:var(--mu);font-weight:600;white-space:nowrap}
+.bests{padding:12px 6px 12px;gap:16px;align-items:flex-start}.bests .bi{flex:0 0 172px}.bests .bi .card{flex:none;width:100%;aspect-ratio:3/4.2}.bests .bi .card .nm{min-height:46px}.bests .bpts{font-size:13px;margin-top:8px}
+.bests .bn{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 9px;margin:0 0 8px 2px;border-radius:999px;background:#0b0b0d;color:#fff;border:1.5px solid #fff;font-weight:800;font-size:13px}
 .ctl{max-height:68vh;overflow:auto}.ctl th{position:sticky;top:0;z-index:2;background:#141418}
 .cpick{position:relative}
 .cpl{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:60;max-height:320px;overflow:auto;background:#0d0d0f;border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px #000c;padding:4px}
@@ -327,7 +338,7 @@ main>h2,main>p.mu,.phead h2,.ptitle,.phead>div>p{text-shadow:0 2px 14px #000c}
 .rolechip{font:700 11px/1 Outfit,system-ui,sans-serif;font-style:normal;padding:4px 8px;border-radius:999px;border:1px solid var(--c);color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);white-space:nowrap}
 .cic{overflow:hidden}.cic img{width:100%;height:100%;object-fit:cover}
 .chero .cmain h2{font-size:28px}.motto{font-style:italic;color:#d6d6dc;margin:0 0 8px}
-@media(max-width:700px){.lrow{grid-template-columns:34px 34px minmax(0,1fr) auto;gap:10px;padding:10px 12px}.lh,.lrow:not(.clr) .lv{display:none}.lrow.clr .lp{display:none}}
+@media(max-width:700px){.lrow{grid-template-columns:34px 34px minmax(0,1fr) auto;gap:10px;padding:10px 12px}.lh,.lrow:not(.clr) .lv{display:none}.lrow:not(.clr){grid-template-columns:34px 34px minmax(0,1fr) auto auto}.lrow.clr .lp{display:none}}
 
 /* profile */
 .pf{border:1px solid color-mix(in srgb,var(--a) 55%,transparent);border-radius:18px;overflow:hidden;box-shadow:0 10px 40px #0008,0 0 36px color-mix(in srgb,var(--a) 22%,transparent);margin-bottom:22px;background:rgba(12,12,14,.86);backdrop-filter:blur(12px)}
@@ -343,8 +354,13 @@ main>h2,main>p.mu,.phead h2,.ptitle,.phead>div>p{text-shadow:0 2px 14px #000c}
 .pfm h1{margin:0 0 4px;font:800 36px/1.1 Outfit,system-ui,sans-serif;word-break:break-word}
 .pfm p{margin:4px 0 8px}
 .pfa{display:flex;gap:10px;flex-wrap:wrap;margin-left:auto}
-.stats.s5{grid-template-columns:repeat(5,1fr)}
-@media(max-width:800px){.stats.s5{grid-template-columns:1fr 1fr}.pfm{padding-top:10px}.pfh{margin-top:-30px}}
+.favsel{display:flex;flex-wrap:wrap;gap:8px;min-height:34px;align-items:center}.favchip{padding:6px 12px;border-radius:999px;background:#ffffff1c;border:1px solid #fff4;cursor:pointer;font-weight:700;font-size:13px}.favchip:hover{background:#ff5a5a40}
+.favgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;max-height:320px;overflow:auto;padding:4px}
+.favp{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:#0d0d0f;cursor:pointer;font-weight:600;font-size:14px}.favp[hidden]{display:none}.favp:hover{border-color:#fff6}.favp.on{border-color:#fff;background:#ffffff20;box-shadow:0 0 0 1px #fff inset}.favp .mini{margin-right:0;flex:none}.favp .fn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stats.s5{grid-template-columns:repeat(5,1fr)}.stats.s6{grid-template-columns:repeat(6,1fr)}
+.lrow:not(.clr){grid-template-columns:44px 38px minmax(0,1fr) auto 130px 110px 120px}.lbt{display:flex;align-items:center;justify-content:flex-end;gap:6px;font-weight:700;font-size:14px;white-space:nowrap}.lbt .coin{width:16px;height:16px}
+.btcv{display:inline-flex;align-items:center;gap:7px}.btcv .coin{width:20px;height:20px}
+@media(max-width:800px){.stats.s5,.stats.s6{grid-template-columns:1fr 1fr}.pfm{padding-top:10px}.pfh{margin-top:-30px}}
 .sec{font-size:22px;margin:26px 0 12px;text-shadow:0 2px 14px #000c}
 .bcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
 .bpts{text-align:center;font-weight:800;margin-top:8px}.bpts small{display:block;color:var(--mu);font-weight:600}
@@ -1028,6 +1044,14 @@ function odds(c){
   const p=c.enabled===false?0:(o[c.rarity]/tot)*((c.weight??1)/sw),h=c.holo_chance??cf.holo_chance??.08;
   return {p,h,pack:1-Math.pow(1-p,cf.pack_size||5)};
 }
+async function ownersToggle(el,id){const box=el.querySelector('.olist'),btn=el.querySelector('[data-i="owners"]');if(!box)return;
+  if(!box.hidden){box.hidden=true;btn.textContent='Who owns this card';return}
+  box.hidden=false;btn.textContent='Hide owners';box.innerHTML='<p class="mu">Loading…</p>';
+  try{await loadScores()}catch(e){}
+  const by=S.invBy||{},rows=[];
+  for(const uid in by){if(!prof(uid))continue;let n=0,h=0;by[uid].forEach(r=>{if(r.card_id===id){n+=r.count;if(r.holo)h+=r.count}});if(n)rows.push({uid,n,h})}
+  rows.sort((a,b)=>b.n-a.n||b.h-a.h);
+  box.innerHTML=rows.length?`<p class="mu" style="margin:0 0 8px">${rows.length} player${rows.length===1?'':'s'} own${rows.length===1?'s':''} this card</p>`+rows.slice(0,100).map(r=>`<div class="oi" data-u="${esc(r.uid)}">${pAv(r.uid)}<span class="on">${nameH(r.uid)}</span><small>×${fmt(r.n)}${r.h?' · '+fmt(r.h)+' holo':''}</small></div>`).join('')+(rows.length>100?`<p class="mu">+${rows.length-100} more</p>`:''):'<p class="mu">Nobody owns this card yet.</p>'}
 function inspect(id,holo,special){
   document.querySelector('.insp')?.remove();
   const c=S.byId[id];if(!c)return;const o=odds(c);
@@ -1044,7 +1068,8 @@ function inspect(id,holo,special){
   ${kv('You own',`${own(false)} normal · ${own(true)} holo`)}
   ${soN(id)?kv('Special (shop)',soN(id)):''}
   ${c.tags?.length?kv('Tags',c.tags.map(t=>`<i class="chip">${esc(t)}</i>`).join(' ')):''}
-  ${c.blurb?`<p>${esc(c.blurb)}</p>`:''}</div></div>`;
+  ${c.blurb?`<p>${esc(c.blurb)}</p>`:''}
+  <div class="owners"><button class="sm" data-i="owners">Who owns this card</button><div class="olist" hidden></div></div></div></div>`;
   const tl=el.querySelector('.tilt'),st=el.querySelector('.stage');let fl=0;
   st.onpointermove=e=>{const r=tl.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;tl.style.setProperty('--ry',x*26+'deg');tl.style.setProperty('--rx',-y*26+'deg')};
   st.onpointerleave=()=>{tl.style.setProperty('--rx','0deg');tl.style.setProperty('--ry','0deg')};
@@ -1052,7 +1077,9 @@ function inspect(id,holo,special){
     if(a==='x')el.remove();
     else if(a==='flip'){fl=fl?0:180;tl.style.setProperty('--fl',fl+'deg')}
     else if(a==='reset'){fl=0;tl.style.setProperty('--fl','0deg')}
-    else if(a==='holo')inspect(id,!holo,special)};
+    else if(a==='holo')inspect(id,!holo,special)
+    else if(a==='owners')ownersToggle(el,id)
+    else{const u=e.target.closest('.oi[data-u]');if(u){el.remove();act.pview({dataset:{id:u.dataset.u}})}}};
   document.body.append(el);
 }
 document.addEventListener('click',e=>{const c=e.target.closest('.card[data-id]');if(c&&!c.closest('.tilt'))inspect(+c.dataset.id,c.dataset.holo==='1',c.dataset.sp==='1')});
@@ -1068,6 +1095,8 @@ const RK={owner:2,officer:1,member:0};
 const safeC=c=>/^#[0-9a-f]{6}$/i.test(c||'')?c:'#f2f2f3';
 const cl=id=>S.cById[id];
 const prof=id=>S.profiles.find(p=>p.id===id);
+const favSelHTML=()=>{const a=S.pef||[];return a.length?a.map(id=>{const c=S.byId[id];return c?`<span class="favchip" data-a="pfav" data-id="${id}" title="Remove">${esc(c.name)} ✕</span>`:''}).join(''):'<span class="mu">Nothing picked yet. Click cards below.</span>'};
+function pfavDraw(){const el=$('#pe_favsel');if(el)el.innerHTML=favSelHTML();document.querySelectorAll('#pe_favg .favp').forEach(d=>d.classList.toggle('on',(S.pef||[]).includes(+d.dataset.id)))}
 const myM=()=>S.user?S.cmBy[S.user.id]:null;
 const myC=()=>{const m=myM();return m?cl(m.clan_id):null};
 const cCount=id=>S.cm.filter(m=>m.clan_id===id).length;
@@ -1391,6 +1420,7 @@ function calc(rows){
 async function loadScores(force){
   if(!force&&S.sc&&Date.now()-S.scAt<60000)return;
   let rows=[];try{rows=await fetchAll('inventory')}catch(e){console.error(e)}
+  S.wal=new Map();try{let f=0;for(;;){const {data,error}=await sb.from('user_wallet').select('user_id,coins').order('user_id').range(f,f+999);if(error)throw error;(data||[]).forEach(w=>S.wal.set(w.user_id,+w.coins||0));if(!data||data.length<1000)break;f+=1000}}catch(e){console.error(e)}
   const by={};rows.forEach(r=>(by[r.user_id]=by[r.user_id]||[]).push(r));
   const sc={};S.profiles.forEach(p=>sc[p.id]=calc(by[p.id]||[]));
   S.invBy=by;S.sc=sc;S.scAt=Date.now();
@@ -1398,6 +1428,9 @@ async function loadScores(force){
   S.rk={};S.rankIds.forEach((id,i)=>S.rk[id]=i+1);
 }
 const uPts=id=>S.sc?.[id]?.score||0;
+/* bitcoin balance: own balance always known; others only if the wallet table is readable */
+const btcOf=id=>{if(S.user&&id===S.user.id&&S.sw&&S.sw.coins!=null)return +S.sw.coins||0;if(!S.wal)return null;if(S.wal.has(id))return S.wal.get(id);return S.wal.size>1||(S.user&&S.wal.has(S.user.id)&&S.wal.size>1)?0:null};
+const btcH=id=>{const v=btcOf(id);return v==null?'<span class="mu">—</span>':`<i class="coin"></i>${fmt(v)}`};
 const cStats=c=>{const ms=S.cm.filter(m=>m.clan_id===c.id);return {n:ms.length,pts:ms.reduce((a,m)=>a+uPts(m.user_id),0)}};
 const rchip=r=>`<i class="rolechip" style="--c:${safeC(r.color)}">${r.icon?esc(r.icon)+' ':''}${esc(r.name)}</i>`;
 const rolesOf=id=>S.ur.filter(x=>x.user_id===id).map(x=>S.roles.find(r=>r.id===x.role_id)).filter(Boolean);
@@ -1411,7 +1444,7 @@ function lbRows(){
   const pg=(l,p,off)=>`<button class="sm" data-a="lbp" data-p="${p}" ${off?'disabled':''}>${l}</button>`;
   const pager=`<div class="pager">${pg('« First',1,S.lp<=1)}${pg('‹ Prev',S.lp-1,S.lp<=1)}<span class="mu">Page <input id="lbpg" type="number" min="1" max="${pages}" value="${S.lp}"> / ${pages} · ${list.length} results</span>${pg('Next ›',S.lp+1,S.lp>=pages)}${pg('Last »',pages,S.lp>=pages)}</div>`;
   const rows=list.slice((S.lp-1)*LB_PAGE,S.lp*LB_PAGE).map(p=>{const s=S.sc[p.id],r=S.rk[p.id],rc=rolesOf(p.id)[0];
-    return `<div class="lrow${medal(r)}${p.id===S.user.id?' me':''}" data-a="pview" data-id="${p.id}"><span class="lr">${r}</span>${pAv(p.id)}<span class="ln">${nameH(p.id)}${rc?' '+rchip(rc):''}</span><span class="lh">(${(s.holoU/T*100).toFixed(2)}% HOLO)</span><span class="lp">${fmt(s.score)} pts</span><span class="lv">${fmt(s.uniq)} levels</span></div>`}).join('')||'<p class="mu">No players found.</p>';
+    return `<div class="lrow${medal(r)}${p.id===S.user.id?' me':''}" data-a="pview" data-id="${p.id}"><span class="lr">${r}</span>${pAv(p.id)}<span class="ln">${nameH(p.id)}${rc?' '+rchip(rc):''}</span><span class="lh">(${(s.holoU/T*100).toFixed(2)}% HOLO)</span><span class="lp">${fmt(s.score)} pts</span><span class="lv">${fmt(s.uniq)} levels</span><span class="lbt" title="Bitcoins">${btcH(p.id)}</span></div>`}).join('')||'<p class="mu">No players found.</p>';
   return pager+`<div class="lrows">${rows}</div>`;
 }
 views.leaderboard=async()=>{
@@ -1434,13 +1467,16 @@ views.profile=async()=>{
   const bl=!p.banner_url&&best&&best.c.image_url?`<span class="pfl">#${best.c.id} ${esc(best.c.name)}</span>`:'';
   const owned=S.cards.filter(x=>own.has(x.id)).sort((a,b)=>pts(b)-pts(a));
   const favs=(Array.isArray(p.favs)?p.favs:[]).map(Number);
-  const favCards=favs.map(id=>S.byId[id]).filter(x=>x&&own.has(x.id));
+  const favCards=favs.map(id=>S.byId[id]).filter(Boolean);
+  if(mine&&S.pe&&!S.pef)S.pef=favs.filter(id=>S.byId[id]).slice(0,6);
   const editor=mine&&S.pe?`<section class="panel"><h3>Edit profile</h3><div class="cform"><div class="fg">
     ${imgField('pe_ban','Profile banner',p.banner_url,{max:1600})}
     <label>Accent color<input id="pe_acc" type="color" value="${safeC(p.accent)}"></label>
     <label>Name color<input id="pe_nc" type="color" value="${safeC(p.name_color)}"></label>
     <label class="chk"><input id="pe_ncu" type="checkbox" ${hex(p.name_color)?'checked':''}> Use custom name color</label></div>
-    <h4>Favorite cards (up to 6, from cards you own)</h4><div class="fg">${[0,1,2,3,4,5].map(i=>`<select id="pe_f${i}"><option value="">— empty —</option>${owned.map(x=>`<option value="${x.id}" ${favs[i]===x.id?'selected':''}>#${x.id} ${esc(x.name)}</option>`).join('')}</select>`).join('')}</div>
+    <h4>Favorite cards (pick up to 6 from cards you own)</h4><div id="pe_favsel" class="favsel">${favSelHTML()}</div>
+    <input id="pe_favq" class="srch" type="search" placeholder="Search your cards" style="max-width:none;margin:10px 0 8px">
+    <div class="favgrid" id="pe_favg">${owned.length?owned.map(x=>`<div class="favp${(S.pef||[]).includes(x.id)?' on':''}" data-a="pfav" data-id="${x.id}" data-n="${esc((x.name+' #'+x.id).toLowerCase())}"><span class="mini" style="${esc(cardBg(x)?'background-image:'+cardBg(x):'')}"></span><span class="fn">${esc(x.name)}</span><i class="tag" style="--r:var(--rar-${x.rarity})">${rl(x.rarity)}</i></div>`).join(''):'<p class="mu">You do not own any cards yet.</p>'}</div>
     <div class="row" style="margin-top:14px"><button class="pri" data-a="psave">Save profile</button><button data-a="pedit">Cancel</button></div></div></section>`:'';
   const nameCol=hex(p.name_color)?` style="color:${p.name_color}"`:'';
   const av=p.avatar_url?`<img src="${esc(p.avatar_url)}" alt="">`:`<span class="pava">${esc((p.username||'?').charAt(0).toUpperCase())}</span>`;
@@ -1451,9 +1487,9 @@ views.profile=async()=>{
     <div class="pfa">${mine?`<button class="pri" data-a="pedit">${S.pe?'Close editor':'Edit profile'}</button><a href="#collection"><button>View collection</button></a>`:`${friendBtn(uid)}<a href="#trading"><button>Trade</button></a><a href="#duels"><button>Duel</button></a>`}</div></div></section>
   ${editor}
   <h2 class="sec" style="margin-top:6px">Collection</h2>
-  <div class="stats s5"><div class="stat"><b>${fmt(s.score)}</b>Points</div><div class="stat"><b>${(s.uniq/T*100).toFixed(2)}%</b>Completion (${fmt(s.uniq)} / ${fmt(T)})</div><div class="stat"><b>${fmt(s.total)}</b>Cards owned</div><div class="stat"><b>${(s.holoU/T*100).toFixed(2)}%</b>Holo (${fmt(s.holoU)} / ${fmt(T)})</div><div class="stat"><b>${p.packs_opened!=null?fmt(p.packs_opened):'—'}</b>Packs opened</div></div>
+  <div class="stats s6"><div class="stat"><b>${fmt(s.score)}</b>Points</div><div class="stat"><b class="btcv">${btcH(uid)}</b>Bitcoins</div><div class="stat"><b>${(s.uniq/T*100).toFixed(2)}%</b>Completion (${fmt(s.uniq)} / ${fmt(T)})</div><div class="stat"><b>${fmt(s.total)}</b>Cards owned</div><div class="stat"><b>${(s.holoU/T*100).toFixed(2)}%</b>Holo (${fmt(s.holoU)} / ${fmt(T)})</div><div class="stat"><b>${p.packs_opened!=null?fmt(p.packs_opened):'—'}</b>Packs opened</div></div>
   <h2 class="sec">Best cards</h2>${s.best.length?`<div class="bcs">${s.best.slice(0,6).map(b=>`<div>${card(b.c,{holo:b.holo})}<div class="bpts">${fmt(b.v)} pts<small>${b.holo?'holo · 3× value':rl(b.c.rarity)}</small></div></div>`).join('')}</div>`:'<p class="mu">No cards yet.</p>'}
-  ${favCards.length?`<h2 class="sec">Favorite cards</h2><div class="bcs">${favCards.map(x=>card(x,{holo:hset.has(x.id)})).join('')}</div>`:''}
+  ${favCards.length?`<h2 class="sec">Favorite cards</h2><div class="bcs">${favCards.map(x=>card(x,{holo:hset.has(x.id)})).join('')}</div>`:mine?`<h2 class="sec">Favorite cards</h2><p class="mu">None picked yet. Use Edit profile to choose up to 6.</p>`:''}
   `;
 };
 
@@ -1547,11 +1583,12 @@ function pToolsTab(){
 const setS=async(key,value)=>rpc('host_set_setting',{p_key:key,p_value:value});
 Object.assign(act,{
   pview:b=>{S.pvid=b.dataset.id;S.pe=0;if(cur()==='profile')route();else location.hash='profile'},
-  pedit:()=>{S.pe=S.pe?0:1;route()},
+  pedit:()=>{S.pe=S.pe?0:1;S.pef=null;route()},
+  pfav:b=>{const id=+b.dataset.id,a=S.pef||(S.pef=[]),i=a.indexOf(id);if(i>=0)a.splice(i,1);else if(a.length>=6)return toast('You can pick up to 6 favorites.',1);else a.push(id);pfavDraw()},
   pclan:b=>{S.cv=+b.dataset.id;if(cur()==='clans')route();else location.hash='clans'},
   psave:()=>{const ban=$('#pe_ban').value.trim();if(ban&&!safeU(ban))return toast('Upload the banner again, the saved image link looks wrong.',1);
-    const favs=[0,1,2,3,4,5].map(i=>+$('#pe_f'+i).value).filter((v,i,a)=>v&&a.indexOf(v)===i);
-    go(async()=>{await rpc('update_my_profile',{p_bio:'',p_banner:ban,p_accent:$('#pe_acc').value,p_name_color:$('#pe_ncu').checked?$('#pe_nc').value:'',p_favs:favs});S.pe=0},'Profile saved')},
+    const favs=(S.pef||[]).filter((v,i,a)=>v&&a.indexOf(v)===i).slice(0,6);
+    go(async()=>{await rpc('update_my_profile',{p_bio:(prof(S.user.id)||{}).bio||'',p_banner:ban,p_accent:$('#pe_acc').value,p_name_color:$('#pe_ncu').checked?$('#pe_nc').value:'',p_favs:favs});try{await sb.from('profiles').update({favs}).eq('id',S.user.id)}catch(e){}S.pe=0;S.pef=null},'Profile saved')},
   lbp:b=>{S.lp=+b.dataset.p;$('#lbl').innerHTML=lbRows()},
   /* cards */
   xcnew:()=>{S.xe='new';route()},
@@ -1594,6 +1631,7 @@ Object.assign(act,{
   xtclear:()=>go(()=>rpc('host_clear_profile',{p_user:$('#tr_u').value}),'Profile reset')
 });
 document.addEventListener('input',e=>{const t=e.target;
+  if(t.id==='pe_favq'){const q=t.value.toLowerCase().trim().split(/\s+/);document.querySelectorAll('#pe_favg .favp').forEach(d=>d.hidden=!q.every(w=>d.dataset.n.includes(w)));return}
   if(t.id==='lq'){S.lq=t.value;S.lp=1;$('#lbl').innerHTML=lbRows()}
   else if(t.id==='pcdq'){S.xq=t.value;$('#pcdl').innerHTML=pCardRows()}
   else if(t.closest&&t.closest('#cef'))cePrev();
@@ -2358,6 +2396,47 @@ function slForm(){
   <label class="chk"><input id="sl_holo" type="checkbox" ${l.holo?'checked':''}> Holo version</label><label class="chk"><input id="sl_en" type="checkbox" ${l.enabled?'checked':''}> For sale</label></div>
   <div class="row" style="margin-top:14px"><button class="pri" data-a="slsave">${isNew?'Add to shop':'Save listing'}</button><button data-a="slx">Cancel</button></div></div><div class="cepv" id="sl_pv"></div></div></section>`}
 const slPrev=()=>{const el=$('#sl_pv');if(!el||!$('#sl_card'))return;const id=parseCardRef($('#sl_card').value),c=id&&S.byId[id];el.innerHTML=c?card(c,{holo:$('#sl_holo').checked}):'<p class="mu">Pick a card to preview it.</p>'};
+
+/* ---------- home: best cards (top 20), shown under Recently pulled ---------- */
+function bestCardsHTML(){
+  const l=(S.cards||[]).filter(c=>c.enabled!==false).slice().sort((a,b)=>pts(b)-pts(a)||RAR.indexOf(b.rarity)-RAR.indexOf(a.rarity)||a.id-b.id).slice(0,20);
+  if(!l.length)return '';
+  return `<section class="panel bestsec"><h2>Best cards</h2><div class="strip bests">${l.map((c,i)=>`<div class="bi"><span class="bn">${i+1}</span>${card(c)}<div class="bpts">${fmt(pts(c))} pts</div></div>`).join('')}</div></section>`}
+{const _hb=views.home;views.home=function(){const r=_hb.apply(this,arguments);
+  try{app.querySelector('.bestsec')?.remove();const h=bestCardsHTML();if(h){const rec=[...app.querySelectorAll('section.panel')].find(x=>/^Recently pulled/.test(x.querySelector('h2')?.textContent||''));if(rec)rec.insertAdjacentHTML('afterend',h);else app.insertAdjacentHTML('beforeend',h)}}catch(e){console.error(e)}
+  return r}}
+
+/* ---------- searchable pickers for every card / member dropdown ---------- */
+const PK_CARD=new Set(['tg_c','pu_c','ge_c','q_card']),PK_MEM=new Set(['rg_u','pa_u','tg_u','tp_u','tr_u','bt_u','ts_u','pu_pick','tp','dp']),PK_TXT=new Set(['to','tw','dm']);
+function pkItem(kind,o){const v=o.value,t=o.textContent;
+  if(kind==='card'&&v&&S.byId&&S.byId[v]){const c=S.byId[v];return `<div class="cpi" data-v="${esc(v)}"><span class="mini" style="${esc(cardBg(c)?'background-image:'+cardBg(c):'')}"></span><b>${esc(c.name)}</b><span class="tag" style="--r:var(--rar-${c.rarity})">${rl(c.rarity)}</span><small>#${c.id}</small></div>`}
+  if(kind==='mem'&&v&&prof(v)){const p=prof(v),b=p.avatar_url?bgu(p.avatar_url):'';return `<div class="cpi" data-v="${esc(v)}"><span class="pkav" style="${b?esc('background-image:'+b):''}">${b?'':esc((p.username||'?').charAt(0).toUpperCase())}</span><b>${esc(p.username)}</b></div>`}
+  return `<div class="cpi" data-v="${esc(v)}"><b>${esc(t)}</b></div>`}
+function pkEnhance(){document.querySelectorAll('select').forEach(sel=>{
+  if(sel.dataset.pk)return;const id=sel.id,kind=PK_CARD.has(id)?'card':PK_MEM.has(id)?'mem':PK_TXT.has(id)?'txt':null;if(!kind)return;
+  sel.dataset.pk=kind;sel.style.display='none';
+  const w=document.createElement('div');w.className='pk';w.innerHTML='<input class="pkin" autocomplete="off"><div class="cpl" hidden></div>';sel.after(w);
+  const inp=w.firstChild,list=w.lastChild,ph=kind==='card'?'Search cards…':kind==='mem'?'Search players…':'Search…';inp.placeholder=ph;
+  const label=()=>{const o=sel.options[sel.selectedIndex];return o?o.textContent:''};
+  const sync=()=>{inp.value=label()};
+  const fill=q=>{const ws=(q||'').toLowerCase().trim().split(/\s+/).filter(Boolean),cur=sel.value;
+    const l=[...sel.options].filter(o=>{const h=o.textContent.toLowerCase();return ws.every(x=>h.includes(x))}).slice(0,300);
+    list.innerHTML=l.length?l.map(o=>pkItem(kind,o)).join(''):'<div class="cpi mu">No matches.</div>';
+    const its=[...list.querySelectorAll('.cpi[data-v]')],on=its.find(x=>x.dataset.v===cur&&!ws.length)||its[0];if(on){on.classList.add('on');if(!ws.length)on.scrollIntoView({block:'nearest'})}list.hidden=false};
+  const choose=v=>{sel.value=v;sel.dispatchEvent(new Event('change',{bubbles:true}));sync();list.hidden=true};
+  w._sync=()=>{sync();list.hidden=true};w._choose=choose;
+  inp.addEventListener('focus',()=>{inp.select();fill('')});
+  inp.addEventListener('input',()=>fill(inp.value));
+  inp.addEventListener('keydown',e=>{const its=[...list.querySelectorAll('.cpi[data-v]')];let i=its.findIndex(x=>x.classList.contains('on'));
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(list.hidden)fill(inp.value);if(!its.length)return;its[i]?.classList.remove('on');i=(i+(e.key==='ArrowDown'?1:-1)+its.length)%its.length;its[i].classList.add('on');its[i].scrollIntoView({block:'nearest'})}
+    else if(e.key==='Enter'){e.preventDefault();if(!list.hidden&&its[i])choose(its[i].dataset.v)}
+    else if(e.key==='Escape'){list.hidden=true;sync();inp.blur()}});
+  sel.addEventListener('change',sync);new MutationObserver(sync).observe(sel,{childList:true});sync()})}
+document.addEventListener('mousedown',e=>{const t=e.target,it=t.closest&&t.closest('.pk .cpi[data-v]');
+  if(it){e.preventDefault();it.closest('.pk')._choose(it.dataset.v);return}
+  document.querySelectorAll('.pk').forEach(w=>{if(!w.contains(t)&&!w.lastChild.hidden)w._sync()})});
+new MutationObserver(()=>requestAnimationFrame(pkEnhance)).observe(document.body,{childList:true,subtree:true});
+pkEnhance();
 
 /* ---------- searchable card picker (shop) ---------- */
 function slPickFill(){const el=$('#sl_list'),inp=$('#sl_card');if(!el||!inp)return;
