@@ -2,6 +2,7 @@
 <!--
 === CHECKPOINT LOG (keep this updated; paste it into a new chat if the talk runs out) ===
 [v20] DONE: MRK tier (market, no #), LTD + MRK showcase on top of Collection and Cards, "New cards" button + window (strip removed), community pulls errors shown to hosts. NEEDS: fix-pulls.sql
+[v24] DONE: Recently added list (Cards strip + New cards window) = last 7 days (setting new_card_days) and shows up to 20 cards; the small JUST ADDED tag on cards stays 1 hour. No SQL.
 [v23] DONE: BLACKOUT reveals for super rare cards (5 variations: slam, spotlight, heartbeat, lightning, eclipse), pick one per rarity in Panel > Drops & points > rarity > Pack opening effect, with a Preview effect button. No SQL.
 [v22] DONE: "JUST ADDED" tag now lasts 1 hour (setting new_card_hours to change), 8 new card styles (Big aura, Neon flicker, Sparkles, Scanline, Flames, Frost, Gold foil, Cosmic) + 2 new pack-opening effects, pick them in Panel > Drops & points > rarity. No SQL.
 [v21] FIXED: Pack storage gadget now really goes to 20 (one pack clock, no vault), free packs keep earning offline, timer gadget applies everywhere, ring uses your real interval. NEEDS: fix-packs.sql
@@ -3961,16 +3962,19 @@ gfxApply();
 
 /* ---- cards that are new to the site ---- */
 const NEW_HOURS=()=>Math.max(.1,+((S.cfg||{}).new_card_hours)||1);
-function freshSet(){
-  const key=S.cards.length+'|'+(S.cfg&&S.cfg.new_card_hours)+'|'+Math.floor(Date.now()/60000);
-  if(S._fk===key&&S._fs)return S._fs;
+const NEW_DAYS=()=>Math.max(1,+((S.cfg||{}).new_card_days)||7);
+const freshSet=()=>freshWin(NEW_HOURS()*36e5),recentSet=()=>freshWin(NEW_DAYS()*864e5);
+function freshWin(win){
+  S._fc=S._fc||{};
+  const key=S.cards.length+'|'+win+'|'+Math.floor(Date.now()/60000);
+  if(S._fc[win]&&S._fc[win].k===key)return S._fc[win].s;
   let ids=[];const live=S.cards.filter(c=>c.enabled!==false);
-  if(live.some(c=>c.created_at)){const lim=Date.now()-NEW_HOURS()*36e5;ids=live.filter(c=>c.created_at&&Date.parse(c.created_at)>=lim).map(c=>c.id)}
+  if(live.some(c=>c.created_at)){const lim=Date.now()-win;ids=live.filter(c=>c.created_at&&Date.parse(c.created_at)>=lim).map(c=>c.id)}
   else{ /* no created_at on the table: remember when this device first saw each card */
     try{const K='oz_cards_seen',raw=localStorage.getItem(K);let m=raw?JSON.parse(raw):null;const first=!m;m=m||{};const t=Date.now();
       live.forEach(c=>{if(m[c.id]==null)m[c.id]=first?0:t});localStorage.setItem(K,JSON.stringify(m));
-      const lim=t-NEW_HOURS()*36e5;ids=live.filter(c=>m[c.id]>=lim&&m[c.id]>0).map(c=>c.id)}catch(e){}}
-  S._fk=key;S._fs=new Set(ids);return S._fs}
+      const lim=t-win;ids=live.filter(c=>m[c.id]>=lim&&m[c.id]>0).map(c=>c.id)}catch(e){}}
+  const st=new Set(ids);S._fc[win]={k:key,s:st};return st}
 {const _card=card;card=function(c,o){let h=_card.apply(this,arguments);
   try{if(c&&!(o&&o.lock)&&freshSet().has(c.id))h=h.replace(/<\/div>\s*$/,'<span class="nts">JUST ADDED</span></div>')}catch(e){}return h}}
 /* ---- paused gadgets (their boost is switched off, the time stops) ---- */
@@ -4024,10 +4028,10 @@ function revealGadgetsHTML(){if(!S.user||S.guest||!S.gdOK)return '';
 /* ---- Home: cards just added to the site, under Recently pulled ---- */
 function freshHomeHTML(){
   const byNew=(a,b)=>((Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0))||(b.id-a.id);
-  const L=S.cards.filter(c=>freshSet().has(c.id)).sort(byNew);
-  let sh=L.slice(0,12),sub;
-  if(sh.length)sub=`${L.length} new ${L.length===1?'card':'cards'} in the last hour${L.length>sh.length?' · showing the newest '+sh.length:''}`;
-  else{sh=S.cards.filter(c=>c.enabled!==false&&!isLim(c)).sort(byNew).slice(0,8);sub='Nothing new in the last hour. These are the latest cards on the site'}
+  const L=S.cards.filter(c=>recentSet().has(c.id)).sort(byNew);
+  let sh=L.slice(0,20),sub;
+  if(sh.length)sub=`${L.length} new ${L.length===1?'card':'cards'} in the last ${NEW_DAYS()} days${L.length>sh.length?' · showing the newest '+sh.length:''}`;
+  else{sh=S.cards.filter(c=>c.enabled!==false&&!isLim(c)).sort(byNew).slice(0,20);sub='Nothing new in the last '+NEW_DAYS()+' days. These are the latest cards on the site'}
   if(!sh.length)return '';
   return `<section class="panel nwhome"><div class="nwst"><h2 style="margin:0">Recently added to the gacha</h2><small>${sub}</small></div><div class="strip">${sh.map(c=>card(c,{})).join('')}</div></section>`}
 {const _hn=views.home;views.home=function(){const r=_hn.apply(this,arguments);
@@ -4131,10 +4135,11 @@ document.head.insertAdjacentHTML('beforeend',`<style id="v20">
 </style>`);
 const newClose=()=>document.getElementById('ncov')?.remove();
 function newOpen(){newClose();
-  const at=c=>Date.parse(c.created_at)||0,byNew=(a,b)=>(at(b)-at(a))||(b.id-a.id),fs=freshSet();
+  const at=c=>Date.parse(c.created_at)||0,byNew=(a,b)=>(at(b)-at(a))||(b.id-a.id),fs=recentSet();
   let L=S.cards.filter(c=>fs.has(c.id)).sort(byNew),sub;
-  if(L.length)sub=`${L.length} new ${L.length===1?'card':'cards'} in the last hour`;
-  else{L=S.cards.filter(c=>c.enabled!==false).sort(byNew).slice(0,24);sub=`Nothing new in the last hour. These are the latest cards.`}
+  if(L.length)sub=`${L.length} new ${L.length===1?'card':'cards'} in the last ${NEW_DAYS()} days`;
+  else{L=S.cards.filter(c=>c.enabled!==false).sort(byNew).slice(0,20);sub=`Nothing new in the last ${NEW_DAYS()} days. These are the latest cards.`}
+  if(L.length>20){sub+=' · showing the newest 20';L=L.slice(0,20)}
   const days=new Map();L.forEach(c=>{const k=at(c)?new Date(at(c)).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}):'';if(!days.has(k))days.set(k,[]);days.get(k).push(c)});
   const el=document.createElement('div');el.id='ncov';el.className='ncov';
   el.innerHTML=`<div class="ncbox"><div class="nch"><div><h2>New cards</h2><p class="mu">${sub}</p></div><button type="button" class="ncx">✕ Close</button></div>${[...days].map(([d,l])=>`${d?`<h4>${d}</h4>`:''}<div class="grid">${l.map(c=>card(c)).join('')}</div>`).join('')}</div>`;
