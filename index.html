@@ -1151,7 +1151,7 @@ const rarKey=r=>{const k=RAR.join('|');if(k!==_rk){_rk=k;_ro=RAR.slice().reverse
 let _plSrc=null,_plLen=-1,_plSig='',PL={map:new Map(),order:[]};
 const plReset=()=>{_plSrc=null};
 function plGet(){const cs=(typeof S!=='undefined'&&S.cards)||[];
-  const sig=cs.length?cs.length+':'+cs[0].id+':'+cs[cs.length-1].id+':'+cs.reduce((a,c)=>a+(+cnumRaw(c)||0)+c.rarity.length,0):'';
+  const sig=cs.length?RAR.join('|')+'/'+cs.length+':'+cs[0].id+':'+cs[cs.length-1].id+':'+cs.reduce((a,c)=>a+(+cnumRaw(c)||0)+c.rarity.length,0):'';
   if(_plSrc===cs&&_plLen===cs.length&&_plSig===sig)return PL;
   const order=cs.filter(c=>!tierTag(c)).sort((a,b)=>rarKey(a.rarity)-rarKey(b.rarity)||(+cnumRaw(a)-+cnumRaw(b))||(a.id-b.id));
   const lims=cs.filter(c=>tierTag(c)).sort((a,b)=>(isMrk(a)-isMrk(b))||(+cnumRaw(a)-+cnumRaw(b))||(a.id-b.id));
@@ -2173,9 +2173,10 @@ const rr=id=>S.rar[id]||{id,label:id,color:'#9aa0a6',weight:0,points:0,fx:0,styl
 const rl=id=>esc(rr(id).label);
 const ink=h=>{const n=parseInt(h.slice(1),16);return ((n>>16)*299+((n>>8)&255)*587+(n&255)*114)/1000<95?'#fff':'#000'};
 function applyRar(list){
+  plReset();
   /* v26: Ascendant is always the rarest, Exotic is always right below it */
   list=list.map(r=>({...r}));
-  {const pin=['exotic','ascendant'],isP=(r,n)=>String(r.id).toLowerCase()===n||String(r.label||'').toLowerCase()===n;
+  {const pin=['exotic','ascendant'],nz=x=>String(x||'').toLowerCase().replace(/[^a-z]/g,''),isP=(r,n)=>nz(r.id)===n||nz(r.label)===n;
    let top=Math.max(0,...list.filter(r=>!pin.some(n=>isP(r,n))).map(r=>+r.sort||0));
    pin.forEach(n=>list.forEach(r=>{if(isP(r,n)){top+=10;r.sort=top}}))}
   list=list.sort((a,b)=>a.sort-b.sort||a.id.localeCompare(b.id));
