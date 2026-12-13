@@ -852,6 +852,30 @@ main.pgin{animation:pgIn .14s ease-out}
 /* the strip is only released after the cut has gone through */
 .fp.torn .fp-top{animation:tearoff2 .45s .14s cubic-bezier(.3,.1,.3,1) both}
 </style>
+<style id="v18">
+html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select,[contenteditable=""],[contenteditable="true"],.sel{-webkit-user-select:text;user-select:text}
+img,svg,a{-webkit-user-drag:none;user-drag:none}
+::selection{background:transparent}
+input::selection,textarea::selection,.sel::selection{background:#4da3ff66}
+.limsec{margin-top:16px}.limsec h3{margin:0 0 4px}.limsub{margin:0 0 12px;font-size:13px}
+.limlist{display:grid;gap:8px}
+.limrow{display:grid;grid-template-columns:44px 1fr auto auto 56px;gap:12px;align-items:center;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,138,31,.35);cursor:pointer}
+.limrow:hover{background:rgba(255,138,31,.1)}
+.limrow .cth{width:44px;height:30px;border-radius:5px;overflow:hidden;display:block;background:#222}.limrow .cth img{width:100%;height:100%;object-fit:cover;display:block}
+.limnm{display:grid;line-height:1.2}.limnm small{font-size:12px}
+.limst{font-size:12px;color:#ff8a1f;font-weight:800;letter-spacing:.04em}.limpt{font-size:12px;opacity:.75;white-space:nowrap}.limow{text-align:right;font-weight:700}
+@media(max-width:600px){.limrow{grid-template-columns:44px 1fr auto}.limst,.limpt{display:none}}
+/* v18: the cut-off strip stays flat while you cut, then pops, flicks away and drops */
+.rvstage .fp:not(.torn):not(.open) .fp-top{transform:none;transition:none}
+.fp-top{transform-origin:50% 60%}
+.fp.torn .fp-top{animation:stripfly .85s .1s both;filter:drop-shadow(0 6px 8px rgba(0,0,0,.45));will-change:transform,opacity}
+@keyframes stripfly{
+ 0%{transform:translate(0,0) rotate(0);opacity:1;animation-timing-function:cubic-bezier(.2,.8,.3,1)}
+ 14%{transform:translate(6px,-14px) rotate(-3deg);opacity:1;animation-timing-function:cubic-bezier(.25,.6,.4,1)}
+ 46%{transform:translate(92px,-78px) rotate(15deg);opacity:1;animation-timing-function:cubic-bezier(.55,0,.85,.5)}
+ 100%{transform:translate(176px,190px) rotate(46deg);opacity:0}}
+</style>
 </head>
 <body>
 <div id="bgp"></div>
@@ -1023,24 +1047,30 @@ const RAR=['common','uncommon','rare','epic','legendary'];
 const cnumRaw=c=>(c&&c.num!=null&&c.num!=='')?c.num:(c?c.id:'');
 /* placement: GODLIKE > LIMITED > MYTHIC > LEGENDARY > EPIC > RARE > UNCOMMON > COMMON, then the stored number inside a rarity */
 const RORD=['godlike','limited','mythic','legendary','epic','rare','uncommon','common'];
+const isLim=c=>!!c&&c.rarity==='limited';
 const rarKey=r=>{const i=RORD.indexOf(r);return i>=0?i:100+(RAR.length-RAR.indexOf(r))};
 let _plSrc=null,_plLen=-1,_plSig='',PL={map:new Map(),order:[]};
 const plReset=()=>{_plSrc=null};
 function plGet(){const cs=(typeof S!=='undefined'&&S.cards)||[];
   const sig=cs.length?cs.length+':'+cs[0].id+':'+cs[cs.length-1].id+':'+cs.reduce((a,c)=>a+(+cnumRaw(c)||0)+c.rarity.length,0):'';
   if(_plSrc===cs&&_plLen===cs.length&&_plSig===sig)return PL;
-  const order=cs.slice().sort((a,b)=>rarKey(a.rarity)-rarKey(b.rarity)||(+cnumRaw(a)-+cnumRaw(b))||(a.id-b.id));
-  PL={map:new Map(order.map((c,i)=>[c.id,i+1])),order};_plSrc=cs;_plLen=cs.length;_plSig=sig;return PL}
-const cnum=c=>{if(!c)return '';const m=plGet().map.get(c.id);return m!=null?m:cnumRaw(c)};
+  const order=cs.filter(c=>!isLim(c)).sort((a,b)=>rarKey(a.rarity)-rarKey(b.rarity)||(+cnumRaw(a)-+cnumRaw(b))||(a.id-b.id));
+  const lims=cs.filter(isLim).sort((a,b)=>(+cnumRaw(a)-+cnumRaw(b))||(a.id-b.id));
+  /* limited cards are NOT part of the numbered list: they only get an internal sort slot after the last number */
+  PL={map:new Map(order.map((c,i)=>[c.id,i+1])),order,lim:new Map(lims.map((c,i)=>[c.id,order.length+i+1])),lims};_plSrc=cs;_plLen=cs.length;_plSig=sig;return PL}
+const cnN=c=>{if(!c)return 0;const P=plGet(),m=P.map.get(c.id);if(m!=null)return m;const l=P.lim&&P.lim.get(c.id);return l!=null?l:cnumRaw(c)};
+const cnum=c=>isLim(c)?'LTD':cnN(c);
 const cnId=id=>cnum(S.byId[id]||{id});
-const sortCards=a=>a.slice().sort((x,y)=>(+cnum(x)-+cnum(y))||(x.id-y.id));
+const cnTag=c=>isLim(c)?'LTD':'#'+cnN(c);
+const cnTagId=id=>cnTag(S.byId[id]||{id});
+const sortCards=a=>a.slice().sort((x,y)=>(cnN(x)-cnN(y))||(x.id-y.id));
 const myFavs=()=>{try{const p=(S.profiles||[]).find(x=>x.id===S.user?.id);return (Array.isArray(p?.favs)?p.favs:[]).map(Number)}catch(e){return []}};
 const favMark=c=>(S.user&&!S.guest&&myFavs().includes(+c.id))?' <b class="fs" title="Your favorite">★</b>':'';
 function card(c,o={}){
   const u=c.image_url?`style="background-image:url('${esc(encodeURI(c.image_url).replace(/'/g,'%27'))}')"`:'';
-  return `<div class="card rr-${c.rarity} sty-${rr(c.rarity).style} ${o.holo?'holo':''} ${o.special?'special':''} ${o.lock?'locked':''} ${o.pop?'pop':''}" data-id="${c.id}" data-holo="${o.holo?1:0}" data-sp="${o.special?1:0}" style="--r:${/^#[0-9a-f]{6}$/i.test(c.accent||'')?c.accent:'var(--rar-'+c.rarity+')'}"><div class="top"><span>#${cnum(c)}${favMark(c)}</span><span class="tag" style="color:${/^#/.test(c.accent||'')?ink(c.accent):'var(--ink-'+c.rarity+')'}">${rl(c.rarity)}</span></div><div class="art${c.image_url?'':' goatart'}" ${u}></div><div class="nm">${esc(c.name)}${o.holo?' (holo)':''}${c.subtitle?`<div class="sub">${esc(c.subtitle)}</div>`:''}${limTag(c)?`<div class="lim">${limTag(c)}</div>`:''}</div>${o.n>1?`<span class="cnt">×${o.n}</span>`:''}${o.isNew?'<span class="new">NEW</span>':''}${o.holo?'<i class="hf"></i><i class="hs"></i>':''}${o.special?'<i class="spf"></i><span class="spb">SPECIAL</span>':''}</div>`;
+  return `<div class="card rr-${c.rarity} sty-${rr(c.rarity).style} ${o.holo?'holo':''} ${o.special?'special':''} ${o.lock?'locked':''} ${o.pop?'pop':''}" data-id="${c.id}" data-holo="${o.holo?1:0}" data-sp="${o.special?1:0}" style="--r:${/^#[0-9a-f]{6}$/i.test(c.accent||'')?c.accent:'var(--rar-'+c.rarity+')'}"><div class="top"><span>${cnTag(c)}${favMark(c)}</span><span class="tag" style="color:${/^#/.test(c.accent||'')?ink(c.accent):'var(--ink-'+c.rarity+')'}">${rl(c.rarity)}</span></div><div class="art${c.image_url?'':' goatart'}" ${u}></div><div class="nm">${esc(c.name)}${o.holo?' (holo)':''}${c.subtitle?`<div class="sub">${esc(c.subtitle)}</div>`:''}${limTag(c)?`<div class="lim">${limTag(c)}</div>`:''}</div>${o.n>1?`<span class="cnt">×${o.n}</span>`:''}${o.isNew?'<span class="new">NEW</span>':''}${o.holo?'<i class="hf"></i><i class="hs"></i>':''}${o.special?'<i class="spf"></i><span class="spb">SPECIAL</span>':''}</div>`;
 }
-const opts=rows=>rows.map(r=>`<option value="${r.card_id}|${r.holo}">#${cnId(r.card_id)} ${cn(r.card_id)}${r.holo?' (holo)':''} ×${r.count}</option>`).join('')||'<option value="">(no cards)</option>';
+const opts=rows=>rows.map(r=>`<option value="${r.card_id}|${r.holo}">${cnTagId(r.card_id)} ${cn(r.card_id)}${r.holo?' (holo)':''} ×${r.count}</option>`).join('')||'<option value="">(no cards)</option>';
 const pv=v=>{const [i,h]=v.split('|');return [+i,h==='true']};
 
 async function load(){
@@ -1160,8 +1190,12 @@ const act={
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.closest('.ov'))return;act[b.dataset.a]?.(b)});
 const routeRef=()=>route();window.addEventListener('hashchange',routeRef);
+document.addEventListener('selectstart',e=>{const t=e.target&&(e.target.nodeType===1?e.target:e.target.parentElement);if(t&&t.closest&&!t.closest('input,textarea,select,[contenteditable="true"],.sel'))e.preventDefault()});
+document.addEventListener('dragstart',e=>{const t=e.target;if(t&&t.closest&&!t.closest('input,textarea,[contenteditable="true"]'))e.preventDefault()});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const p=e.target.closest?.('.packs.click');if(p){e.preventDefault();act.open(p)}});
 
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||!S.user||S.guest||S.busy||Date.now()-S.stAt<5000)return;
+  S.busy=1;rpc('get_my_status').then(st=>{if(st){S.st=st;S.stAt=Date.now()}S.busy=0;renderNav();if(cur()==='home'&&!document.querySelector('.ov.rv'))views.home()}).catch(()=>{S.busy=0})});
 setInterval(()=>{
   const t=$('#tmr');if(!t||!S.st||S.st.seconds_to_next==null)return;
   const s=S.st.seconds_to_next-Math.floor((Date.now()-S.stAt)/1000);
@@ -1204,10 +1238,10 @@ function inspect(id,holo,special){
   const kv=(k,v)=>`<div class="kv"><span>${k}</span><b>${v}</b></div>`;
   const fav=myFavs().includes(id);
   const favBtn=(S.user&&!S.guest)?`<button class="sm fvb${fav?' on':''}" data-i="fav" title="${myFavs().length} / 6 favorites">${fav?'★ Favorited':'☆ Favorite'}</button>`:'';
-  const hostBox=(S.host&&!S.guest)?`<div class="hostnum"><b>Host: change this card's # (place)</b><div class="row"><input id="nm_in" type="number" min="1" max="99999" value="${esc(cnum(c))}"><button class="sm pri" data-i="numset">Move to #</button></div><small class="mu">The card takes that place and the cards in between shift by one.</small></div>`:'';
+  const hostBox=(S.host&&!S.guest)?`<div class="hostnum"><b>Host: change this card's # (place)</b><div class="row"><input id="nm_in" type="number" min="1" max="99999" value="${isLim(c)?'':esc(cnN(c))}"><button class="sm pri" data-i="numset">Move to #</button></div><small class="mu">The card takes that place and the cards in between shift by one.</small></div>`:'';
   const el=document.createElement('div');el.className='insp';
   el.innerHTML=`<div class="ib"><div class="stage"><div class="tilt">${card(c,{holo,special})}<div class="cbk">${esc(SITE_NAME)}</div></div><div class="row"><button class="sm" data-i="flip">Flip</button><button class="sm" data-i="reset">Reset</button><button class="sm" data-i="holo">${holo?'Show normal':'Show holo'}</button>${favBtn}</div></div>
-  <div class="info"><button class="sm x" data-i="x">Close</button><h2>#${cnum(c)} ${esc(c.name)}</h2><span class="tag" style="--r:var(--rar-${c.rarity});color:var(--ink-${c.rarity})">${rl(c.rarity)}</span>
+  <div class="info"><button class="sm x" data-i="x">Close</button><h2>${cnTag(c)} ${esc(c.name)}</h2><span class="tag" style="--r:var(--rar-${c.rarity});color:var(--ink-${c.rarity})">${rl(c.rarity)}</span>
   ${c.subtitle?`<p class="mu">${esc(c.subtitle)}</p>`:''}
   ${kv('Score value',`${pts(c).toLocaleString()} (${Math.round(pts(c)*HM()).toLocaleString()} as a holo)`)}
   ${kv('Drop chance',`${pct(o.p)} per card (${oneIn(o.p)}) · ${pct(o.pack)} per pack`)}
@@ -1248,7 +1282,7 @@ async function toggleFav(id,el){
     const p=(S.profiles||[]).find(x=>x.id===S.user.id);if(p)p.favs=favs;if(S.me)S.me.favs=favs;
     if(S.pef)S.pef=favs.slice();pfavDraw();
     if(btn){btn.textContent=has?'☆ Favorite':'★ Favorited';btn.classList.toggle('on',!has);btn.title=favs.length+' / 6 favorites'}
-    const sp=el&&el.querySelector('.tilt .card .top span'),cc=S.byId[id];if(sp&&cc)sp.innerHTML='#'+cnum(cc)+favMark(cc);
+    const sp=el&&el.querySelector('.tilt .card .top span'),cc=S.byId[id];if(sp&&cc)sp.innerHTML=cnTag(cc)+favMark(cc);
     toast(has?'Removed from favorites':`Added to favorites (${favs.length} / 6)`);
     if(['profile','collection','cards'].includes(cur()))route();
   }catch(e){console.error(e)}
@@ -1258,7 +1292,7 @@ async function setCardNum(id,val,holo,special){
   if(!S.host)return toast('Hosts only.',1);
   const want=Math.round(+val),c=S.byId[id];if(!c)return;
   if(!(want>=1&&want<=99999))return toast('Enter a number from 1 to 99999.',1);
-  if(want===+cnum(c))return toast('This card is already #'+want+'.');
+  if(want===cnN(c))return toast('This card is already #'+want+'.');
   const P=plGet(),t=P.order[want-1];
   if(!t||t.rarity!==c.rarity){const g=P.order.map((x,i)=>x.rarity===c.rarity?i+1:0).filter(Boolean);return toast(`Cards are grouped by rarity. ${rr(c.rarity).label} cards are #${g[0]} to #${g[g.length-1]}.`,1)}
   const r=await sb.rpc('oz_move_card',{p_card:id,p_to:+cnumRaw(t)});
@@ -1652,7 +1686,7 @@ views.profile=async()=>{
   const own=new Set(rows.map(r=>r.card_id)),hset=new Set(rows.filter(r=>r.holo).map(r=>r.card_id));
   const bimg=bgu(p.banner_url)||(best?cardBg(best.c):'');
   const bst=bimg?`background-image:linear-gradient(transparent 35%,rgba(8,8,10,.7)),${bimg}`:`background-image:linear-gradient(135deg,color-mix(in srgb,${acc} 50%,#000),#0b0b0d)`;
-  const bl=!p.banner_url&&best&&best.c.image_url?`<span class="pfl">#${cnum(best.c)} ${esc(best.c.name)}</span>`:'';
+  const bl=!p.banner_url&&best&&best.c.image_url?`<span class="pfl">${cnTag(best.c)} ${esc(best.c.name)}</span>`:'';
   const owned=S.cards.filter(x=>own.has(x.id)).sort((a,b)=>pts(b)-pts(a));
   const favs=(Array.isArray(p.favs)?p.favs:[]).map(Number);
   const favCards=favs.map(id=>S.byId[id]).filter(x=>x&&(own.has(x.id)||(mine&&soN(x.id)>0)));
@@ -1691,7 +1725,7 @@ function pCardMatch(c){
   return q.split(/\s+/).every(w=>hay.includes(w))}
 function pCardRows(){
   const l=S.cards.filter(pCardMatch),so=S.xs||'id';
-  l.sort(so==='name'?(a,b)=>String(a.name).localeCompare(String(b.name))||a.id-b.id:so==='rarity'?(a,b)=>RAR.indexOf(b.rarity)-RAR.indexOf(a.rarity)||(+cnum(a)-+cnum(b))||(a.id-b.id):so==='points'?(a,b)=>pts(b)-pts(a)||a.id-b.id:so==='new'?(a,b)=>b.id-a.id:(a,b)=>(+cnum(a)-+cnum(b))||(a.id-b.id));
+  l.sort(so==='name'?(a,b)=>String(a.name).localeCompare(String(b.name))||a.id-b.id:so==='rarity'?(a,b)=>RAR.indexOf(b.rarity)-RAR.indexOf(a.rarity)||(cnN(a)-cnN(b))||(a.id-b.id):so==='points'?(a,b)=>pts(b)-pts(a)||a.id-b.id:so==='new'?(a,b)=>b.id-a.id:(a,b)=>(cnN(a)-cnN(b))||(a.id-b.id));
   if(!l.length)return '<p class="mu">No cards match.</p>';
   return `<p class="mu" style="margin:0 0 10px">Showing ${l.length} of ${S.cards.length} cards</p><div class="tw ctl"><table><tr><th>#</th><th>Card</th><th>Rarity</th><th>Weight</th><th>Points</th><th>Drop chance</th><th>Status</th><th></th></tr>${l.map(c=>{const o=odds(c);return `<tr><td>${cnum(c)}</td><td><span class="mini" style="${esc(cardBg(c)?'background-image:'+cardBg(c):'')}"></span>${esc(c.name)}</td><td><span class="tag" style="--r:var(--rar-${c.rarity})">${rl(c.rarity)}</span></td><td>${c.weight??1}</td><td>${fmt(pts(c))}${c.points!=null?' *':''}</td><td>${pct(o.p)}</td><td>${c.enabled===false?'<span class="bdg lk">OFF</span>':'<span class="bdg">ON</span>'}</td><td><div class="acts"><button class="sm" data-a="xctog" data-id="${c.id}" data-v="${c.enabled===false?1:0}">${c.enabled===false?'Enable':'Disable'}</button><button class="sm pri" data-a="xcedit" data-id="${c.id}">Edit</button></div></td></tr>`}).join('')}</table></div><p class="mu" style="margin:10px 0 0">* custom point value</p>`;
 }
@@ -1756,7 +1790,7 @@ function pRolesTab(){
 function pToolsTab(){
   const pl=S.profiles.slice().sort(byName),po=pl.map(p=>`<option value="${p.id}">${esc(p.username)}</option>`).join(''),ann=(S.cfg||{}).announcement||'';
   return `<div class="tg">
-  ${can('give')?`<section class="panel"><h3>Give cards</h3><div class="cform" style="display:grid;gap:10px"><select id="tg_u">${po}</select><select id="tg_c">${S.cards.map(c=>`<option value="${c.id}">#${cnum(c)} ${esc(c.name)} (${rl(c.rarity)})</option>`).join('')}</select><label class="chk"><input id="tg_h" type="checkbox"> Holo version</label><label>Amount<input id="tg_n" type="number" min="1" max="1000" value="1"></label><div><button class="pri" data-a="xtcard">Give cards</button></div></div></section>`:''}
+  ${can('give')?`<section class="panel"><h3>Give cards</h3><div class="cform" style="display:grid;gap:10px"><select id="tg_u">${po}</select><select id="tg_c">${S.cards.map(c=>`<option value="${c.id}">${cnTag(c)} ${esc(c.name)} (${rl(c.rarity)})</option>`).join('')}</select><label class="chk"><input id="tg_h" type="checkbox"> Holo version</label><label>Amount<input id="tg_n" type="number" min="1" max="1000" value="1"></label><div><button class="pri" data-a="xtcard">Give cards</button></div></div></section>`:''}
   ${can('give')?`<section class="panel"><h3>Give packs</h3><div class="cform" style="display:grid;gap:10px"><select id="tp_u">${po}</select><label>Amount<input id="tp_n" type="number" min="1" max="100" value="1"></label><div><button class="pri" data-a="xtpack">Give packs</button></div></div></section>`:''}
   ${can('settings')?`<section class="panel"><h3>Announcement banner</h3><p class="mu">Shown at the top of the site for everyone.</p><div class="cform" style="display:grid;gap:10px"><input id="an_t" maxlength="200" value="${esc(ann)}" placeholder="Event this weekend: double holo chance!"><div class="row" style="margin:0"><button class="pri" data-a="xtann" data-v="1">Post</button><button data-a="xtann" data-v="0">Clear</button></div></div></section>`:''}
   ${can('moderate')?`<section class="panel"><h3>Reset a profile</h3><p class="mu">Clears a player's banner and favorite cards (moderation).</p><div class="cform" style="display:grid;gap:10px"><select id="tr_u">${po}</select><div><button class="dng" data-a="xtclear">Reset profile</button></div></div></section>`:''}</div>`;
@@ -2140,9 +2174,9 @@ function pPlayerView(){
   <div class="stats"><div class="stat"><b>${fmt(p.packs_stored??0)}</b>Stored packs</div><div class="stat"><b>${fmt(p.packs_opened??0)}</b>Packs opened</div><div class="stat"><b>${fmt(S.puInv.reduce((a,r)=>a+r.count,0))}</b>Cards</div><div class="stat"><b>${p.duel_wins??0} / ${p.duel_losses??0}</b>Duels W/L</div></div></section>
   ${!S.v6?needV6:`<div class="tg">
   ${can('give')?`<section class="panel"><h3>Packs</h3><div class="row"><input id="pu_n" type="number" min="0" value="${p.packs_stored??0}" style="width:110px"><button class="sm pri" data-a="pdo" data-w="setpacks">Set stored packs</button></div></section>
-  <section class="panel"><h3>Give a card</h3><div class="row"><select id="pu_c">${S.cards.map(c=>`<option value="${c.id}">#${cnum(c)} ${esc(c.name)} (${rl(c.rarity)})</option>`).join('')}</select><label class="chk"><input id="pu_h" type="checkbox"> Holo</label><input id="pu_k" type="number" min="1" max="1000" value="1" style="width:80px"><button class="sm pri" data-a="pdo" data-w="give">Give</button></div></section>`:''}
+  <section class="panel"><h3>Give a card</h3><div class="row"><select id="pu_c">${S.cards.map(c=>`<option value="${c.id}">${cnTag(c)} ${esc(c.name)} (${rl(c.rarity)})</option>`).join('')}</select><label class="chk"><input id="pu_h" type="checkbox"> Holo</label><input id="pu_k" type="number" min="1" max="1000" value="1" style="width:80px"><button class="sm pri" data-a="pdo" data-w="give">Give</button></div></section>`:''}
   ${can('moderate')?`<section class="panel"><h3>Moderation</h3>${self||host?'<p class="mu">Hosts cannot be banned.</p>':S.puBan?`<p class="mu">Reason: ${esc(S.puBan.reason||'none given')}</p><button class="sm pri" data-a="pdo" data-w="unban">Unban</button>`:`<div class="row"><input id="pu_why" class="srch" maxlength="200" placeholder="Reason (the player sees this)">${sure('ban','Ban')}</div>`}<div class="row" style="margin:12px 0 0">${sure('profile','Reset profile')}${sure('reset_stats','Reset stats')}${sure('wipe_cards','Delete all cards')}</div></section>`:''}</div>
-  <section class="panel"><h3>Their cards</h3>${S.puInv.map(r=>`<div class="item"><span>#${cnId(r.card_id)} ${cn(r.card_id)}${r.holo?' (holo)':''} <span class="mu">×${r.count} · ${rl(S.byId[r.card_id]?.rarity||'')}</span></span>${can('give')?`<span class="acts"><button class="sm" data-a="take" data-c="${r.card_id}" data-h="${r.holo?1:0}" data-n="1">Remove 1</button><button class="sm dng" data-a="take" data-c="${r.card_id}" data-h="${r.holo?1:0}" data-n="${r.count}">Remove all</button></span>`:''}</div>`).join('')||'<p class="mu">No cards yet.</p>'}</section>`}`;
+  <section class="panel"><h3>Their cards</h3>${S.puInv.map(r=>`<div class="item"><span>${cnTagId(r.card_id)} ${cn(r.card_id)}${r.holo?' (holo)':''} <span class="mu">×${r.count} · ${rl(S.byId[r.card_id]?.rarity||'')}</span></span>${can('give')?`<span class="acts"><button class="sm" data-a="take" data-c="${r.card_id}" data-h="${r.holo?1:0}" data-n="1">Remove 1</button><button class="sm dng" data-a="take" data-c="${r.card_id}" data-h="${r.holo?1:0}" data-n="${r.count}">Remove all</button></span>`:''}</div>`).join('')||'<p class="mu">No cards yet.</p>'}</section>`}`;
 }
 const playersOld=pPlayerRows;
 pPlayersTab=()=>{
@@ -2155,7 +2189,7 @@ pPlayersTab=()=>{
 const toolsOld=pToolsTab;
 pToolsTab=()=>{
   let h=toolsOld();
-  if(can('give'))h+=`<section class="panel"><h3>Give everyone</h3><p class="mu">Goes to all ${S.profiles.length} players.</p><div class="row"><label>Packs <input id="ge_p" type="number" min="1" max="100" value="1" style="width:80px"></label><button class="sm pri" data-a="geall" data-w="packs">${S.pd==='gp'?'Click again to confirm':'Give packs to all'}</button></div><div class="row" style="margin:0"><select id="ge_c">${S.cards.map(c=>`<option value="${c.id}">#${cnum(c)} ${esc(c.name)}</option>`).join('')}</select><button class="sm pri" data-a="geall" data-w="card">${S.pd==='gc'?'Click again to confirm':'Give card to all'}</button></div></section>`;
+  if(can('give'))h+=`<section class="panel"><h3>Give everyone</h3><p class="mu">Goes to all ${S.profiles.length} players.</p><div class="row"><label>Packs <input id="ge_p" type="number" min="1" max="100" value="1" style="width:80px"></label><button class="sm pri" data-a="geall" data-w="packs">${S.pd==='gp'?'Click again to confirm':'Give packs to all'}</button></div><div class="row" style="margin:0"><select id="ge_c">${S.cards.map(c=>`<option value="${c.id}">${cnTag(c)} ${esc(c.name)}</option>`).join('')}</select><button class="sm pri" data-a="geall" data-w="card">${S.pd==='gc'?'Click again to confirm':'Give card to all'}</button></div></section>`;
   if(can('give')){const po2=S.profiles.map(p=>`<option value="${p.id}">${esc(plainName(p.id))}${typeof p.packs_stored==='number'?' (now '+p.packs_stored+')':''}</option>`).join('');
     h+=`<section class="panel"><h3>Set pack count</h3><p class="mu">Sets the exact number of stored packs a player has.</p><div class="row"><select id="ts_u">${po2}</select><label>Packs <input id="ts_n" type="number" min="0" max="1000" value="0" style="width:90px"></label><button class="sm pri" data-a="xtset">Set</button></div></section>`}
   if(S.v6&&can('moderate')){const P=S.pend;
@@ -2255,20 +2289,22 @@ Object.assign(act,{
 Object.assign(S,{cq:'',cr:[],cs:'rank',cpg:1,co:'all'});
 views.cards=()=>{
   const CPP=50,ownN=new Map();S.inv.forEach(r=>ownN.set(r.card_id,(ownN.get(r.card_id)||0)+r.count));
-  const rk=new Map(S.cards.map(c=>[c.id,+cnum(c)||c.id]));
+  const rk=new Map(S.cards.map(c=>[c.id,cnN(c)||c.id]));
   app.innerHTML=`<h2>Cards</h2><div class="ctools"><input id="cq" type="search" placeholder="Search name or #" value="${esc(S.cq)}"><div class="rchips">${RAR.map(r=>`<button type="button" class="rchip${S.cr.includes(r)?' on':''}" data-rc="${r}" style="--c:var(--rar-${r})"><i></i>${rl(r)}</button>`).join('')}</div><select id="co"><option value="all">All cards</option><option value="owned">Owned</option><option value="missing">Not owned</option></select></div>
   <div class="ctools2"><span class="mu" id="cn"></span><select id="cs"><option value="rank">Number (low to high)</option><option value="rankr">Number (high to low)</option><option value="name">Name A to Z</option><option value="owned">Owned first</option></select></div><div id="ctab"></div>
   <p class="mu" style="margin-top:14px">Pack odds per card: ${oddsText()}. Holo chance is ${+(Math.min(1,((S.cfg||{}).holo_chance??.08)*num('holo_boost',1))*100).toFixed(1)}% unless a card has its own.</p>`;
   $('#co').value=S.co;$('#cs').value=S.cs;
   const draw=()=>{const q=S.cq.trim().toLowerCase().replace(/^#/,'');
-    let L=S.cards.filter(c=>(!S.cr.length||S.cr.includes(c.rarity))&&(S.co==='all'||(S.co==='owned')===ownN.has(c.id))&&(!q||c.name.toLowerCase().includes(q)||(c.subtitle||'').toLowerCase().includes(q)||String(rk.get(c.id))===q));
+    const mt=c=>(S.co==='all'||(S.co==='owned')===ownN.has(c.id))&&(!q||c.name.toLowerCase().includes(q)||(c.subtitle||'').toLowerCase().includes(q));
+    let L=S.cards.filter(c=>!isLim(c)&&(!S.cr.length||S.cr.includes(c.rarity))&&mt(c)&&(!q||c.name.toLowerCase().includes(q)||(c.subtitle||'').toLowerCase().includes(q)||String(rk.get(c.id))===q));
+    const LM=S.cr.length?[]:S.cards.filter(c=>isLim(c)&&c.enabled!==false&&mt(c));
     L.sort(S.cs==='rankr'?(a,b)=>rk.get(b.id)-rk.get(a.id):S.cs==='name'?(a,b)=>a.name.localeCompare(b.name):S.cs==='owned'?(a,b)=>(ownN.has(b.id)-ownN.has(a.id))||rk.get(a.id)-rk.get(b.id):(a,b)=>rk.get(a.id)-rk.get(b.id));
     const pages=Math.max(1,Math.ceil(L.length/CPP));S.cpg=Math.min(Math.max(1,S.cpg),pages);
-    $('#cn').textContent=L.length.toLocaleString()+' card'+(L.length===1?'':'s');
+    {const tn=L.length+LM.length;$('#cn').textContent=tn.toLocaleString()+' card'+(tn===1?'':'s')}
     const pg=`<div class="cpg"><button data-p="1" ${S.cpg<2?'disabled':''}>« First</button><button data-p="${S.cpg-1}" ${S.cpg<2?'disabled':''}>‹ Prev</button><span class="mu">Page <input id="cpi" type="number" min="1" max="${pages}" value="${S.cpg}"> / ${pages}</span><button data-p="${S.cpg+1}" ${S.cpg>=pages?'disabled':''}>Next ›</button><button data-p="${pages}" ${S.cpg>=pages?'disabled':''}>Last »</button></div>`;
     const rows=L.slice((S.cpg-1)*CPP,S.cpg*CPP).map(c=>{const u=c.image_url&&safeU(c.image_url)?c.image_url:'';
       return `<tr class="crow" data-id="${c.id}"><td><b>#${rk.get(c.id)}</b></td><td><span class="cth">${u?`<img src="${esc(u)}" alt="" loading="lazy">`:''}</span></td><td><b>${esc(c.name)}</b>${c.subtitle?`<small class="mu" style="display:block">${esc(c.subtitle)}</small>`:''}</td><td><span class="crt" style="color:${rcol(c)}">${rl(c.rarity).toUpperCase()}</span></td><td>${ownN.has(c.id)?'✓ '+ownN.get(c.id):'-'}</td></tr>`}).join('');
-    $('#ctab').innerHTML=`${pg}<div class="panel ctable"><table><tr><th>#</th><th></th><th>CARD</th><th>RARITY</th><th>OWNED</th></tr>${rows||'<tr><td colspan="5" class="mu">No cards match.</td></tr>'}</table></div>${L.length>CPP?pg:''}`};
+    $('#ctab').innerHTML=`${limBoxHTML(LM,ownN)}${pg}<div class="panel ctable"><table><tr><th>#</th><th></th><th>CARD</th><th>RARITY</th><th>OWNED</th></tr>${rows||'<tr><td colspan="5" class="mu">No cards match.</td></tr>'}</table></div>${L.length>CPP?pg:''}`};
   $('#cq').oninput=e=>{S.cq=e.target.value;S.cpg=1;draw()};
   $('#co').onchange=e=>{S.co=e.target.value;S.cpg=1;draw()};
   $('#cs').onchange=e=>{S.cs=e.target.value;S.cpg=1;draw()};
@@ -2574,7 +2610,7 @@ views.trading=async()=>{
 };
 async function tdBuilder(){const T=S.tb;
   if(!T.theirs){const r=await sb.from('inventory').select('*').eq('user_id',T.to);T.theirs=r.data||[]}
-  const rk=new Map(S.cards.map(c=>[c.id,+cnum(c)||c.id]));
+  const rk=new Map(S.cards.map(c=>[c.id,cnN(c)||c.id]));
   const myOwn=new Map(),thOwn=new Map();S.inv.forEach(r=>myOwn.set(r.card_id,(myOwn.get(r.card_id)||0)+r.count));T.theirs.forEach(r=>thOwn.set(r.card_id,(thOwn.get(r.card_id)||0)+r.count));
   const on=plainName(T.to),F=T.f||(T.f={give:{q:'',s:'rank',r:'all',k:'all',dup:0,oth:0,lim:40},get:{q:'',s:'rank',r:'all',k:'all',dup:0,oth:0,lim:40}});
   const panel=sd=>`<section class="panel tbp"><h3>${sd==='give'?'You give':'You get from '+on}</h3><input class="srch tq" data-s="${sd}" placeholder="Search name or #" value="${esc(F[sd].q)}"><div class="tbf"><select class="ts" data-s="${sd}"><option value="rank">Number (low to high)</option><option value="rankr">Number (high to low)</option><option value="name">Name A to Z</option><option value="val">Value (highest first)</option></select><select class="tr" data-s="${sd}"><option value="all">All rarities</option>${RAR.map(r=>`<option value="${r}">${rl(r)}</option>`).join('')}</select><select class="tkk" data-s="${sd}"><option value="all">Normal + holo</option><option value="n">Normal only</option><option value="h">Holo only</option></select></div><div class="tbc"><label class="chk"><input type="checkbox" class="td" data-s="${sd}"> Duplicates only</label><label class="chk"><input type="checkbox" class="to" data-s="${sd}"> ${sd==='give'?on+" doesn't have it":"I don't have it"}</label></div><div class="tbg" data-s="${sd}"></div><button class="ghost sm tmore" data-s="${sd}" hidden>Show more</button></section>`;
@@ -2743,15 +2779,18 @@ views.friends=()=>{S.pvid=null;S.pfocus=1;if(location.hash==='#profile')route();
 
 /* ================= v8 (checkpoint 3): shop = packs + cards + sell for coins, Shop panel tab ================= */
 Object.assign(S,{shl:[],scb:new Map(),shcOK:true,stab:'packs',sf:{q:'',r:'all'},shp:null,shc:null,shd:null,sarm:null});
-{const _sl8=shopLoad;shopLoad=async function(){await _sl8.apply(this,arguments);
+{const _sl8=shopLoad;shopLoad=async function(){const _p=_sl8.apply(this,arguments);_p.catch(()=>{});
   try{const me=S.user.id,[a,b]=await Promise.all([sb.from('shop_cards').select('*').order('sort').order('id'),sb.from('shop_card_buys').select('*').eq('user_id',me)]);
-    S.shcOK=!a.error;S.shl=a.error?[]:(a.data||[]);S.scb=new Map((b.data||[]).map(r=>[r.shop_card_id,r.bought]))}catch(e){S.shcOK=false;S.shl=[]}}}
+    S.shcOK=!a.error;S.shl=a.error?[]:(a.data||[]);S.scb=new Map((b.data||[]).map(r=>[r.shop_card_id,r.bought]))}catch(e){S.shcOK=false;S.shl=[]}await _p}}
 const sellRate=()=>Math.max(1,+(S.ss&&S.ss.sell_rate)||10);
 const sellVal=(c,h)=>Math.max(1,Math.floor(pts(c)*(h?HM():1)/sellRate()));
 const noSell=c=>{if(!c)return true;const r=rr(c.rarity);
   return /god/i.test(c.rarity+' '+(r.label||''))||/^limited$/i.test(c.rarity)||c.max_supply!=null||!!c.available_until||
     [].concat(c.tags||[]).some(t=>/^market$/i.test(String(t)))||(S.shl||[]).some(l=>l.card_id===c.id)};
-const sellRows=()=>S.inv.filter(r=>S.byId[r.card_id]&&!noSell(S.byId[r.card_id])).sort((a,b)=>sellVal(S.byId[b.card_id],b.holo)-sellVal(S.byId[a.card_id],a.holo)||a.card_id-b.card_id);
+let _srC=null;
+const sellRows=()=>{const k=[S.inv,S.shl,S.cards,S.ss];if(_srC&&_srC.k.every((x,i)=>x===k[i]))return _srC.v;
+  const v=S.inv.filter(r=>S.byId[r.card_id]&&!noSell(S.byId[r.card_id])).map(r=>({r,v:sellVal(S.byId[r.card_id],r.holo)})).sort((a,b)=>b.v-a.v||a.r.card_id-b.r.card_id).map(x=>x.r);
+  _srC={k,v};return v};
 function shopCardsHTML(){
   if(!S.shcOK)return '<div class="panel"><p class="mu">The card shop needs a database update. Run shop-v8.sql once.</p></div>';
   const now=Date.now(),coins=S.sw.coins||0,L=S.shl.filter(l=>l.enabled&&S.byId[l.card_id]&&!(l.available_until&&new Date(l.available_until).getTime()<=now));
@@ -2764,6 +2803,9 @@ function sellCards(){
   if(!L.length)return '<p class="mu">No cards to show.</p>';
   return L.slice(0,120).map(r=>{const c=S.byId[r.card_id],v=sellVal(c,r.holo),b=(n,l)=>{const k=r.card_id+'|'+r.holo+'|'+n,arm=S.sarm===k;return `<button class="sm ${arm?'dng':''}" data-a="sell" data-c="${r.card_id}" data-h="${r.holo?1:0}" data-n="${n}">${arm?'Confirm +'+fmt(v*n):l}</button>`};
     return `<div class="sc">${card(c,{holo:r.holo,n:r.count})}<div class="shopprice"><i class="coin"></i><b>+${fmt(v)}</b><small>each</small></div><div class="row" style="justify-content:center;margin:0">${b(1,'Sell 1')}${r.count>1?b(r.count-1,'Sell dupes ('+(r.count-1)+')'):''}</div></div>`}).join('')+(L.length>120?'<p class="mu">Showing the first 120. Use search to narrow down.</p>':'')}
+/* light refresh after a shop action: just your cards and profile, not every table on the site */
+async function loadLite(){try{const U=S.user.id,[i,m]=await Promise.all([sb.from('inventory').select('*').eq('user_id',U),sb.from('profiles').select('*').eq('id',U).single()]);
+  if(!i.error&&i.data)S.inv=i.data;if(m.data){S.me=m.data;const k=S.profiles.findIndex(p=>p.id===U);if(k>=0)S.profiles[k]=m.data}S.scAt=0}catch(e){await load()}}
 const redrawSell=()=>{const g=document.getElementById('sellgrid');if(g)g.innerHTML=sellCards()};
 function shopSellHTML(){
   const rows=sellRows(),dupV=rows.reduce((a,r)=>a+Math.max(0,r.count-1)*sellVal(S.byId[r.card_id],r.holo),0),dupN=rows.reduce((a,r)=>a+Math.max(0,r.count-1),0),arm=S.sarm==='dup';
@@ -2782,15 +2824,15 @@ function shopSellHTML(){
   head.insertAdjacentHTML('afterend',tabs+(S.stab==='cards'?shopCardsHTML():shopSellHTML()))}}
 Object.assign(act,{
   stab:b=>{S.stab=b.dataset.t;S.sarm=null;route()},
-  scbuy:async b=>{try{await rpc('shop_buy_card',{p_listing:+b.dataset.id,p_qty:1})}catch(e){return}toast('Card bought');await load();await shopLoad();renderNav();route()},
+  scbuy:async b=>{try{await rpc('shop_buy_card',{p_listing:+b.dataset.id,p_qty:1})}catch(e){return}toast('Card bought');await loadLite();await shopLoad();renderNav();route()},
   sell:async b=>{const c=+b.dataset.c,h=b.dataset.h==='1',n=+b.dataset.n,k=c+'|'+h+'|'+n;
     if(S.sarm!==k){S.sarm=k;redrawSell();return}S.sarm=null;
-    try{const r=await rpc('shop_sell_card',{p_card:c,p_holo:h,p_count:n});await load();await shopLoad();toast('Sold for '+fmt(r&&r.earned)+' bitcoins');renderNav();route()}catch(e){redrawSell()}},
+    try{const r=await rpc('shop_sell_card',{p_card:c,p_holo:h,p_count:n});await loadLite();await shopLoad();toast('Sold for '+fmt(r&&r.earned)+' bitcoins');renderNav();route()}catch(e){redrawSell()}},
   sdup:async()=>{if(S.sarm!=='dup'){S.sarm='dup';route();return}S.sarm=null;let tot=0;
     try{for(const r of sellRows().filter(x=>x.count>1)){const x=await rpc('shop_sell_card',{p_card:r.card_id,p_holo:r.holo,p_count:r.count-1});tot+=+(x&&x.earned)||0}}catch(e){}
-    await load();await shopLoad();if(tot)toast('Sold duplicates for '+fmt(tot)+' bitcoins');renderNav();route()}
+    await loadLite();await shopLoad();if(tot)toast('Sold duplicates for '+fmt(tot)+' bitcoins');renderNav();route()}
 });
-document.addEventListener('input',e=>{if(e.target.id==='sq'){S.sf.q=e.target.value;redrawSell()}});
+{let _sqT=0;document.addEventListener('input',e=>{if(e.target.id==='sq'){S.sf.q=e.target.value;clearTimeout(_sqT);_sqT=setTimeout(redrawSell,140)}})}
 document.addEventListener('change',e=>{if(e.target.id==='sr'){S.sf.r=e.target.value;redrawSell()}});
 
 /* ---------- Shop tab in the Panel ---------- */
@@ -2826,13 +2868,22 @@ function slForm(){
   <div class="row" style="margin-top:14px"><button class="pri" data-a="slsave">${isNew?'Add to shop':'Save listing'}</button><button data-a="slx">Cancel</button></div></div><div class="cepv" id="sl_pv"></div></div></section>`}
 const slPrev=()=>{const el=$('#sl_pv');if(!el||!$('#sl_card'))return;const id=parseCardRef($('#sl_card').value),c=id&&S.byId[id];el.innerHTML=c?card(c,{holo:$('#sl_holo').checked}):'<p class="mu">Pick a card to preview it.</p>'};
 
+/* ---------- limited cards: not part of the numbered list or the Best cards board, they get their own box ---------- */
+function limRowsHTML(list,own){return list.map(c=>{const u=c.image_url&&safeU(c.image_url)?c.image_url:'',st=limTag(c),n=own.get(c.id);
+  return `<div class="limrow crow" data-id="${c.id}"><span class="cth">${u?`<img src="${esc(u)}" alt="" loading="lazy" draggable="false">`:''}</span><span class="limnm"><b>${esc(c.name)}</b>${c.subtitle?`<small class="mu">${esc(c.subtitle)}</small>`:''}</span><span class="limst">${st?esc(st):''}</span><span class="limpt">${fmt(pts(c))} pts</span><span class="limow">${n?'✓ '+n:'-'}</span></div>`}).join('')}
+function limBoxHTML(list,own){if(!list||!list.length)return '';
+  return `<section class="panel limsec"><h3>Limited cards <span class="mu">${list.length}</span></h3><p class="mu limsub">The rarest cards. They have no # and are not ranked on the list or the Best cards board.</p><div class="limlist">${limRowsHTML(list,own)}</div></section>`}
+function limitedHomeHTML(){const l=(S.cards||[]).filter(c=>isLim(c)&&c.enabled!==false);if(!l.length)return '';
+  const own=new Map();(S.inv||[]).forEach(r=>own.set(r.card_id,(own.get(r.card_id)||0)+r.count));
+  l.sort((a,b)=>pts(b)-pts(a)||(cnN(a)-cnN(b))||(a.id-b.id));return limBoxHTML(l,own)}
+document.addEventListener('click',e=>{const r=e.target.closest&&e.target.closest('.limsec .limrow');if(r&&r.closest('#app,main,body')&&!r.closest('.ctable')&&!r.closest('#ctab'))inspect(+r.dataset.id,false)});
 /* ---------- home: best cards (top 20), shown under Recently pulled ---------- */
 function bestCardsHTML(){
-  const l=(S.cards||[]).filter(c=>c.enabled!==false).slice().sort((a,b)=>pts(b)-pts(a)||RAR.indexOf(b.rarity)-RAR.indexOf(a.rarity)||(+cnum(a)-+cnum(b))||(a.id-b.id)).slice(0,20);
+  const l=(S.cards||[]).filter(c=>c.enabled!==false&&!isLim(c)).slice().sort((a,b)=>pts(b)-pts(a)||rarKey(a.rarity)-rarKey(b.rarity)||(cnN(a)-cnN(b))||(a.id-b.id)).slice(0,20);
   if(!l.length)return '';
   return `<section class="panel bestsec"><h2>Best cards</h2><div class="strip bests">${l.map((c,i)=>`<div class="bi"><span class="bn">${i+1}</span>${card(c)}<div class="bpts">${fmt(pts(c))} pts</div></div>`).join('')}</div></section>`}
 {const _hb=views.home;views.home=function(){const r=_hb.apply(this,arguments);
-  try{app.querySelector('.bestsec')?.remove();const h=bestCardsHTML();if(h){const rec=[...app.querySelectorAll('section.panel')].find(x=>/^Recently pulled/.test(x.querySelector('h2')?.textContent||''));if(rec)rec.insertAdjacentHTML('afterend',h);else app.insertAdjacentHTML('beforeend',h)}}catch(e){console.error(e)}
+  try{app.querySelector('.bestsec')?.remove();app.querySelector('.limsec')?.remove();const h=bestCardsHTML();if(h){const rec=[...app.querySelectorAll('section.panel')].find(x=>/^Recently pulled/.test(x.querySelector('h2')?.textContent||''));if(rec)rec.insertAdjacentHTML('afterend',h);else app.insertAdjacentHTML('beforeend',h)}}catch(e){console.error(e)}
   return r}}
 
 /* ---------- searchable pickers for every card / member dropdown ---------- */
@@ -3129,7 +3180,7 @@ function pQuestsTab(){
     <label>Task<select id="q_kind">${Object.entries(QK).map(([k,v])=>`<option value="${k}" ${e.kind===k?'selected':''}>${v}</option>`).join('')}</select></label>
     <label>How many<input id="q_target" type="number" min="1" value="${e.target}"></label>
     <label>Reward<select id="q_rar">${RAR.map(r=>`<option value="${r}" ${e.reward_rarity===r?'selected':''}>Random ${rl(r)}</option>`).join('')}</select></label>
-    <label>…or one exact card<select id="q_card"><option value="">No, use random</option>${S.cards.map(c=>`<option value="${c.id}" ${+e.reward_card===c.id?'selected':''}>#${cnum(c)} ${esc(c.name)}</option>`).join('')}</select></label>
+    <label>…or one exact card<select id="q_card"><option value="">No, use random</option>${S.cards.map(c=>`<option value="${c.id}" ${+e.reward_card===c.id?'selected':''}>${cnTag(c)} ${esc(c.name)}</option>`).join('')}</select></label>
     <label>Copies<input id="q_count" type="number" min="1" max="20" value="${e.reward_count}"></label>
     <label class="chk"><input id="q_en" type="checkbox" ${e.enabled?'checked':''}> In the daily rotation</label></div>
     <div class="row" style="margin:12px 0 0"><button class="pri" data-a="qsave">Save quest</button><button data-a="qx">Cancel</button></div></div></section>`:'';
@@ -3357,7 +3408,7 @@ async function syncOne(uid){
 /* profile: always show true, fresh numbers; hosts get a remove-cards list */
 const takeBox=uid=>{const rows=(S.invBy&&S.invBy[uid]||[]).slice().filter(r=>S.byId[r.card_id]).sort((a,b)=>pts(S.byId[b.card_id])-pts(S.byId[a.card_id])||a.card_id-b.card_id);
   return `<h2 class="sec">Host tools · remove cards</h2><section class="panel" id="ptake"><input id="ptq" class="srch" style="max-width:none;margin:0 0 10px" placeholder="Search ${esc(prof(uid)?.username||'their')} cards"><div id="ptl">${rows.map(r=>{const c=S.byId[r.card_id];
-    return `<div class="item ptr" data-n="${esc((c.name+' #'+c.id+' '+rl(c.rarity)).toLowerCase())}"><span><span class="mini" style="${esc(cardBg(c)?'background-image:'+cardBg(c):'')}"></span>#${cnum(c)} ${esc(c.name)}${r.holo?' <b>(holo)</b>':''} <span class="mu">×${r.count} · ${rl(c.rarity)}</span></span><span class="acts"><button class="sm" data-a="ptake" data-u="${uid}" data-c="${r.card_id}" data-h="${r.holo?1:0}" data-n="1">Remove 1</button>${r.count>1?`<button class="sm dng" data-a="ptake" data-u="${uid}" data-c="${r.card_id}" data-h="${r.holo?1:0}" data-n="${r.count}">Remove all</button>`:''}</span></div>`}).join('')||'<p class="mu">No cards.</p>'}</div></section>`};
+    return `<div class="item ptr" data-n="${esc((c.name+' #'+c.id+' '+rl(c.rarity)).toLowerCase())}"><span><span class="mini" style="${esc(cardBg(c)?'background-image:'+cardBg(c):'')}"></span>${cnTag(c)} ${esc(c.name)}${r.holo?' <b>(holo)</b>':''} <span class="mu">×${r.count} · ${rl(c.rarity)}</span></span><span class="acts"><button class="sm" data-a="ptake" data-u="${uid}" data-c="${r.card_id}" data-h="${r.holo?1:0}" data-n="1">Remove 1</button>${r.count>1?`<button class="sm dng" data-a="ptake" data-u="${uid}" data-c="${r.card_id}" data-h="${r.holo?1:0}" data-n="${r.count}">Remove all</button>`:''}</span></div>`}).join('')||'<p class="mu">No cards.</p>'}</div></section>`};
 {const _p16=views.profile;views.profile=async()=>{
   try{const uid=S.pvid&&prof(S.pvid)?S.pvid:S.user.id;await syncOne(uid)}catch(e){console.error(e)}
   await _p16();
@@ -3392,10 +3443,11 @@ document.addEventListener('input',e=>{if(e.target.id==='oddsq'){const l=document
 
 /* ===== v17 / checkpoint A: gadgets, offline card farm, sell-spam lock, Panel > Shop > Gadgets + Card farm ===== */
 Object.assign(S,{gd:[],ug:[],boost:{luck:1,holo:1,timer:0},farm:null,gdOK:true,gde:null,gdd:null,busy:false});
-{const _sl17=shopLoad;shopLoad=async function(){await _sl17.apply(this,arguments);
-  try{const g=await sb.from('oz_gadgets').select('*').order('sort').order('id');S.gdOK=!g.error;S.gd=g.error?[]:(g.data||[]);
-    if(S.user){const [u,b,f]=await Promise.all([sb.from('oz_user_gadgets').select('*').eq('user_id',S.user.id),sb.rpc('oz_my_boost'),sb.rpc('oz_farm_status')]);
-      S.ug=u.data||[];if(b.data)S.boost=b.data;S.farm=f.error?null:f.data}}catch(e){S.gdOK=false;S.gd=[]}}}
+{const _sl17=shopLoad;shopLoad=async function(){const _p=_sl17.apply(this,arguments);_p.catch(()=>{});
+  try{const U=S.user;const [g,u,b,f]=await Promise.all([sb.from('oz_gadgets').select('*').order('sort').order('id'),U?sb.from('oz_user_gadgets').select('*').eq('user_id',U.id):null,U?sb.rpc('oz_my_boost'):null,U?sb.rpc('oz_farm_status'):null]);
+    S.gdOK=!g.error;S.gd=g.error?[]:(g.data||[]);
+    if(U){S.ug=u.data||[];if(b.data)S.boost=b.data;S.farm=f.error?null:f.data}}catch(e){S.gdOK=false;S.gd=[]}
+  await _p}}
 const gdEff=g=>g.kind==='luck'?'Luck ×'+(+g.value):g.kind==='holo'?'Holo chance ×'+(+g.value):g.kind==='slots'?'Up to '+(+g.value)+' farm cards':g.kind==='packs'?'Store up to '+(+g.value)+' packs':g.kind==='farm'?'Farm earns ×'+(+g.value):'Packs come back '+(+g.value)+'% faster';
 document.head.insertAdjacentHTML('beforeend','<style>.gdico{filter:brightness(0) invert(1);display:inline-block}</style>');
 const gdDur=g=>g.duration_min>0?(g.duration_min>=60&&g.duration_min%60===0?g.duration_min/60+' h':g.duration_min+' min'):'Permanent';
@@ -3464,16 +3516,36 @@ function logPulls(d){const arr=Array.isArray(d)?d:(d&&d.cards)||[];
   if(l.length)sb.rpc('oz_log_pulls',{p_cards:l}).then(()=>setTimeout(feedLoad,800),()=>{})}
 const feedAgo=t=>{const s=Math.max(0,(Date.now()-new Date(t).getTime())/1000);return s<45?'just now':s<3600?Math.round(s/60)+' min ago':s<86400?Math.round(s/3600)+' h ago':Math.round(s/86400)+' d ago'};
 function feedHTML(){if(!S.feedOK)return '';
-  return `<section class="panel" id="pullfeed"><h3>Community rare pulls</h3>${feedRows()}</section>`}
-function feedRows(){return S.feed.map(r=>{const c=S.byId[r.card_id];if(!c)return '';const col=`var(--rar-${c.rarity},#aaa)`;
-  return `<div class="item" style="border-left:3px solid ${col};gap:10px"><span><b style="color:${col};text-transform:uppercase;font-size:11px;letter-spacing:.06em;margin-right:8px">${esc(rl(c.rarity))}</b><b>${plainName(r.user_id)}</b> pulled ${r.holo?'HOLO ':''}#${cnum(c)} ${esc(c.name)}</span><span class="mu">${feedAgo(r.created_at)}</span></div>`}).join('')||'<p class="mu" style="margin:0">Nobody has pulled a rare card yet.</p>'}
+  return `<section class="panel" id="pullfeed">${feedInner()}</section>`}
+const feedInner=()=>`<div class="cfh"><h3>Community pulls</h3></div>${feedRows()}`;
+const FEED_TIER={limited:4,godlike:4,mythic:3,legendary:2};
+function feedMsg(c,holo){const h=holo?' holo':'';
+  switch(c.rarity){
+    case 'godlike':return {pre:'just pulled a GODLIKE'+h+':',post:'!'};
+    case 'limited':return {pre:'grabbed a LIMITED'+h+':',post:'!'};
+    case 'mythic':return {pre:'cracked a Mythic'+h+':',post:''};
+    case 'legendary':return {pre:'found a Legendary'+h+':',post:''};
+    default:return {pre:'pulled'+(holo?' a holo':'')+':',post:''}}}
+function feedRows(){const fresh=S.feedFresh||new Set();
+  const rows=S.feed.map(r=>{const c=S.byId[r.card_id];if(!c)return '';
+    const col=hex(c.accent)?c.accent:`var(--rar-${c.rarity},#aaa)`,t=FEED_TIER[c.rarity]||(c.max_supply!=null?4:1),m=feedMsg(c,r.holo),bg=cardBg(c),key=r.id??r.created_at;
+    const sup=c.max_supply!=null&&S.supply&&S.supply[c.id]!=null?`<span class="cfs">${fmt(S.supply[c.id])} / ${fmt(c.max_supply)} claimed</span>`:'';
+    return `<div class="cfr t${t}${t>=3?' hot':''}${fresh.has(key)?' new':''}" style="--k:${col}"><span class="cft" style="${esc(bg?'background-image:'+bg:'')}"></span><span class="cfb"><span class="cfp">${esc(rl(c.rarity))}</span>${r.holo?'<span class="cfp holo">Holo</span>':''}<span class="cfx"><b>${plainName(r.user_id)}</b> ${m.pre} <b class="cfn">${esc(c.name)}</b>${m.post}</span>${sup}</span><span class="cfa2">${feedAgo(r.created_at)}</span></div>`}).join('');
+  return rows?`<div class="cfl">${rows}</div>`:'<p class="mu" style="margin:0">Nobody has pulled a rare card yet. Be the first!</p>'}
+/* pop-up for other players' big pulls (replaces the plain toast) */
+function pullAlert(x,c){let w=document.getElementById('cfaw');if(!w){w=document.createElement('div');w.id='cfaw';w.className='cfaw';document.body.append(w)}
+  const col=hex(c.accent)?c.accent:`var(--rar-${c.rarity},#aaa)`,m=feedMsg(c,x.holo),t=FEED_TIER[c.rarity]||(c.max_supply!=null?4:1),bg=cardBg(c);
+  const el=document.createElement('div');el.className='cfa t'+t;el.style.setProperty('--k',col);
+  el.innerHTML=`<span class="cft" style="${esc(bg?'background-image:'+bg:'')}"></span><span class="cfb"><span class="cfp">${esc(rl(c.rarity))}</span>${x.holo?'<span class="cfp holo">Holo</span>':''}<span class="cfx"><b>${plainName(x.user_id)}</b> ${m.pre} <b class="cfn">${esc(c.name)}</b>${m.post}</span></span>`;
+  const kill=()=>{el.classList.add('out');setTimeout(()=>el.remove(),350)};el.onclick=kill;w.append(el);
+  while(w.children.length>3)w.firstChild.remove();setTimeout(kill,t>=4?9000:6500)}
 async function feedLoad(){try{const r=await sb.from('oz_pulls').select('*').order('created_at',{ascending:false}).limit(15);
     if(r.error){S.feedOK=false;return}S.feedOK=true;const L=r.data||[];
     if(S.feedSeen==null)S.feedSeen=L.length?new Date(L[0].created_at).getTime():Date.now();
     else{const fresh=L.filter(x=>new Date(x.created_at).getTime()>S.feedSeen&&!(S.user&&x.user_id===S.user.id)).reverse();
-      fresh.forEach(x=>{const c=S.byId[x.card_id];if(c)toast(`${plainName(x.user_id)} pulled ${rl(c.rarity)} ${c.name}!`)});
+      S.feedFresh=new Set(fresh.map(x=>x.id??x.created_at));fresh.forEach(x=>{const c=S.byId[x.card_id];if(c)pullAlert(x,c)});
       if(L.length)S.feedSeen=Math.max(S.feedSeen,new Date(L[0].created_at).getTime())}
-    S.feed=L;const el=document.getElementById('pullfeed');if(el)el.innerHTML='<h3>Community rare pulls</h3>'+feedRows()}catch(e){}}
+    S.feed=L;const el=document.getElementById('pullfeed');if(el)el.innerHTML=feedInner()}catch(e){}}
 {const _h=views.home;views.home=function(){const r=_h.apply(this,arguments);
   try{const go_=()=>{if(!document.getElementById('pullfeed')&&S.feedOK)app.insertAdjacentHTML('beforeend',feedHTML())};
     if(r&&r.then)r.then(go_);else go_();feedLoad()}catch(e){console.error(e)}return r}}
@@ -3493,7 +3565,7 @@ Object.assign(act,{
 const tkRows=uid=>(S.invBy&&S.invBy[uid]||[]).filter(r=>S.byId[r.card_id]&&r.count>0).sort((a,b)=>pts(S.byId[b.card_id])-pts(S.byId[a.card_id])||a.card_id-b.card_id)
   .filter(r=>{const c=S.byId[r.card_id],q=S.tkq.toLowerCase().trim();return (S.tkr==='all'||c.rarity===S.tkr)&&(!q||(c.name+' #'+c.id+' '+rl(c.rarity)+(r.holo?' holo':'')).toLowerCase().includes(q))});
 const tkList=uid=>tkRows(uid).map(r=>{const c=S.byId[r.card_id],k=r.card_id+'|'+(r.holo?1:0);
-  return `<div class="item"><label class="chk" style="flex:1"><input type="checkbox" class="tkc" data-k="${k}" ${S.tkSel.has(k)?'checked':''}> <span class="mini" style="${esc(cardBg(c)?'background-image:'+cardBg(c):'')}"></span>#${cnum(c)} ${esc(c.name)}${r.holo?' <b>(holo)</b>':''} <span class="mu">×${r.count} · ${rl(c.rarity)}</span></label><span class="acts"><input class="tkn" data-k="${k}" type="number" min="1" max="${r.count}" value="1" style="width:64px"><button class="sm dng" data-a="tkone" data-u="${uid}" data-k="${k}">Remove</button></span></div>`}).join('')||'<p class="mu">No matching cards.</p>';
+  return `<div class="item"><label class="chk" style="flex:1"><input type="checkbox" class="tkc" data-k="${k}" ${S.tkSel.has(k)?'checked':''}> <span class="mini" style="${esc(cardBg(c)?'background-image:'+cardBg(c):'')}"></span>${cnTag(c)} ${esc(c.name)}${r.holo?' <b>(holo)</b>':''} <span class="mu">×${r.count} · ${rl(c.rarity)}</span></label><span class="acts"><input class="tkn" data-k="${k}" type="number" min="1" max="${r.count}" value="1" style="width:64px"><button class="sm dng" data-a="tkone" data-u="${uid}" data-k="${k}">Remove</button></span></div>`}).join('')||'<p class="mu">No matching cards.</p>';
 const tkBox=uid=>`<h2 class="sec">Host tools · manage cards</h2><section class="panel" id="tkbox" data-u="${uid}"><div class="row" style="margin:0 0 10px"><input id="tk_q" class="srch" style="max-width:none;flex:1" placeholder="Search name, #id, rarity or holo" value="${esc(S.tkq)}"><select id="tk_r"><option value="all">All rarities</option>${RAR.map(r=>`<option value="${r}" ${S.tkr===r?'selected':''}>${rl(r)}</option>`).join('')}</select></div>
   <div class="row" style="margin:0 0 10px"><button class="sm" data-a="tkall">Select all shown</button><button class="sm" data-a="tknone">Clear</button><span class="sp"></span><button class="sm dng" data-a="tkbulk" data-m="1">Remove 1 of each selected</button><button class="sm dng" data-a="tkbulk" data-m="all">Remove all copies of selected</button></div><div id="tkl">${tkList(uid)}</div></section>`;
 {const _pv=views.profile;views.profile=async()=>{await _pv();try{const old=app.querySelector('#ptake');if(old){old.previousElementSibling&&old.previousElementSibling.tagName==='H2'&&old.previousElementSibling.remove();old.remove()}
@@ -3514,12 +3586,12 @@ Object.assign(act,{tkall:()=>{const u=document.getElementById('tkbox').dataset.u
 
 /* ===== v17 / C: card farm slots (only placed cards farm) ===== */
 S.fslots=[];S.fq='';
-{const _s=shopLoad;shopLoad=async function(){await _s.apply(this,arguments);try{if(S.user){const r=await sb.from('oz_farm_slots').select('*').eq('user_id',S.user.id);S.fslots=r.error?[]:(r.data||[])}}catch(e){}}}
+{const _s=shopLoad;shopLoad=async function(){const _p=_s.apply(this,arguments);_p.catch(()=>{});try{if(S.user){const r=await sb.from('oz_farm_slots').select('*').eq('user_id',S.user.id);S.fslots=r.error?[]:(r.data||[])}}catch(e){}await _p}}
 const fsKey=x=>x.card_id+'|'+(x.holo?1:0);
 function fsPick(){const q=(S.fq||'').toLowerCase().trim(),on=new Set(S.fslots.map(fsKey));
   return (S.inv||[]).filter(r=>S.byId[r.card_id]&&r.count>0&&!on.has(fsKey(r))).filter(r=>{const c=S.byId[r.card_id];return !q||(c.name+' #'+c.id+' '+rl(c.rarity)+(r.holo?' holo':'')).toLowerCase().includes(q)})
    .sort((a,b)=>pts(S.byId[b.card_id])-pts(S.byId[a.card_id])).slice(0,24)
-   .map(r=>{const c=S.byId[r.card_id];return `<button class="sm" data-a="farmadd" data-c="${r.card_id}" data-h="${r.holo?1:0}">+ #${cnum(c)} ${esc(c.name)}${r.holo?' (holo)':''} ×${r.count}</button>`}).join('')||'<span class="mu">No matching cards.</span>'}
+   .map(r=>{const c=S.byId[r.card_id];return `<button class="sm" data-a="farmadd" data-c="${r.card_id}" data-h="${r.holo?1:0}">+ ${cnTag(c)} ${esc(c.name)}${r.holo?' (holo)':''} ×${r.count}</button>`}).join('')||'<span class="mu">No matching cards.</span>'}
 shopFarmHTML=function(){const f=S.farm;
   if(!f)return '<div class="panel"><p class="mu">The card farm needs a database update. Run <b>shop-v17.sql</b> and <b>shop-v17d.sql</b> once.</p></div>';
   if(!f.enabled)return '<div class="panel"><h3>Card farm</h3><p class="mu">Farming is turned off right now.</p></div>';
@@ -3591,6 +3663,10 @@ Object.assign(act,{farmclaim1:b=>{if(S.busy)return;S.busy=true;rpc('oz_farm_clai
   const r=await sb.from('oz_user_gadgets').select('*').eq('user_id',uid);if(r.error)return;
   const L=(r.data||[]).filter(u=>!u.expires_at||new Date(u.expires_at).getTime()>Date.now()).map(u=>({u,g:(S.gd||[]).find(g=>g.id===u.gadget_id)})).filter(x=>x.g);
   const html=`<section class="panel"><h3>Gadgets</h3>${L.length?`<div class="gdhero">${L.map(({u,g})=>`<span class="gdc" style="--k:${(GK[g.kind]||['#fff'])[0]}" title="${esc(gdEff(g))}">${gdIcon(g)}${esc(g.name)}<span class="mu" style="font-weight:500">${gdEff(g)} · ${gdLeft(u)}</span></span>`).join('')}</div>`:'<p class="mu" style="margin:0">No gadgets in use.</p>'}</section>`;
+  app.querySelector('.pfgd')?.remove();
+  if(L.length){const pm=app.querySelector('.pfm'),rw=pm&&pm.querySelector('.row');
+    const bd=`<div class="pfgd">${L.map(({u,g})=>`<span class="gdb" style="--k:${(GK[g.kind]||['#fff'])[0]}" title="${esc(g.name+' - '+gdEff(g)+' - '+gdLeft(u))}">${gdIcon(g)}</span>`).join('')}</div>`;
+    if(rw)rw.insertAdjacentHTML('afterend',bd);else if(pm)pm.insertAdjacentHTML('beforeend',bd)}
   const tk=app.querySelector('#tkbox'),a=tk&&tk.previousElementSibling;
   if(a&&a.tagName==='H2')a.insertAdjacentHTML('beforebegin',html);else app.insertAdjacentHTML('beforeend',html)}catch(e){console.error(e)}}}
 /* Panel > Players > player: manage their gadgets */
@@ -3646,6 +3722,88 @@ const gdIcon=g=>{const i=String(g&&g.icon||'⚡');
 Object.assign(act,{gdpick:b=>{const i=$('#gd_i');if(i)i.value=b.dataset.k}});
 document.addEventListener('change',async e=>{if(e.target.id!=='gd_f'||!e.target.files[0])return;
   try{const blob=await shrinkImg(e.target.files[0],128);$('#gd_i').value=await uploadImg(blob);toast('Image uploaded. Press Save gadget.')}catch(err){toast('Upload failed.',1)}});
+
+/* ===== v18: no glow on gadgets, gadget icons on profiles, gadgets in use on Home next to the main pack ===== */
+document.head.insertAdjacentHTML('beforeend',`<style id="v18g">
+.gdt,.gdt:hover,.gdt.on{box-shadow:none!important}
+.gdt:hover{transform:none}
+.gdt.on{border-color:var(--k)}
+.gdt .gdi{box-shadow:none!important}
+.gdt button,.gdt button.pri,.gdt button:hover{box-shadow:none!important;text-shadow:none!important;filter:none!important}
+.gdt .coin,.gdhero .gdc,.hgd .gdb,.pfgd .gdb{box-shadow:none!important;text-shadow:none!important}
+.gdb{width:34px;height:34px;border-radius:10px;display:inline-grid;place-items:center;font-size:18px;background:color-mix(in srgb,var(--k) 14%,#0008);border:1px solid color-mix(in srgb,var(--k) 50%,transparent);flex:none}
+.gdb .gdimg,.gdb .gsv{width:20px;height:20px}
+.pfgd{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.hgd{display:grid;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid #ffffff14}
+.hgdt{font:800 10px/1 Outfit,sans-serif;letter-spacing:.14em;text-transform:uppercase;opacity:.6}
+.hgdi{display:flex;gap:10px;align-items:center}
+.hgdn{display:grid;line-height:1.25;min-width:0;text-align:left}.hgd{justify-items:start}.hgdn b{font-size:13px}.hgdn small{font-size:12px;color:var(--k)}
+.cfh{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.cfh h3{margin:0}
+.cflive{display:inline-flex;gap:6px;align-items:center;font:800 10px/1 Outfit,sans-serif;letter-spacing:.14em;color:#ff5d6c}.cflive i{width:7px;height:7px;border-radius:50%;background:#ff5d6c;animation:cfpulse 1.6s ease-in-out infinite}
+@keyframes cfpulse{50%{opacity:.25}}
+.cfl{display:grid;gap:8px}
+.cfr,.cfa{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:8px 14px 8px 8px;border-radius:14px;position:relative;overflow:hidden;border:1px solid color-mix(in srgb,var(--k) 30%,#ffffff14);background:linear-gradient(90deg,color-mix(in srgb,var(--k) 14%,transparent),transparent 75%),#ffffff06}
+.cfr.t3,.cfa.t3{border-color:color-mix(in srgb,var(--k) 60%,transparent);background:linear-gradient(90deg,color-mix(in srgb,var(--k) 24%,transparent),transparent 80%),#ffffff08}
+.cfr.t4,.cfa.t4{border-color:var(--k);background:linear-gradient(90deg,color-mix(in srgb,var(--k) 32%,transparent),transparent 85%),#ffffff0a;padding-top:11px;padding-bottom:11px}
+.cfr.hot::after,.cfa.hot::after,.cfa.t3::after,.cfa.t4::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 40%,rgba(255,255,255,.11) 50%,transparent 60%);background-size:250% 100%;animation:cfsh 3.8s linear infinite;pointer-events:none}
+@keyframes cfsh{from{background-position:180% 0}to{background-position:-80% 0}}
+.cfr.new{animation:cfin .55s cubic-bezier(.2,1.2,.4,1)}
+@keyframes cfin{from{opacity:0;transform:translateY(-10px) scale(.97)}}
+.cft{width:44px;height:60px;border-radius:7px;background:#222 center/cover;border:2px solid var(--k);display:block}
+.cfr.t4 .cft,.cfa.t4 .cft{width:48px;height:66px}
+.cfb{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;min-width:0}
+.cfp{font:800 10px/1 Outfit,sans-serif;letter-spacing:.1em;text-transform:uppercase;padding:4px 9px;border-radius:99px;color:var(--k);background:color-mix(in srgb,var(--k) 18%,transparent);border:1px solid color-mix(in srgb,var(--k) 50%,transparent)}
+.cfp.holo{color:#fff;background:linear-gradient(100deg,#ff7ac8,#7ad7ff,#a5f3a0);border-color:transparent;color:#111}
+.cfx{flex-basis:100%;font-size:14px;line-height:1.3}.cfn{color:var(--k)}
+.cfs{flex-basis:100%;font-size:12px;opacity:.65}
+.cfa2{font-size:12px;opacity:.55;white-space:nowrap;align-self:start;padding-top:4px}
+.cfaw .cfa{background-color:#14141a}
+.cfaw{position:fixed;top:136px;right:16px;display:grid;gap:10px;z-index:60;width:min(360px,calc(100vw - 32px));pointer-events:none}
+.cfa{grid-template-columns:48px 1fr;background:#14141a;pointer-events:auto;cursor:pointer;animation:cfain .45s cubic-bezier(.2,1.1,.4,1);box-shadow:0 10px 30px -12px #000}
+.cfa.out{animation:cfaout .35s ease-in forwards}
+@keyframes cfain{from{opacity:0;transform:translateX(40px)}}
+@keyframes cfaout{to{opacity:0;transform:translateX(40px)}}
+@media(max-width:600px){.cfaw{top:70px;right:10px;left:10px;width:auto}}
+</style>`);
+function homeGadgetsHTML(){if(!S.user||S.guest||!S.gdOK)return '';
+  const act_=(S.gd||[]).filter(g=>g.enabled&&gdOwn(g));if(!act_.length)return '';
+  return `<div class="hgd"><div class="hgdt">Gadgets in use</div>${act_.map(g=>`<div class="hgdi" style="--k:${(GK[g.kind]||['#fff'])[0]}"><span class="gdb">${gdIcon(g)}</span><span class="hgdn"><b>${esc(g.name)}</b><small>${esc(gdEff(g))} · ${gdLeft(gdOwn(g))}</small></span></div>`).join('')}</div>`}
+{const _hg=views.home;views.home=function(){const r=_hg.apply(this,arguments);
+  const put=()=>{try{app.querySelector('.hgd')?.remove();const h=homeGadgetsHTML(),side=app.querySelector('.hero .side');if(h&&side)side.insertAdjacentHTML('beforeend',h)}catch(e){console.error(e)}};
+  put();
+  if(S.user&&!S.guest&&(!S.gdOK||!S.ug||Date.now()-(S.gdAt||0)>30000)){S.gdAt=Date.now();gdLoad().then(()=>{if(cur()==='home'&&!document.querySelector('.ov.rv'))put()}).catch(()=>{})}
+  return r}}
+
+/* ===== v18: shop host tools: disable everything for sale in one click, restore, gadget ON/OFF ===== */
+const OFFK='oz_shop_off';
+const offSnap=()=>{try{return JSON.parse(localStorage.getItem(OFFK)||'null')}catch(e){return null}};
+const rawRpc=(fn,a)=>Promise.resolve(sb.rpc(fn,a)).then(r=>{if(r.error)throw r.error;return r.data});
+const SHK={
+  packs:{label:'Packs',list:()=>S.sp||[],set:(p,en)=>rawRpc('host_save_pack_type',{p_id:p.id,p_data:{enabled:en}})},
+  cards:{label:'Cards',list:()=>S.shl||[],set:(l,en)=>rawRpc('host_save_shop_card',{p_id:l.id,p_data:{enabled:en}})},
+  gadgets:{label:'Gadgets',list:()=>S.gdOK?(S.gd||[]):[],set:(g,en)=>rawRpc('host_save_gadget',{p_id:g.id,p_name:g.name,p_icon:g.icon||'⚡',p_descr:g.descr||'',p_kind:g.kind,p_value:+g.value||1,p_price:g.price,p_duration:g.duration_min||0,p_enabled:en,p_sort:g.sort||0})}};
+const shOn=k=>SHK[k].list().filter(x=>x.enabled).length;
+function shopQuickHTML(){const snap=offSnap(),sn=snap?(snap.packs||[]).length+(snap.cards||[]).length+(snap.gadgets||[]).length:0,tot=shOn('packs')+shOn('cards')+shOn('gadgets'),w=S.soff;
+  const b=(k,l,n)=>`<button class="sm ${w===k?'dng':''}" data-a="shoffall" data-w="${k}" ${n?'':'disabled'}>${w===k?'Confirm: disable '+n:l+' ('+n+' on)'}</button>`;
+  return `<section class="panel"><h3>Quick controls</h3><p class="mu">Turn things off for sale in one click. Restore only switches back on what these buttons turned off.</p>
+  <div class="row" style="margin:0"><button class="${w==='all'?'dng':'pri'}" data-a="shoffall" data-w="all" ${tot?'':'disabled'}>${w==='all'?'Confirm: disable all '+tot+' items':'Disable everything for sale ('+tot+' on)'}</button>${b('packs','Only packs',shOn('packs'))}${b('cards','Only cards',shOn('cards'))}${b('gadgets','Only gadgets',shOn('gadgets'))}<button class="sm" data-a="shrestore" ${sn?'':'disabled'}>Restore ${sn||''} I turned off</button></div></section>`}
+{const _pq=pShopTab;pShopTab=function(){const h=_pq.apply(this,arguments);if(!S.shopOK||!S.shcOK)return h;
+  return shopQuickHTML()+h}}
+{const _pg2=pGadgetsHTML;pGadgetsHTML=function(){return _pg2.apply(this,arguments).replace(/<button class="sm" data-a="gdedit" data-id="(\d+)">Edit<\/button>/g,(m,id)=>{const g=(S.gd||[]).find(x=>x.id===+id);return g?`<button class="sm ${g.enabled?'pri':''}" data-a="gden" data-id="${id}">${g.enabled?'ON':'OFF'}</button>`+m:m})}}
+Object.assign(act,{
+  gden:b=>{const g=(S.gd||[]).find(x=>x.id===+b.dataset.id);if(g)shGo(()=>SHK.gadgets.set(g,!g.enabled))},
+  shoffall:b=>{const w=b.dataset.w;if(S.soff!==w){S.soff=w;route();setTimeout(()=>{if(S.soff===w){S.soff=null;if(cur()==='panel')route()}},5000);return}
+    S.soff=null;const keys=w==='all'?['packs','cards','gadgets']:[w],snap=offSnap()||{packs:[],cards:[],gadgets:[]};let n=0;
+    shGo(async()=>{for(const k of keys){const on=SHK[k].list().filter(x=>x.enabled);
+        const res=await Promise.allSettled(on.map(x=>SHK[k].set(x,false)));
+        res.forEach((r,i)=>{if(r.status==='fulfilled'){n++;if(!(snap[k]||[]).includes(on[i].id))(snap[k]=snap[k]||[]).push(on[i].id)}})}
+      try{localStorage.setItem(OFFK,JSON.stringify(snap))}catch(e){}
+      if(!n)toast('Nothing was on.')},'Turned off for sale')},
+  shrestore:()=>{const snap=offSnap();if(!snap)return;
+    shGo(async()=>{let n=0;for(const k of ['packs','cards','gadgets']){const off=SHK[k].list().filter(x=>!x.enabled&&(snap[k]||[]).includes(x.id));
+        const res=await Promise.allSettled(off.map(x=>SHK[k].set(x,true)));n+=res.filter(r=>r.status==='fulfilled').length}
+      try{localStorage.removeItem(OFFK)}catch(e){}},'Restored what you turned off')}
+});
 
 /* first render happens last, so every view override above is already in place (fixes opening #shop directly showing Home) */
 await route();setTimeout(bootHide,Math.max(0,1600-performance.now()));
