@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!--
 === CHECKPOINT LOG (keep this updated; paste it into a new chat if the talk runs out) ===
+[v26] DONE: Ascendant is always the rarest rarity and Exotic is always #2 (right below it), everywhere (Collection order, filters, panel). Custom rarities now also place by their Order value instead of falling below common. No SQL.
 [v25] FIXED: "violates check constraint oz_rarities_style_check" when saving a rarity (new styles are now kept in settings if the DB refuses them; run fix-rarity-style.sql to fix the DB for good). ADDED: 8 new card styles (Orbiting border, Pulse rings, Rising embers, Lightning, Glitch, Color mist, Sweeping beam, Swirl); every style now follows the rarity color. NEEDS: fix-rarity-style.sql (optional)
 [v20] DONE: MRK tier (market, no #), LTD + MRK showcase on top of Collection and Cards, "New cards" button + window (strip removed), community pulls errors shown to hosts. NEEDS: fix-pulls.sql
 [v24] DONE: Recently added list (Cards strip + New cards window) = last 7 days (setting new_card_days) and shows up to 20 cards; the small JUST ADDED tag on cards stays 1 hour. No SQL.
@@ -1145,7 +1146,8 @@ const isLim=c=>!!c&&c.rarity==='limited';
 /* market cards are their own unnumbered tier (MRK), like limited (LTD) */
 const isMrk=c=>!!c&&!isLim(c)&&(/^(market|mrk)$/i.test(c.rarity)||/^market$/i.test((((typeof S!=='undefined'&&S.rar)||{})[c.rarity]||{}).label||''));
 const tierTag=c=>isLim(c)?'LTD':isMrk(c)?'MRK':'';
-const rarKey=r=>{const i=RORD.indexOf(r);return i>=0?i:100+(RAR.length-RAR.indexOf(r))};
+let _rk='',_ro=[];
+const rarKey=r=>{const k=RAR.join('|');if(k!==_rk){_rk=k;_ro=RAR.slice().reverse();const g=_ro.indexOf('godlike'),l=_ro.indexOf('limited');if(g>=0&&l>=0&&l<g){_ro[g]='limited';_ro[l]='godlike'}}const i=_ro.indexOf(r);return i>=0?i:999};
 let _plSrc=null,_plLen=-1,_plSig='',PL={map:new Map(),order:[]};
 const plReset=()=>{_plSrc=null};
 function plGet(){const cs=(typeof S!=='undefined'&&S.cards)||[];
@@ -2171,7 +2173,12 @@ const rr=id=>S.rar[id]||{id,label:id,color:'#9aa0a6',weight:0,points:0,fx:0,styl
 const rl=id=>esc(rr(id).label);
 const ink=h=>{const n=parseInt(h.slice(1),16);return ((n>>16)*299+((n>>8)&255)*587+(n&255)*114)/1000<95?'#fff':'#000'};
 function applyRar(list){
-  list=list.slice().sort((a,b)=>a.sort-b.sort||a.id.localeCompare(b.id));
+  /* v26: Ascendant is always the rarest, Exotic is always right below it */
+  list=list.map(r=>({...r}));
+  {const pin=['exotic','ascendant'],isP=(r,n)=>String(r.id).toLowerCase()===n||String(r.label||'').toLowerCase()===n;
+   let top=Math.max(0,...list.filter(r=>!pin.some(n=>isP(r,n))).map(r=>+r.sort||0));
+   pin.forEach(n=>list.forEach(r=>{if(isP(r,n)){top+=10;r.sort=top}}))}
+  list=list.sort((a,b)=>a.sort-b.sort||a.id.localeCompare(b.id));
   S.rar=Object.fromEntries(list.map(r=>[r.id,{...r,weight:+r.weight,color:hex(r.color)?r.color:'#9aa0a6'}]));
   RAR.splice(0,RAR.length,...list.map(r=>r.id));
   for(const id of RAR){const s=document.documentElement.style;s.setProperty('--rar-'+id,S.rar[id].color);s.setProperty('--ink-'+id,ink(S.rar[id].color))}
