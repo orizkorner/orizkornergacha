@@ -1098,7 +1098,7 @@ function renderNav(){
 
 const views={
   home(){
-    const st=S.st,n=st.packs,full=n>=st.max;
+    const st=S.st,n=st.packs,full=(+n||0)+(+st.bank||0)>=(st.cap||st.max);
     const uniq=new Set(S.inv.map(r=>r.card_id)).size,holo=S.inv.filter(r=>r.holo).length,tot=S.inv.reduce((a,r)=>a+r.count,0),T=S.cards.length||1;
     app.innerHTML=`<section class="panel hero"><div><div class="mu">PACKS AVAILABLE</div><div class="big">${n}<small> /${st.max}</small></div><p class="mu">One pack every ${Math.round(((S.cfg||{}).pack_interval||600)/60)} minutes, up to ${st.max} stored. Packs are earned on the server even while you're away.</p></div>
     <div class="packs${n>=1?' click':''}" ${n>=1?'role="button" tabindex="0" title="Click to open a pack" data-a="open" data-n="1"':''}>${packStack(n)}</div>
@@ -3365,7 +3365,7 @@ function nrcTick(){
   const c=document.getElementById('nrp');if(c)c.style.strokeDashoffset=(NRC*(1-Math.min(1,Math.max(0,1-s/iv)))).toFixed(2)}
 function nrcInstall(){
   if(S.guest||!S.st)return;const side=app.querySelector('.hero .side');if(!side)return;
-  const full=S.st.packs>=S.st.max,pill=side.querySelector('.pill');
+  const full=(+S.st.packs||0)+(+S.st.bank||0)>=(S.st.cap||S.st.max),pill=side.querySelector('.pill');
   const w=document.createElement('div');w.innerHTML=nrcHTML(full);const el=w.firstElementChild;
   if(pill)pill.replaceWith(el);else side.prepend(el);
   nrcTick()}
@@ -3986,6 +3986,7 @@ window.addEventListener('hashchange',gdPopClose);
 /* top bar: two tidy groups (links left, account stuff right); gadget icons removed from it */
 {const _rn3=renderNav;renderNav=function(){_rn3.apply(this,arguments);try{
   nav.querySelector('#navgd')?.remove();
+  try{const st=S.st;if(st&&st.cap>st.max){const pl=[...nav.querySelectorAll('.pill')].find(x=>/^Packs/.test(x.textContent));if(pl)pl.textContent='Packs '+((+st.packs||0)+(+st.bank||0))+' / '+st.cap}}catch(e){}
   const sp=nav.querySelector(':scope>.sp');
   if(sp&&!nav.querySelector(':scope>.navr')){const L=document.createElement('div'),R=document.createElement('div');L.className='navl';R.className='navr';let seen=false;
     for(const n of [...nav.childNodes]){if(n===sp){seen=true;continue}(seen?R:L).append(n)}
