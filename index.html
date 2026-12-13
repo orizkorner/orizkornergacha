@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <!--
 === CHECKPOINT LOG (keep this updated; paste it into a new chat if the talk runs out) ===
+[v15] DONE: bitcoins on profiles (reads wallets via oz_wallets RPC when the table is private; missing wallet = 0; own balance always loaded). NEEDS: run shop-v15.sql once
+      DONE: holo value is now 1.5x (was 3x), editable in Panel > Drops & points > Holo value (setting key holo_mult). Applies to points, leaderboard, profile best cards, trading values, selling
+      DONE: Home main pack has the round NEXT PACK clock (ring fills as the next pack gets closer)
+      DONE: Leaderboard and Clans reload profiles, clans, wallets and scores every time you open them
 [v11] DONE: Quests tab + Panel > Quests, Suggest a card + Panel > Suggestions, Photo dump (Panel > Cards),
             simpler events, tab-switch lag fixed, clans need 10,000 points (run shop-v12.sql), "Unknown setting" fixed (settings now use oz_kv). NEEDS: run shop-v11.sql once
 Project: card-collecting site (Supabase + single index.html). Database changes live in shop-v8.sql (run once).
@@ -169,6 +173,39 @@ td img{width:28px;height:28px;border-radius:6px;vertical-align:middle;margin-rig
 @keyframes szr{0%,100%{box-shadow:0 0 22px #ff6b6b}17%{box-shadow:0 0 22px #ffd35c}33%{box-shadow:0 0 22px #5cff9a}50%{box-shadow:0 0 22px #5ce8ff}67%{box-shadow:0 0 22px #6b83ff}83%{box-shadow:0 0 22px #e05cff}}
 @media(prefers-reduced-motion:reduce){.card.sty-glow,.card.sty-rainbow,.card.sty-shine .art::after{animation:none}}
 .panel h3 .pav{vertical-align:middle}
+/*DUELS-CSS*/
+.dpg{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}@media(max-width:900px){.dpg{grid-template-columns:1fr}}
+.dhd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.dhd span{display:flex;gap:6px}
+.dbox{border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0;min-height:140px}.dbig{padding:14px 26px;font-size:17px}
+.dfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.dnm{text-align:center;border:1px solid var(--line);border-radius:10px;padding:10px;margin:10px 0}.dnm b{display:block}
+.dgr{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}@media(max-width:600px){.dgr{grid-template-columns:repeat(3,1fr)}}
+.dres{font-size:12px;padding:3px 9px;border-radius:6px;border:1px solid var(--line)}.dres.W{color:#4ade80;border-color:#4ade80}.dres.L{color:#f87171;border-color:#f87171}
+.dinv{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}.dpgr{justify-content:center;align-items:center;margin-top:10px}
+.dcd{--r:#9aa0a6;border:3px solid var(--r);border-radius:12px;background:linear-gradient(180deg,#15151a,#08080a);padding:5px;display:flex;flex-direction:column;gap:3px;font-size:10px;min-width:0;position:relative;aspect-ratio:3/4.2;overflow:hidden;box-shadow:0 0 14px color-mix(in srgb,var(--r) 40%,transparent);transition:transform .15s,box-shadow .15s}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:4px;font-weight:800;font-size:12px;padding:2px 6px;border-radius:6px;border:1px solid color-mix(in srgb,var(--r) 55%,#000);background:linear-gradient(180deg,color-mix(in srgb,var(--r) 20%,#141418),#0b0b0d)}
+.dh i{font-style:normal;font-size:8px;background:var(--r);color:#000;border-radius:4px;padding:1px 5px}.dh u{text-decoration:none;font-size:8px;color:#4ade80}
+.da{flex:1;min-height:22px;border-radius:6px;border:2px solid var(--r);box-shadow:inset 0 0 0 2px #000,inset 0 -20px 24px -12px #000b;display:grid;place-items:center;font-size:28px;overflow:hidden;color:color-mix(in srgb,var(--r) 70%,#fff);text-shadow:0 0 18px var(--r)}.da img{width:100%;height:100%;object-fit:cover}
+.dcd .dnm{border:1px solid color-mix(in srgb,var(--r) 50%,#000);background:linear-gradient(180deg,#0b0b0d,color-mix(in srgb,var(--r) 18%,#0b0b0d));border-radius:6px;padding:3px 4px;margin:0;text-align:center;line-height:1.15}
+.dcd .dnm b{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dcd .dnm em{font-style:normal;color:color-mix(in srgb,var(--r) 60%,#fff);font-weight:700;font-size:9px}
+.dcd p{margin:0;color:#b9bcc8;font-size:8.5px;line-height:1.2;max-height:3.6em;overflow:hidden;text-align:center}.ds{display:flex;justify-content:space-between;font-weight:800;font-size:12px}.ds span:first-child{color:#ffa94d}.ds span:last-child{color:#ff6b81}
+.dcd.off{opacity:.35}.dcd.mc{animation:mg 2s infinite alternate}@keyframes mg{to{box-shadow:0 0 20px var(--r)}}
+.dcd.back{background:#0b0b0d;border-color:#ffffff40;display:grid;place-items:center;box-shadow:none}.dcd.back::before{content:'';width:52%;aspect-ratio:1;border-radius:50%;background:var(--face) center/cover;border:2px solid #f2f2f3;box-shadow:0 0 14px rgba(255,255,255,.35)}
+.dcd.back small,.dpile2 small{position:absolute;top:4px;font-size:8px;color:var(--mu)}.dcd.back b{position:absolute;bottom:5px;font-size:13px}.dcd.back.sm{width:44px;margin-left:-14px}
+.dgm{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:16px;align-items:start}@media(max-width:900px){.dgm{grid-template-columns:1fr}}
+#dbd{display:flex;flex-direction:column;gap:10px;min-width:0;position:relative}.dpl{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 16px;margin:0}.dpl.act{border-color:#fff;box-shadow:0 0 22px rgba(255,255,255,.25)}.dpl.hl{border-color:#fff;outline:2px dashed #ffffffaa;cursor:crosshair}
+.lf{color:#ff6b81;font-weight:800}.dia{color:#8ab4ff;letter-spacing:1px}.dia s{text-decoration:none;opacity:.3}.dbg{background:linear-gradient(#fff,#cfcfd4);color:#09090a;font-weight:800;font-size:11px;padding:3px 10px;border-radius:999px}
+.dbk{display:flex;margin-left:auto;padding-left:14px}.dpile{display:flex;gap:8px;align-items:flex-end}.dpile .dcd.back{width:62px}.dpile2{position:relative;width:62px;aspect-ratio:3/4.2;border:2px dashed var(--line);border-radius:10px;display:grid;place-items:center}.dpile2 b{position:absolute;bottom:5px}
+.drow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-width:760px;width:100%;margin:0 auto}
+.dsl{aspect-ratio:3/4.2;border:1px solid #ffffff14;border-radius:12px;background:#ffffff05;display:flex;position:relative}.dsl .dcd{flex:1;aspect-ratio:auto}.dsl:hover{z-index:4}.dsl .dcd:hover{transform:scale(1.15);z-index:4}
+.dsl.hl{border:2px dashed #fff9;background:#ffffff14;cursor:pointer;animation:dp 1s infinite alternate}@keyframes dp{to{background:#ffffff30}}.dd{margin:auto;color:#ffffffaa;font-size:12px}
+.dsl[data-dg]{cursor:grab;touch-action:none}.dsl[data-dg] .dcd{border-color:#4ade80;box-shadow:0 0 16px #4ade8077}.dsl.atkr .dcd{box-shadow:0 0 24px #fff}
+.dmid{display:flex;justify-content:space-between;gap:10px;border-top:1px dashed #ffffff22;border-bottom:1px dashed #ffffff22;padding:7px 4px;max-width:760px;width:100%;margin:0 auto;font-weight:700}
+.dbot{display:flex;gap:12px;align-items:flex-end;justify-content:space-between;min-height:190px;padding-top:30px}.dhand{display:flex;gap:8px;flex:1;flex-wrap:wrap}.dhand .dcd{width:112px;flex:none;cursor:pointer;touch-action:none}.dhand .dcd:hover{transform:translateY(-22px) scale(1.35);z-index:6}
+.dcd.dim{opacity:.5}.dcd.sel{transform:translateY(-14px);box-shadow:0 0 20px #fff}.dghost{position:fixed;z-index:3000;pointer-events:none;transform:rotate(4deg) scale(1.15);opacity:.92}
+.dline{position:fixed;inset:0;width:100vw;height:100vh;z-index:3000;pointer-events:none}.dline line{stroke:#ffd166;stroke-width:4;stroke-dasharray:10 7;stroke-linecap:round}
+.dbar{position:sticky;bottom:0;z-index:20;display:flex;gap:12px;align-items:center;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:rgba(10,10,12,.94);backdrop-filter:blur(10px)}.dbar #dinfo{flex:1;font-size:13px;line-height:1.35}.dbar .ok{color:#4ade80}
+.dchat{position:sticky;top:12px;display:flex;flex-direction:column;gap:8px}#dcm{height:300px;overflow:auto;font-size:13px}#dcm div{margin-bottom:5px;word-break:break-word}.dchat input{flex:1;min-width:0}
+.dres2{position:fixed;inset:0;background:#000b;display:grid;place-items:center;z-index:2000}.dres2 .panel{text-align:center;padding:30px 40px;margin:0}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
@@ -770,6 +807,18 @@ main.pgin{animation:pgIn .14s ease-out}
 .lwb .big{font-size:18px;font-weight:800}
 .lwb .row{justify-content:center;margin:18px 0 0}
 </style>
+<style id="v15css">
+.nrc{position:relative;width:180px;height:180px;margin:0 auto 14px;border-radius:50%;background:radial-gradient(circle at 50% 38%,#18305a,#0d1b36 72%);box-shadow:0 0 0 1px rgba(130,175,255,.10),0 10px 32px rgba(30,80,170,.35),inset 0 0 26px rgba(70,130,255,.14)}
+.nrc svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.nrc .nrt{fill:none;stroke:rgba(150,190,255,.10);stroke-width:9}
+.nrc .nrp{fill:none;stroke:url(#nrg);stroke-width:9;stroke-linecap:round;stroke-dasharray:540.35;transition:stroke-dashoffset 1s linear;filter:drop-shadow(0 0 6px rgba(90,160,255,.45))}
+.nrc .nri{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.nrc small{font-size:12px;letter-spacing:.16em;color:#9fb4d8;font-weight:600}
+.nrc b{font-size:34px;line-height:1;color:#fff;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.nrc.full .nrp{transition:none}
+.nrc.full b{font-size:30px}
+@media(max-width:800px){.nrc{width:156px;height:156px}.nrc b{font-size:29px}}
+</style>
 </head>
 <body>
 <div id="bgp"></div>
@@ -1088,7 +1137,7 @@ setInterval(()=>{
 
 const IC={cards:'M6 3h9a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM20 7v12',shop:'M4 7h16l-1.5 12h-13zM9 7a3 3 0 0 1 6 0',clans:'M16 19v-1a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v1M10 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM20 19v-1a3 3 0 0 0-2.2-2.9',collection:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',trading:'M4 8h15m0 0l-4-4m4 4l-4 4M20 16H5m0 0l4-4m-4 4l4 4',duels:'M5 5l14 14M19 5L5 19',leaderboard:'M5 21V11M12 21V4M19 21v-7'};
 const ico=n=>`<svg class="ico" viewBox="0 0 24 24"><path d="${IC[n]}"/></svg>`;
-const tiles=()=>`<div class="tiles">${[['collection','Collection','Browse everything you own'],['trading','Trading','Swap cards with friends'],['duels','Duels · Beta','Switched off while we test'],['leaderboard','Leaderboard','See who is on top']].map(t=>`<a class="tile" href="#${t[0]}">${ico(t[0])}<b>${t[1]}</b><span>${t[2]}</span></a>`).join('')}</div>`;
+const tiles=()=>`<div class="tiles">${[['collection','Collection','Browse everything you own'],['trading','Trading','Swap cards with friends'],['duels','Duels · Beta','Play friends, bots &amp; players'],['leaderboard','Leaderboard','See who is on top']].map(t=>`<a class="tile" href="#${t[0]}">${ico(t[0])}<b>${t[1]}</b><span>${t[2]}</span></a>`).join('')}</div>`;
 function rarityPanel(){const own=new Set(S.inv.map(r=>r.card_id));
   return `<section class="panel"><h2>Rarity progress</h2>${RAR.slice().reverse().map(r=>{const all=S.cards.filter(c=>c.rarity===r),have=all.filter(c=>own.has(c.id)).length;
     return `<div class="rb" style="--c:var(--rar-${r})"><b style="color:var(--rar-${r})">${rl(r)}</b><div class="bar"><div style="width:${all.length?have/all.length*100:0}%"></div></div><span class="mu">${have} / ${all.length}</span></div>`}).join('')}</section>`}
@@ -1126,7 +1175,7 @@ function inspect(id,holo,special){
   el.innerHTML=`<div class="ib"><div class="stage"><div class="tilt">${card(c,{holo,special})}<div class="cbk">${esc(SITE_NAME)}</div></div><div class="row"><button class="sm" data-i="flip">Flip</button><button class="sm" data-i="reset">Reset</button><button class="sm" data-i="holo">${holo?'Show normal':'Show holo'}</button>${favBtn}</div></div>
   <div class="info"><button class="sm x" data-i="x">Close</button><h2>#${cnum(c)} ${esc(c.name)}</h2><span class="tag" style="--r:var(--rar-${c.rarity});color:var(--ink-${c.rarity})">${rl(c.rarity)}</span>
   ${c.subtitle?`<p class="mu">${esc(c.subtitle)}</p>`:''}
-  ${kv('Score value',`${pts(c).toLocaleString()} (${(pts(c)*3).toLocaleString()} as a holo)`)}
+  ${kv('Score value',`${pts(c).toLocaleString()} (${Math.round(pts(c)*HM()).toLocaleString()} as a holo)`)}
   ${kv('Drop chance',`${pct(o.p)} per card (${oneIn(o.p)}) · ${pct(o.pack)} per pack`)}
   ${kv('Holo chance',`${pct(o.h)} per drop (${oneIn(o.p*o.h)} per card)`)}
   ${limTag(c)?kv('Limited',limTag(c)):''}
@@ -1508,14 +1557,16 @@ async function fetchAll(t){let out=[],f=0;for(;;){const {data,error}=await sb.fr
 async function loadExtra(){
   try{const [r,u]=await Promise.all([sb.from('roles').select('*').order('id'),sb.from('user_roles').select('*')]);S.roles=r.error?[]:(r.data||[]);S.ur=u.error?[]:(u.data||[])}catch(e){S.roles=[];S.ur=[]}
 }
+/* holo value multiplier: Panel > Drops & points (default 1.5) */
+function HM(){try{let v=S.oc&&S.oc.holo_mult;if(typeof v==='string')v=JSON.parse(v);v=+v;if(Number.isFinite(v)&&v>0)return v}catch(e){}return 1.5}
 function calc(rows){
   const by=new Map(),uniq=new Set(),holoU=new Set();let total=0;
   rows.forEach(r=>{const e=by.get(r.card_id)||{h:0,n:0};r.holo?e.h+=r.count:e.n+=r.count;by.set(r.card_id,e);total+=r.count;uniq.add(r.card_id);if(r.holo)holoU.add(r.card_id)});
   let score=0;const best=[];
   for(const [id,e] of by){const c=S.byId[id];if(!c)continue;const p=pts(c);let k=0;
-    for(let i=0;i<e.h;i++){k++;score+=3*p/k}
+    for(let i=0;i<e.h;i++){k++;score+=HM()*p/k}
     for(let i=0;i<e.n;i++){k++;score+=p/k}
-    if(e.h)best.push({c,holo:true,v:3*p});if(e.n)best.push({c,holo:false,v:p})}
+    if(e.h)best.push({c,holo:true,v:Math.round(HM()*p)});if(e.n)best.push({c,holo:false,v:p})}
   best.sort((a,b)=>b.v-a.v||a.c.id-b.c.id);
   return {score:Math.round(score),uniq:uniq.size,holoU:holoU.size,total,best}
 }
@@ -1531,7 +1582,7 @@ async function loadScores(force){
 }
 const uPts=id=>S.sc?.[id]?.score||0;
 /* bitcoin balance: own balance always known; others only if the wallet table is readable */
-const btcOf=id=>{if(S.user&&id===S.user.id&&S.sw&&S.sw.coins!=null)return +S.sw.coins||0;if(!S.wal)return null;if(S.wal.has(id))return S.wal.get(id);return S.wal.size>1||(S.user&&S.wal.has(S.user.id)&&S.wal.size>1)?0:null};
+const btcOf=id=>{const me=S.user&&id===S.user.id;if(me&&S.sw&&S.sw.coins!=null)return +S.sw.coins||0;if(!S.wal)return null;if(S.wal.has(id))return S.wal.get(id);return S.walAll?0:null};
 const btcH=id=>{const v=btcOf(id);return v==null?'<span class="mu">—</span>':`<i class="coin"></i>${fmt(v)}`};
 const cStats=c=>{const ms=S.cm.filter(m=>m.clan_id===c.id);return {n:ms.length,pts:ms.reduce((a,m)=>a+uPts(m.user_id),0)}};
 const rchip=r=>`<i class="rolechip" style="--c:${safeC(r.color)}">${r.icon?esc(r.icon)+' ':''}${esc(r.name)}</i>`;
@@ -1552,7 +1603,7 @@ function lbRows(){
 views.leaderboard=async()=>{
   if(!S.sc||Date.now()-S.scAt>=60000){app.innerHTML='<p class="mu">Loading…</p>';await loadScores()}
   const P=PV(),me=S.user.id;
-  app.innerHTML=`<h2>Leaderboard</h2><p class="mu lbintro">Ranked by score: your first copy of a card is worth its rarity value (${RAR.map(r=>`${rl(r)} ${fmt(P[r])}`).join(', ')}), and every extra copy adds less: ½ for the 2nd, ⅓ for the 3rd, and so on. Holo copies count first and are worth 3×. Updates every minute.</p>
+  app.innerHTML=`<h2>Leaderboard</h2><p class="mu lbintro">Ranked by score: your first copy of a card is worth its rarity value (${RAR.map(r=>`${rl(r)} ${fmt(P[r])}`).join(', ')}), and every extra copy adds less: ½ for the 2nd, ⅓ for the 3rd, and so on. Holo copies count first and are worth ${HM()}×. Refreshes every time you open it.</p>
   <section class="panel lbsrch"><label class="mu" style="display:grid;gap:6px;font-size:13px">Search players<input id="lq" class="srch" style="max-width:none" placeholder="Username" value="${esc(S.lq)}"></label></section>
   ${S.guest?`<p class="mu">${S.profiles.length} players.</p>`:`<p>You're <a href="#profile" data-a="pview" data-id="${me}" style="color:#fff;font-weight:700">#${S.rk[me]||'?'}</a> of ${S.profiles.length} players.</p>`}<div id="lbl">${lbRows()}</div>`;
 };
@@ -1590,7 +1641,7 @@ views.profile=async()=>{
   ${editor}
   <h2 class="sec" style="margin-top:6px">Collection</h2>
   <div class="stats s6"><div class="stat"><b>${fmt(s.score)}</b>Points</div><div class="stat"><b class="btcv">${btcH(uid)}</b>Bitcoins</div><div class="stat"><b>${(s.uniq/T*100).toFixed(2)}%</b>Completion (${fmt(s.uniq)} / ${fmt(T)})</div><div class="stat"><b>${fmt(s.total)}</b>Cards owned</div><div class="stat"><b>${(s.holoU/T*100).toFixed(2)}%</b>Holo (${fmt(s.holoU)} / ${fmt(T)})</div><div class="stat"><b>${p.packs_opened!=null?fmt(p.packs_opened):'—'}</b>Packs opened</div></div>
-  <h2 class="sec">Best cards</h2>${s.best.length?`<div class="bcs">${s.best.slice(0,6).map(b=>`<div>${card(b.c,{holo:b.holo})}<div class="bpts">${fmt(b.v)} pts<small>${b.holo?'holo · 3× value':rl(b.c.rarity)}</small></div></div>`).join('')}</div>`:'<p class="mu">No cards yet.</p>'}
+  <h2 class="sec">Best cards</h2>${s.best.length?`<div class="bcs">${s.best.slice(0,6).map(b=>`<div>${card(b.c,{holo:b.holo})}<div class="bpts">${fmt(b.v)} pts<small>${b.holo?('holo · '+HM()+'× value'):rl(b.c.rarity)}</small></div></div>`).join('')}</div>`:'<p class="mu">No cards yet.</p>'}
   ${favCards.length?`<h2 class="sec">Favorite cards</h2><div class="bcs">${favCards.map(x=>card(x,{holo:hset.has(x.id)})).join('')}</div>`:mine?`<h2 class="sec">Favorite cards</h2><p class="mu">None picked yet. Use Edit profile to choose up to 6.</p>`:''}
   `;
 };
@@ -1651,7 +1702,7 @@ function pDropsTab(){
     <label>Holo chance per card (%)<input id="ds_holo" type="number" min="0" max="100" step="0.1" value="${+((cf.holo_chance??.08)*100).toFixed(3)}"></label>
     <label>Cards per pack<input id="ds_size" type="number" min="1" max="20" value="${cf.pack_size||5}"></label>
     <label>Minutes between free packs<input id="ds_int" type="number" min="1" value="${Math.round((cf.pack_interval||600)/60)}"></label></div></div></section>
-  <section class="panel"><h3>Point values</h3><p class="mu">Score for the first copy of a card. Extra copies add ½, ⅓, … of this, and holo copies count 3×. A card's own custom points (set in the Cards tab) override this.</p><div class="cform"><div class="fg">${RAR.map(r=>`<label>${r}<input id="dp_${r}" type="number" min="0" value="${pv[r]}"></label>`).join('')}</div></div></section>
+  <section class="panel"><h3>Point values</h3><p class="mu">Score for the first copy of a card. Extra copies add ½, ⅓, … of this, and holo copies count ${HM()}×. A card's own custom points (set in the Cards tab) override this.</p><div class="cform"><div class="fg">${RAR.map(r=>`<label>${r}<input id="dp_${r}" type="number" min="0" value="${pv[r]}"></label>`).join('')}</div></div></section>
   <div class="row"><button class="pri" data-a="xdsave">Save all</button></div>`;
 }
 
@@ -2217,12 +2268,253 @@ Object.assign(act,{
 });
 
 /* ---------- duels: beta ---------- */
-views.duels=()=>{app.innerHTML=`<h2>Duels <span class="bdg">BETA</span></h2><div class="panel"><h3>Duels are in beta</h3><p class="mu">We are still testing duels, so they are switched off for now. No cards are lost and nothing is waiting on you. They come back once they are ready.</p></div>`};
+/*DUELS-ENGINE-START*/
+const U_=(id,n,c,a,h,k,d,e)=>({id,n,t:'unit',c,a,h,k,d,e}),P_=(id,n,c,k,d,e,tg)=>({id,n,t:'spell',c,k,d,e,tg});
+const DC=[
+U_('tidal','Tidal Wave',5,3,6,'Crash','On play: 2 damage to all enemy units.','🌊'),
+U_('kills','Killstealer',4,2,6,'Finisher','Kills a unit: 3 damage to the enemy.','💀'),
+U_('psych','Psychopath Gambit',3,3,3,'Flying','Ignores blockers, hits the enemy directly.','🦅'),
+U_('shm','Superhatemeter',3,0,10,'Doomsday','3rd turn after played: destroy all enemy units and itself.','☢️'),
+U_('excr','Excruciation Chamber',2,3,2,'Trample','Excess damage goes to the enemy.','⛓️'),
+U_('citra','Citra',2,2,3,'Grow','Gains +1 attack each time it survives damage (max +3).','🌱'),
+U_('twi','Twilight',2,2,2,'Clutch','Survives the first hit that would destroy it, with 1 HP.','🌙'),
+U_('term','Terminux',2,2,3,'Fortify','Gains 1 HP at the start of your turn, even past its max.','🧬'),
+U_('shade','Cimmerian Shade',3,2,4,'Thorns','Units that attack it take 2 damage.','🌑'),
+U_('sacr','Sacrifice',3,1,3,'Sacrifice','On play: devour your weakest other unit, gain its stats.','🩸'),
+U_('sent','Sentinel',1,1,3,'Armor','Takes 1 less damage.','🛡️'),
+U_('imp','Swarm Imp',1,2,1,'Rush','Can attack the turn it is played.','👺'),
+U_('bat','Vampire Bat',2,2,2,'Lifesteal','Damage dealt heals you.','🦇'),
+U_('bomb','Bomber',2,1,1,'Deathblast','When it dies: 3 damage to the enemy.','💣'),
+U_('medic','Medic',2,1,3,'Mend','On play: heal yourself 4.','⚕️'),
+U_('twin','Twin Blade',3,2,2,'Double Strike','Attacks twice.','⚔️'),
+U_('arch','Archer',3,2,3,'Snipe','On play: 2 damage to the weakest enemy unit.','🏹'),
+U_('phx','Phoenix',4,3,2,'Rebirth','Returns once with 1 HP.','🔥'),
+U_('titan','Titan',6,6,6,'Intimidate','On play: enemy units skip their next attack.','🗿'),
+U_('drum','Drummer',3,1,4,'Rally','On play: other friendly units get +1 attack.','🥁'),
+U_('assn','Assassin',2,4,1,'Venom','Destroys any unit it damages.','🗡️'),
+P_('volt','Voltage (Hypno)',1,'Heal','Heal one of your units by 4 HP.','⚡','f'),
+P_('echo','Blood Echo',2,'Blood Pact','Lose 5 Life Points, gain 3 energy and draw 2 cards.','🩸'),
+P_('stars','Disordered Stars',2,'Spike','Deal 3 damage to a unit.','✨','a'),
+P_('fring','Gustavo Fring',2,'Draw Three','Draw 3 cards.','🧪'),
+P_('quant','Quanteuse Process',3,'Tremor','1 damage to every enemy unit for each enemy unit.','🌀'),
+P_('meteor','Meteor',4,'Meteor','2 damage to all enemy units and the enemy.','☄️'),
+P_('frenzy','Frenzy',1,'Frenzy','A friendly unit gets +2 attack.','😡','f'),
+P_('fort','Fortify',2,'Fortify','A friendly unit gets +2/+2.','🏰','f'),
+P_('ban','Banish',3,'Banish','Destroy an enemy unit.','🚫','e'),
+P_('surge','Surge',0,'Surge','Gain 2 energy this turn.','🔋'),
+P_('sip','Siphon',2,'Siphon','2 damage to the enemy, heal yourself 2.','🧛'),
+U_('knight','Gilded Knight',5,5,5,'Armor','Takes 1 less damage.','🤴'),
+U_('reaper','Void Reaper',6,5,4,'Venom','Destroys any unit it damages.','👁️'),
+U_('over','Overlord',8,8,8,'Annihilate','On play: destroy ALL enemy units.','👑'),
+P_('warp','Time Warp',3,'Time Warp','Gain 5 energy and draw 2 cards.','⏳'),
+P_('chain','Chain Lightning',2,'Chain','3 hits of 2 damage at random enemies (units or the face).','🌩️')];
+const RM={common:'sent imp volt frenzy surge bomb bat',uncommon:'twi term excr citra medic stars fort sip echo fring',rare:'shade psych sacr twin arch drum assn chain ban quant',epic:'tidal kills phx meteor',legendary:'shm titan knight',mythic:'reaper over warp'};
+for(const r in RM)RM[r].split(' ').forEach(id=>{DC.find(c=>c.id===id).r=r});
+const rnd=n=>Math.floor(Math.random()*n),shuf=a=>{for(let i=a.length;i>1;){const j=rnd(i--);[a[i],a[j]]=[a[j],a[i]]}return a};
+const chk=G=>{if(G.over)return;const a=G.life[0]<=0,b=G.life[1]<=0;if(a||b)G.over={w:a&&b?-1:a?1:0}};
+const hit=(G,s,n)=>{G.life[s]-=n;chk(G)},heal=(G,s,n)=>{G.life[s]=Math.min(30,G.life[s]+n)};
+const mkU=c=>({...c,u:1,b:c,at:c.a,hp:c.h,mh:c.h,sick:1,rb:c.k==='Rebirth'?1:0,cl:c.k==='Clutch'?1:0,gr:0,age:0,stun:0,left:c.k==='Double Strike'?2:1});
+const ev=(G,t,s,n,x)=>{(G.ev=G.ev||[]).push([t,s,n,x]);if(G.ev.length>4)G.ev.shift()};
+const rm=(G,s,i)=>{const u=G.bd[s][i];if(u){ev(G,'die',s,u.n);G.dis[s].push(u.b);G.bd[s][i]=null}};
+function dmgU(G,s,i,n){const u=G.bd[s][i];if(!u)return 0;if(u.k==='Armor')n=Math.max(0,n-1);u.hp-=n;if(u.k==='Grow'&&n>0&&u.hp>0&&u.gr<3){u.gr++;u.at++}return n}
+function sweep(G){let ch=1;while(ch){ch=0;for(let s=0;s<2;s++)for(let i=0;i<4;i++){const u=G.bd[s][i];if(u&&u.hp<=0){if(u.cl){u.cl=0;u.hp=1;ch=1;continue}if(u.rb){u.rb=0;u.hp=1;u.sick=1;ch=1;continue}rm(G,s,i);if(u.k==='Deathblast')hit(G,1-s,3);ch=1}}}chk(G)}
+function draw(G,s,n){while(n-->0){if(!G.deck[s].length){G.deck[s]=shuf(G.dis[s].map(x=>({...x})));G.dis[s]=[];if(!G.deck[s].length){hit(G,s,1);continue}}const c=G.deck[s].pop();if(G.hand[s].length>=8)G.dis[s].push(c);else G.hand[s].push(c)}}
+function newGame(d0,d1,n0,n1){const G={life:[20,20],en:[0,0],mx:[0,0],hand:[[],[]],deck:[shuf(d0.map(c=>({...c}))),shuf(d1.map(c=>({...c})))],dis:[[],[]],bd:[[null,null,null,null],[null,null,null,null]],turn:0,round:0,names:[n0,n1],over:null,msg:''};draw(G,0,4);draw(G,1,4);startTurn(G,0);return G}
+function startTurn(G,s){const o=1-s;G.turn=s;G.ts=Date.now();if(s===0)G.round++;G.mx[s]=Math.min(10,G.round+1);G.en[s]=G.mx[s];draw(G,s,1);
+ for(let i=0;i<4;i++){const u=G.bd[s][i];if(!u)continue;u.sick=0;u.left=u.stun?0:(u.k==='Double Strike'?2:1);u.stun=0;if(u.k==='Fortify')u.hp++;
+  if(u.k==='Doomsday'&&++u.age>=3){for(let j=0;j<4;j++)rm(G,o,j);u.hp=0;G.msg='Doomsday!'}}sweep(G)}
+const vt=(c,s)=>c.tg==='a'||(c.tg==='e'&&s===1)||(c.tg==='f'&&s===0);
+const hasT=(G,c,s)=>G.bd.some((r,x)=>vt(c,x===s?0:1)&&r.some(Boolean));
+function bf(G,s,slot,u){const o=1-s,en=G.bd[o];switch(u.k){
+ case'Crash':en.forEach((_,i)=>dmgU(G,o,i,2));break;
+ case'Mend':heal(G,s,4);break;
+ case'Snipe':{let b=-1;en.forEach((x,i)=>{if(x&&(b<0||x.hp<en[b].hp))b=i});if(b>=0)dmgU(G,o,b,2);break}
+ case'Rally':G.bd[s].forEach(x=>{if(x&&x!==u)x.at++});break;
+ case'Annihilate':en.forEach((_,i)=>rm(G,o,i));break;
+ case'Intimidate':en.forEach(x=>{if(x)x.stun=1});break;
+ case'Sacrifice':{let b=-1;G.bd[s].forEach((x,i)=>{if(x&&x!==u&&(b<0||x.hp<G.bd[s][b].hp))b=i});if(b>=0){const v=G.bd[s][b];u.at+=v.at;u.hp+=v.hp;u.mh+=v.hp;rm(G,s,b)}break}}}
+function spell(G,s,c,tg){const o=1-s,en=G.bd[o],t=tg&&G.bd[tg.s][tg.i];switch(c.k){
+ case'Heal':t.hp=Math.min(t.mh,t.hp+4);break;
+ case'Blood Pact':hit(G,s,5);G.en[s]+=3;draw(G,s,2);break;
+ case'Spike':dmgU(G,tg.s,tg.i,3);break;
+ case'Draw Three':draw(G,s,3);break;
+ case'Tremor':{const n=en.filter(Boolean).length;en.forEach((_,i)=>dmgU(G,o,i,n));break}
+ case'Meteor':en.forEach((_,i)=>dmgU(G,o,i,2));hit(G,o,2);break;
+ case'Frenzy':t.at+=2;break;
+ case'Fortify':t.at+=2;t.hp+=2;t.mh+=2;break;
+ case'Banish':t.hp=0;break;
+ case'Surge':G.en[s]+=2;break;
+ case'Time Warp':G.en[s]+=5;draw(G,s,2);break;
+ case'Siphon':hit(G,o,2);heal(G,s,2);break;
+ case'Chain':for(let k=0;k<3;k++){const l=en.map((x,i)=>x?i:-1).filter(i=>i>=0);const r=rnd(l.length+1);if(r<l.length)dmgU(G,o,l[r],2);else hit(G,o,2)}}}
+function play(G,s,hi,slot,tg){const c=G.hand[s][hi];if(!c||G.turn!==s||G.over||G.en[s]<c.c)return 0;
+ if(c.t==='unit'){if(slot==null||slot<0||slot>3||G.bd[s][slot])return 0}
+ else if(c.tg){if(!tg||!G.bd[tg.s]||!G.bd[tg.s][tg.i]||!vt(c,tg.s===s?0:1))return 0}
+ G.en[s]-=c.c;G.hand[s].splice(hi,1);ev(G,c.t==='unit'?'play':'cast',s,c.n,c.k);
+ if(c.t==='unit'){const u=mkU(c);if(c.k==='Rush')u.sick=0;G.bd[s][slot]=u;bf(G,s,slot,u)}else{spell(G,s,c,tg&&{s:tg.s,i:tg.i});G.dis[s].push(c)}
+ sweep(G);return 1}
+function attack(G,s,i,tg){const o=1-s,u=G.bd[s][i];if(!u||G.turn!==s||G.over||u.sick||u.left<1||!tg)return 0;const en=G.bd[o].some(Boolean);let t=null;
+ if(tg.f){if(en&&u.k!=='Flying')return 0}else{t=G.bd[o][tg.i];if(!t)return 0}
+ u.left--;
+ if(!t){hit(G,o,u.at);if(u.k==='Lifesteal')heal(G,s,u.at);ev(G,'atk',s,u.n,'the enemy')}
+ else{const hp0=t.hp,d=dmgU(G,o,tg.i,u.at);if(u.k==='Venom'&&d>0)t.hp=0;if(u.k==='Trample'&&u.at>hp0)hit(G,o,u.at-hp0);if(u.k==='Lifesteal')heal(G,s,d);const dead=t.hp<=0;dmgU(G,s,i,t.at+(t.k==='Thorns'?2:0));if(u.k==='Finisher'&&dead)hit(G,o,3);ev(G,'atk',s,u.n,t.n)}
+ sweep(G);return 1}
+function endTurn(G,s){if(G.over||G.turn!==s)return;G.msg='';if(s===1&&G.round>=20){G.over={w:G.life[0]===G.life[1]?-1:G.life[0]>G.life[1]?0:1};return}startTurn(G,1-s)}
+function botAtk(G,s=1){const o=1-s,en=G.bd[o].map((t,i)=>t&&{t,i}).filter(Boolean);let best=null;G.bd[s].forEach((u,i)=>{if(!u||u.sick||u.left<1)return;const op=[];
+ en.forEach(({t,i:j})=>{const kill=Math.max(0,u.at-(t.k==='Armor'?1:0))>=t.hp,die=t.at+(t.k==='Thorns'?2:0)>=u.hp;op.push({tg:{i:j},sc:(kill?3:0)-(die?2.5:0)+(u.at>0?.5:-5)+t.at*.1+Math.random()*.2})});
+ if(!en.length||u.k==='Flying')op.push({tg:{f:1},sc:en.length?1.2:4+u.at*.1});op.forEach(x=>{if(!best||x.sc>best.sc)best={i,tg:x.tg,sc:x.sc}})});return best&&best.sc>0?best:null}
+function botPick(G,s=1){const o=1-s;let best=null;G.hand[s].forEach((c,i)=>{if(c.c>G.en[s])return;let slot=null,tg=null;
+ if(c.t==='unit'){const f=[0,1,2,3].filter(j=>!G.bd[s][j]);if(!f.length)return;slot=f.find(j=>!G.bd[o][j])??f[0]}
+ else if(c.tg){const sd=c.tg==='f'?s:o,l=G.bd[sd].map((u,j)=>u&&{s:sd,i:j,u}).filter(Boolean);if(!l.length)return;
+  if(c.k==='Heal'){tg=l.find(x=>x.u.hp<x.u.mh);if(!tg)return}else tg=l.sort((a,b)=>(b.u.at+b.u.hp)-(a.u.at+a.u.hp))[0]}
+ else if(c.k==='Tremor'&&G.bd[o].filter(Boolean).length<2)return;
+ else if(c.k==='Blood Pact'&&G.life[s]<=8)return;
+ else if(c.k==='Draw Three'&&G.hand[s].length>5)return;
+ else if(c.k==='Surge'&&!G.hand[s].some(x=>x.c>G.en[s]&&x.c<=G.en[s]+2))return;
+ const sc=c.c+Math.random();if(!best||sc>best.sc)best={i,slot,tg,sc}});return best}
+const dOKids=(ids,by)=>{const l=ids.map(i=>by[i]);return l.every(Boolean)&&l.length===12&&l.reduce((a,c)=>a+c.c,0)<=36&&l.filter(c=>c.r==='legendary').length<=2&&l.filter(c=>c.r==='mythic').length<=1};
+const autoDeck=pool=>{const d=[];let e=0,lg=0,my=0;for(const c of shuf(pool.slice())){if(d.length>=12||e+c.c>36||(c.r==='legendary'&&lg>=2)||(c.r==='mythic'&&my>=1))continue;d.push(c.id);e+=c.c;lg+=c.r==='legendary';my+=c.r==='mythic'}return d};
+/*DUELS-ENGINE-END*/
+
+/*DUELS-UI-START*/
+const RC={common:'#9aa0a6',uncommon:'#22c55e',rare:'#4d9fff',epic:'#a855f7',legendary:'#f5b301',mythic:'#ff3b5c'};
+const dcards=()=>{let o={};try{o=JSON.parse((S.oc&&S.oc.duel_cards)||'{}')}catch(e){}return DC.map(c=>({...c,...(o[c.id]||{})})).filter(c=>!c.off)};
+const dby=()=>Object.fromEntries(dcards().map(c=>[c.id,c]));
+const dLS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
+const dDeck=()=>{const by=dby();let d=dLS('oz_duel_deck');if(!d||!d.ids||!dOKids(d.ids,by)){d={name:(d&&d.name)||'My Deck',ids:autoDeck(dcards())};dLS('oz_duel_deck',d)}return d};
+const cH=(c,o={})=>{const u=c.u,a=u?c.at:c.a,h=u?c.hp:c.h;return `<div class="dcd${c.r==='mythic'?' mc':''}${o.cls||''}" style="--r:var(--rar-${c.r},${RC[c.r]||RC.common})" ${o.at||''} ${o.src?`data-src="${o.src}"`:''}><div class="dh"><span>⚡${c.c}</span>${o.rdy?'<u>⚔ Ready</u>':''}<i>${c.t==='unit'?'UNIT':'SPELL'}</i></div><div class="da">${c.img?`<img src="${esc(c.img)}" alt="">`:esc(c.e||'✦')}</div><div class="dnm"><b>${esc(c.n)}</b><em>${esc(c.k)}</em></div><p>${esc(c.d)}</p>${c.t==='unit'?`<div class="ds"><span>⚔ ${a}</span><span>♥ ${h}</span></div>`:''}</div>`};
+let D=null,DE=null,DS=0,DH=[],DL={q:'',pg:1,rows:[]};
+const dStats=ids=>{const by=dby(),l=ids.map(i=>by[i]).filter(Boolean);return {e:l.reduce((a,c)=>a+c.c,0),u:l.filter(c=>c.t==='unit').length,s:l.filter(c=>c.t==='spell').length}};
+const dErr=e=>toast(/relation|does not exist|schema cache|function|oz_duel/i.test((e&&e.message)||'')?'Online duels need duels-online.sql run in Supabase first.':((e&&e.message)||'Something went wrong'),1);
+const iso=s=>new Date(Date.now()+s*1000).toISOString(),dn=id=>plainName(id),raw=id=>prof(id)?.username||'Someone';
+function dHist(){const me=S.user.id,l=(dLS('oz_duel_hist')||[]).map(h=>({...h,n:esc(h.o),a:h.a,b:h.b}));
+ DH.forEach(m=>{const i=m.p0===me?0:1,L=m.life||[0,0];l.push({n:dn(m.p0===me?m.p1:m.p0),a:L[i],b:L[1-i],r:Math.min(m.round||0,20),w:m.winner===me?'W':m.winner?'L':'D',t:Date.parse(m.updated_at)})});
+ l.sort((x,y)=>y.t-x.t);const ago=t=>{const m=(Date.now()-t)/6e4;return m<60?Math.max(1,m|0)+'m ago':m<1440?(m/60|0)+'h ago':(m/1440|0)+'d ago'};
+ return l.slice(0,12).map(h=>`<div class="item"><span><b>${h.n}</b> <span class="mu">♥ ${h.a} vs ${h.b} · ${h.r} rounds · ${ago(h.t)}</span></span><span class="dres ${h.w}">${h.w==='W'?'Won':h.w==='L'?'Lost':'Draw'}</span></div>`).join('')||'<p class="mu">No matches yet.</p>'}
+function dLive(){const q=DL.q.toLowerCase(),r=DL.rows.filter(m=>!q||(plainName(m.p0)+' '+plainName(m.p1)).toLowerCase().includes(q)),pc=Math.max(1,Math.ceil(r.length/5));DL.pg=Math.min(Math.max(1,DL.pg),pc);
+ return (r.slice((DL.pg-1)*5,DL.pg*5).map(m=>{const L=m.life||['?','?'];return `<div class="item"><span><b>${dn(m.p0)}</b> vs <b>${dn(m.p1)}</b> <span class="mu">♥ ${L[0]} vs ${L[1]} · round ${m.round||1}</span></span><button class="sm" data-a="dwatch" data-id="${m.id}">👁 Watch</button></div>`}).join('')||'<p class="mu">No live matches right now.</p>')+`<div class="row dpgr"><button class="sm" data-a="dpg" data-p="1">« First</button><button class="sm" data-a="dpg" data-p="${DL.pg-1}">‹ Prev</button><span class="mu">Page ${DL.pg} / ${pc} · ${r.length} results</span><button class="sm" data-a="dpg" data-p="${DL.pg+1}">Next ›</button><button class="sm" data-a="dpg" data-p="${pc}">Last »</button></div>`}
+views.duels=()=>{if(D){dShell();bRender();return}const dk=dDeck(),by=dby();let right;
+ if(DE){const st=dStats(DE.ids),ok=dOKids(DE.ids,by);right=`<div class="dhd"><h3>Edit deck</h3><span><button data-a="dauto">Auto-fill</button><button class="pri" data-a="dsave" ${ok?'':'disabled'}>Save</button><button data-a="dcancel">Cancel</button></span></div><p class="mu">${DE.ids.length}/12 cards · ${st.e}/36 energy · max 2 legendary, 1 mythic</p><div class="dgr">${dcards().map(c=>cH(c,{cls:DE.ids.includes(c.id)?' on':' off',at:`data-a="dtog" data-id="${c.id}"`})).join('')}</div>`}
+ else{const st=dStats(dk.ids);right=`<div class="dhd"><h3>Your deck</h3><span><button data-a="dcust">Customize</button><button data-a="dedit">Edit deck</button></span></div><div class="dnm"><b>${esc(dk.name)}</b><span class="mu">1 of 1 decks</span></div><div class="dgr">${dk.ids.map(i=>cH(by[i])).join('')}</div><p class="mu">${st.e} / 36 energy · ${st.u} units, ${st.s} spells</p>`}
+ app.innerHTML=`<h2>Duels <span class="bdg">BETA</span></h2><div id="dinv"></div><div class="dpg"><section class="panel"><h3>Play</h3><div class="dbox"><button class="pri dbig" data-a="dfind">${DS?'Searching… (cancel)':'Find a match'}</button><p class="mu" id="dqn">${DS?'Waiting for another player…':'You’ll be paired with another player who is looking for a match.'}</p></div><div class="dfoot"><span class="mu">Or practice against a simple bot that plays right away.</span><button data-a="dbot">🤖 Play the bot</button></div></section><section class="panel">${right}</section></div>
+ <div class="dpg"><section class="panel"><h3>Challenge a player</h3><input id="dsq" placeholder="Search players by name" autocomplete="off"><div id="dsr"><p class="mu">Type at least 2 letters of a name.</p></div></section><section class="panel"><h3>Live matches</h3><input id="dlq" placeholder="Find a match by player name" autocomplete="off" value="${esc(DL.q)}"><div id="dlm">${dLive()}</div></section></div>
+ <section class="panel"><h3>Match history</h3><div id="dhist">${dHist()}</div></section>`;dPoll()};
+document.addEventListener('input',e=>{if(e.target.id==='dsq'){const q=e.target.value.trim().toLowerCase();$('#dsr').innerHTML=q.length<2?'<p class="mu">Type at least 2 letters of a name.</p>':((S.profiles||[]).filter(p=>p.id!==S.user.id&&plainName(p.id).toLowerCase().includes(q)).slice(0,8).map(p=>`<div class="item"><b>${dn(p.id)}</b><button class="sm pri" data-a="dchal" data-id="${p.id}">Challenge</button></div>`).join('')||'<p class="mu">No players found.</p>')}
+ if(e.target.id==='dlq'){DL.q=e.target.value;DL.pg=1;$('#dlm').innerHTML=dLive()}});
+act.dpg=b=>{DL.pg=+b.dataset.p;$('#dlm').innerHTML=dLive()};
+act.dcust=()=>{const d=dDeck(),n=prompt('Deck name',d.name);if(n&&n.trim()){d.name=n.trim().slice(0,30);dLS('oz_duel_deck',d);route()}};
+act.dedit=()=>{DE={ids:dDeck().ids.slice()};route()};act.dcancel=()=>{DE=null;route()};act.dauto=()=>{DE.ids=autoDeck(dcards());route()};
+act.dtog=b=>{const i=DE.ids.indexOf(b.dataset.id);if(i>=0)DE.ids.splice(i,1);else{const by=dby(),c=by[b.dataset.id],l=DE.ids.map(x=>by[x]);if(DE.ids.length>=12)return toast('Decks hold 12 cards.',1);if(dStats(DE.ids).e+c.c>36)return toast('Over the 36 energy limit.',1);if(c.r==='mythic'&&l.some(x=>x.r==='mythic'))return toast('Only 1 mythic per deck.',1);if(c.r==='legendary'&&l.filter(x=>x.r==='legendary').length>=2)return toast('Only 2 legendary per deck.',1);DE.ids.push(c.id)}route()};
+act.dsave=()=>{const d=dDeck();d.ids=DE.ids;dLS('oz_duel_deck',d);DE=null;toast('Deck saved');route()};
+/* ---- online ---- */
+async function dStartOnline(opp,oppIds,kind){const me=S.user.id,by=dby(),mine=dDeck().ids.map(i=>by[i]),th=(oppIds||[]).map(i=>by[i]).filter(Boolean),sw=Math.random()<.5,p0=sw?me:opp,p1=sw?opp:me;
+ const G=newGame(sw?mine:th,sw?th:mine,raw(p0),raw(p1)),{data,error}=await sb.from('oz_duel_matches').insert({p0,p1,state:G,seq:0,kind}).select('id').single();if(error){dErr(error);return null}return data.id}
+async function dOpen(id,spec){const me=S.user.id,{data:r,error}=await sb.from('oz_duel_matches').select('*').eq('id',id).single();if(error||!r)return dErr(error||{message:'Match not found'});
+ D={G:r.state,id,seq:r.seq,online:1,p:[r.p0,r.p1],sel:null,spec:!!spec||(r.p0!==me&&r.p1!==me),me:0};if(!D.spec)D.me=r.p0===me?0:1;DS=0;dMount()}
+act.dwatch=b=>dOpen(+b.dataset.id,true);
+act.dfind=async()=>{if(DS){DS=0;try{await sb.from('oz_duel_queue').delete().eq('user_id',S.user.id)}catch(e){}return route()}
+ const dk=dDeck();if(!dOKids(dk.ids,dby()))return toast('Fix your deck first.',1);
+ try{const {data,error}=await sb.rpc('oz_duel_find',{p_deck:dk.ids});if(error)return dErr(error);
+  if(data&&data.opp){const id=await dStartOnline(data.opp,data.deck,'random');if(id)dOpen(id)}else{DS=Date.now();route()}}catch(e){dErr(e)}};
+act.dchal=async b=>{const dk=dDeck();if(!dOKids(dk.ids,dby()))return toast('Fix your deck first.',1);const {error}=await sb.from('oz_duel_invites').insert({from_user:S.user.id,to_user:b.dataset.id,from_deck:dk.ids});if(error)return dErr(error);toast('Challenge sent! The match starts when they accept.')};
+act.dinvno=async b=>{await sb.from('oz_duel_invites').update({status:'declined'}).eq('id',+b.dataset.id);dPoll()};
+act.dinvcx=async b=>{await sb.from('oz_duel_invites').delete().eq('id',+b.dataset.id);dPoll()};
+act.dinvok=async b=>{const dk=dDeck();if(!dOKids(dk.ids,dby()))return toast('Fix your deck first.',1);
+ const {data:iv}=await sb.from('oz_duel_invites').update({status:'accepted'}).eq('id',+b.dataset.id).eq('status','pending').select('*');if(!iv||!iv.length)return toast('That challenge is gone.',1);
+ const id=await dStartOnline(iv[0].from_user,iv[0].from_deck,'friend');if(id){await sb.from('oz_duel_invites').update({match_id:id}).eq('id',iv[0].id);dOpen(id)}};
+act.dresume=b=>dOpen(+b.dataset.id);
+async function dPoll(){clearTimeout(dPoll.t);if(cur()!=='duels'||S.guest)return;if(D){dPoll.t=setTimeout(dPoll,3000);return}const me=S.user.id;
+ try{const [m,iv,lv,hs]=await Promise.all([sb.from('oz_duel_matches').select('id,seq,created_at').eq('status','active').or(`p0.eq.${me},p1.eq.${me}`).gt('updated_at',iso(-180)).order('id',{ascending:false}).limit(1),
+  sb.from('oz_duel_invites').select('*').or(`from_user.eq.${me},to_user.eq.${me}`).eq('status','pending').gt('created_at',iso(-600)),
+  sb.from('oz_duel_matches').select('id,p0,p1,life:state->life,round:state->round').eq('status','active').gt('updated_at',iso(-600)).order('updated_at',{ascending:false}).limit(60),
+  sb.from('oz_duel_matches').select('p0,p1,winner,updated_at,life:state->life,round:state->round').eq('status','finished').or(`p0.eq.${me},p1.eq.${me}`).order('id',{ascending:false}).limit(10)]);
+  if(m.error)return dErr(m.error);if(cur()!=='duels'||D)return;
+  const cur_=m.data&&m.data[0];if(cur_&&cur_.seq===0&&Date.now()-Date.parse(cur_.created_at)<30000)return dOpen(cur_.id);
+  if(DS&&Date.now()-DS>120000){DS=0;sb.from('oz_duel_queue').delete().eq('user_id',me);route();return toast('No one was found. Try again later.',1)}
+  $('#dinv').innerHTML=(cur_?`<section class="panel dinv"><span>You have a match in progress.</span><button class="pri sm" data-a="dresume" data-id="${cur_.id}">Resume match</button></section>`:'')+(iv.data||[]).map(x=>x.to_user===me?`<section class="panel dinv"><span><b>${dn(x.from_user)}</b> challenged you to a duel.</span><span><button class="pri sm" data-a="dinvok" data-id="${x.id}">Accept</button> <button class="sm" data-a="dinvno" data-id="${x.id}">Decline</button></span></section>`:`<section class="panel dinv"><span>Waiting for <b>${dn(x.to_user)}</b> to accept…</span><button class="sm" data-a="dinvcx" data-id="${x.id}">Cancel</button></section>`).join('');
+  DL.rows=lv.data||[];DH=hs.data||[];$('#dlm').innerHTML=dLive();$('#dhist').innerHTML=dHist()}catch(e){console.error(e)}
+ dPoll.t=setTimeout(dPoll,DS?1500:3000)}
+/* ---- battle ---- */
+const DEF='Drag a card from your hand onto the board to play it. Drag from one of your ⚔ ready units to attack. End your turn when you are done.';
+const QP=['gg','nice one','hmm…','good luck!','beep boop','oh no','my turn soon 😈'];
+const dNC=f=>b=>{if(D&&D.nc&&Date.now()-D.nc<150)return;f(b)};
+act.dbot=()=>{const by=dby(),mine=dDeck().ids.map(i=>by[i]),bot=autoDeck(dcards()).map(i=>by[i]);D={G:newGame(mine,bot,'You','Glungus Bot'),sel:null,atk:null,me:0,bot:1,chat:[]};dMount()};
+function dMount(){D.chat=D.chat||[];D.iv=setInterval(dTick,1000);if(D.online)D.sv=setInterval(dSync,1500);if(location.hash!=='#duels')location.hash='#duels';else route()}
+function dShell(){app.innerHTML=`<div class="dgm"><div id="dbd"></div><aside class="panel dchat"><h3>Chat</h3><div id="dcm"></div><div class="row"><input id="dci" maxlength="200" placeholder="Message ${esc(D.G.names[D.spec?0:1-D.me])}" autocomplete="off"><button class="sm pri" data-a="dsend">Send</button></div></aside></div>`;dChat()}
+function dChat(){const e=$('#dcm');if(!e||!D)return;e.innerHTML=D.chat.length?D.chat.map(m=>`<div><b>${esc(m.n)}</b> ${esc(m.b)}</div>`).join(''):'<p class="mu">No messages yet. Say hi!</p>';e.scrollTop=1e9}
+document.addEventListener('keydown',e=>{if(e.target.id==='dci'&&e.key==='Enter')act.dsend()});
+act.dsend=async()=>{const i=$('#dci'),b=(i&&i.value||'').trim();if(!b||!D)return;i.value='';
+ if(D.online){const {error}=await sb.from('oz_duel_chat').insert({match_id:D.id,user_id:S.user.id,body:b.slice(0,200)});if(error)return dErr(error);dSync()}
+ else{D.chat.push({n:'You',b});dChat();if(Math.random()<.4)setTimeout(()=>{if(D){D.chat.push({n:'Glungus Bot',b:QP[rnd(QP.length)]});dChat()}},1100)}};
+function dTick(){if(!D||D.G.over)return;const G=D.G,t=Math.max(0,60-Math.floor((Date.now()-(G.ts||Date.now()))/1000)),e=$('#dtm');if(e)e.textContent=t;if(t<=0&&!D.spec&&G.turn===D.me)act.dend()}
+const faceOK=(G,s,u)=>!G.bd[1-s].some(Boolean)||u.k==='Flying';
+function evTxt(G,M){const e=(G.ev||[]).slice(-1)[0];if(!e)return G.msg||'';const [t,s,n,x]=e,W=D.spec?G.names[s]+'’s':(s===M?'Your':'Their'),Y=D.spec?G.names[s]:(s===M?'You':'Your opponent');
+ return (t==='play'?`${Y} played ${n}${x?' ('+x+')':''}.`:t==='cast'?`${Y} cast ${n}.`:t==='die'?`${W} ${n} was destroyed.`:`${W} ${n} attacked ${x}.`)+(G.msg?' '+G.msg:'')}
+function bRender(){if(!D)return;if(!$('#dbd')){if(cur()!=='duels')return;dShell()}
+ const G=D.G,M=D.me,O=1-M,en=G.en[M],my=!D.spec&&G.turn===M&&!G.over,sel=my&&D.sel!=null?G.hand[M][D.sel]:null,au=my&&D.atk!=null?G.bd[M][D.atk]:null,won=G.over&&G.over.w===M;
+ const sl=(s,i)=>{const u=G.bd[s][i];let at='',cls='',rd=0;
+  if(sel&&sel.t==='unit'&&s===M&&!u){at=`data-a="dslot" data-i="${i}"`;cls=' hl'}
+  else if(sel&&sel.t==='spell'&&sel.tg&&u&&vt(sel,s===M?0:1)){at=`data-a="dtgt" data-s="${s}" data-i="${i}"`;cls=' hl'}
+  else if(au&&s===O&&u){at=`data-a="datk" data-i="${i}"`;cls=' hl'}
+  else if(my&&s===M&&u&&!u.sick&&u.left>0){at=`data-a="dsel" data-i="${i}" data-dg="a:${i}"`;cls=D.atk===i?' atkr':'';rd=1}
+  return `<div class="dsl${cls}" ${at}>${u?cH(u,{src:`b:${s}:${i}`,rdy:rd}):(cls.includes('hl')?'<span class="dd">Drop here</span>':'')}</div>`};
+ const row=s=>`<div class="drow">${[0,1,2,3].map(i=>sl(s,i)).join('')}</div>`,dia=(n,m)=>'<span class="dia">'+'◆'.repeat(Math.min(n,10))+'<s>'+'◇'.repeat(Math.max(0,m-n))+'</s></span>';
+ const pile=s=>`<div class="dpile"><div class="dcd back"><small>DECK</small><b>${G.deck[s].length}</b></div><div class="dpile2"><small>DISCARD</small><b>${G.dis[s].length}</b></div></div>`;
+ const fhl=au&&faceOK(G,M,au),badge=s=>G.over?'':G.turn===s?`<span class="dbg">${D.spec?'Their turn':s===M?'Your turn':'Their turn'}</span>`:'';
+ const t=Math.max(0,60-Math.floor((Date.now()-(G.ts||Date.now()))/1000));
+ $('#dbd').innerHTML=`<div class="panel dpl${G.turn===O&&!G.over?' act':''}${fhl?' hl':''}" ${fhl?'data-a="datk" data-f="1"':''}><b>${esc(G.names[O])}</b><span class="lf">♥ ${G.life[O]}</span><span class="mu">Hand ${G.hand[O].length}/8</span>${dia(G.en[O],G.mx[O])}${D.spec?'<span class="dbg">SPECTATING</span>':''}${badge(O)}<div class="dbk">${G.hand[O].map(()=>'<div class="dcd back sm"></div>').join('')}</div>${pile(O)}</div>
+ ${row(O)}<div class="dmid"><span>${esc(evTxt(G,M))}</span><span class="mu">⏱ <i id="dtm">${t}</i>s · Round ${Math.min(G.round,20)} / 20</span></div>${row(M)}
+ <div class="panel dpl${my?' act':''}"><b>${D.spec?esc(G.names[M]):'You'}</b><span class="lf">♥ ${G.life[M]}</span>${dia(en,G.mx[M])}<span>${en} / ${G.mx[M]} energy</span><span class="mu">Hand ${G.hand[M].length}/8</span>${badge(M)}</div>
+ <div class="dbot"><div class="dhand">${G.hand[M].map((c,i)=>D.spec?'<div class="dcd back"></div>':cH(c,{cls:(c.c>en||!my?' dim':'')+(D.sel===i?' sel':''),src:'h:'+i,at:`data-a="dhand" data-i="${i}"${my&&c.c<=en?` data-dg="h:${i}"`:''}`})).join('')}</div>${pile(M)}</div>
+ <div class="dbar"><div id="dinfo">${DEF}</div>${D.spec?'<button data-a="dclose">Leave</button>':`${D.online&&!G.over&&G.turn!==M&&Date.now()-(G.ts||0)>150000?'<button class="sm" data-a="dclaim">Claim win</button>':''}<button class="pri" data-a="dend" ${my?'':'disabled'}>End turn</button><button class="dng" data-a="dquit">Forfeit</button>`}</div>
+ ${G.over?`<div class="dres2"><div class="panel"><h2>${D.spec?'Match over':won?'Victory!':G.over.w<0?'Draw':'Defeat'}</h2><p class="mu">♥ ${G.life[0]} vs ${G.life[1]} · ${Math.min(G.round,20)} rounds</p><button class="pri" data-a="dclose">Back to Duels</button></div></div>`:''}`}
+document.addEventListener('pointerover',e=>{if(!D)return;const el=e.target.closest&&e.target.closest('[data-src]'),i=$('#dinfo');if(!i)return;if(!el){i.textContent=DEF;return}
+ const p=el.dataset.src.split(':'),G=D.G;let c,w;if(p[0]==='h'){c=G.hand[D.me][+p[1]];w='in your hand'}else{c=G.bd[+p[1]][+p[2]];w=+p[1]===D.me?'yours':'theirs'}if(!c)return;
+ const u=c.u,ok=u&&+p[1]===D.me&&!c.sick&&c.left>0&&D.G.turn===D.me;
+ i.innerHTML=`<b>${esc(c.n)}</b> <span class="mu">${c.t} · ${w} · ⚡ ${c.c}</span>${c.t==='unit'?`<br>⚔ ${u?c.at:c.a} attack · ♥ ${u?c.hp:c.h} HP`:''}<br><b>${esc(c.k)}:</b> ${esc(c.d)}${ok?'<br><span class="ok">⚔ Ready: it can attack this turn.</span>':''}`});
+function dFinish(){const G=D.G;if(!D.online&&!D.fin){D.fin=1;const h=dLS('oz_duel_hist')||[];h.unshift({o:'Glungus Bot',a:G.life[0],b:G.life[1],r:Math.min(G.round,20),w:G.over.w===0?'W':G.over.w===1?'L':'D',t:Date.now()});dLS('oz_duel_hist',h.slice(0,30))}bRender()}
+async function dSync(){if(!D||!D.online||D.busy)return;const [r,c]=await Promise.all([sb.from('oz_duel_matches').select('state,seq').eq('id',D.id).single(),sb.from('oz_duel_chat').select('id,user_id,body').eq('match_id',D.id).gt('id',D.cid||0).order('id').limit(50)]);
+ if(!D)return;if(c.data&&c.data.length){c.data.forEach(m=>D.chat.push({n:raw(m.user_id),b:m.body}));D.cid=c.data[c.data.length-1].id;dChat()}
+ const data=r.data;if(!data||D.busy)return;if(data.seq>D.seq){D.G=data.state;D.seq=data.seq;D.sel=D.atk=null;bRender();if(D.G.over)dFinish()}}
+async function dPush(){D.busy=1;const G=D.G,{data,error}=await sb.from('oz_duel_matches').update({state:G,seq:D.seq+1,status:G.over?'finished':'active',winner:G.over&&G.over.w>=0?D.p[G.over.w]:null}).eq('id',D.id).eq('seq',D.seq).select('seq');
+ if(!D)return;D.busy=0;if(error)return dErr(error);if(data&&data.length)D.seq++;else{toast('Out of sync, reloading…',1);D.seq=-1;dSync()}}
+function dBot(){clearTimeout(D.bt);D.bt=setTimeout(()=>{if(!D||D.G.over||D.G.turn!==1)return;const p=botPick(D.G);if(p)play(D.G,1,p.i,p.slot,p.tg);else{const a=botAtk(D.G);if(a)attack(D.G,1,a.i,a.tg);else endTurn(D.G,1)}bRender();if(D.G.over)return dFinish();if(D.G.turn===1)dBot()},800)}
+function dAct(fn){if(!D||D.spec||D.G.over||D.G.turn!==D.me)return;const r=fn(D.G);D.sel=D.atk=null;bRender();if(r===0)return;if(D.online)dPush();if(D.G.over)dFinish();else if(D.bot&&D.G.turn===1)dBot()}
+function selHand(i){const G=D.G,c=G.hand[D.me][i];if(D.spec||G.turn!==D.me||G.over||!c)return 0;if(c.c>G.en[D.me]){toast('Not enough energy.',1);return 0}
+ if(c.t==='unit'&&G.bd[D.me].every(Boolean)){toast('Your board is full.',1);return 0}if(c.t==='spell'&&c.tg&&!hasT(G,c,D.me)){toast('No valid target.',1);return 0}
+ if(c.t==='spell'&&!c.tg){return 2}D.sel=D.sel===i?null:i;D.atk=null;return 1}
+act.dhand=dNC(b=>{const i=+b.dataset.i,r=selHand(i);if(r===2)dAct(G=>play(G,D.me,i));else if(r)bRender()});
+act.dslot=dNC(b=>{if(D.sel!=null){const s=D.sel;dAct(G=>play(G,D.me,s,+b.dataset.i))}});
+act.dtgt=dNC(b=>{if(D.sel!=null){const s=D.sel;dAct(G=>play(G,D.me,s,null,{s:+b.dataset.s,i:+b.dataset.i}))}});
+act.dsel=dNC(b=>{const i=+b.dataset.i;D.atk=D.atk===i?null:i;D.sel=null;bRender()});
+act.datk=dNC(b=>{if(D.atk==null)return;const a=D.atk,tg=b.dataset.f?{f:1}:{i:+b.dataset.i};dAct(G=>{const r=attack(G,D.me,a,tg);if(r===0)toast('You can’t attack that.',1);return r})});
+act.dend=()=>dAct(G=>{endTurn(G,D.me)});
+act.dquit=()=>{if(!confirm('Forfeit this match?'))return;D.G.over={w:1-D.me};bRender();if(D.online)dPush();dFinish()};
+act.dclaim=()=>{D.G.over={w:D.me};bRender();if(D.online)dPush();dFinish()};
+act.dclose=()=>{clearInterval(D.iv);clearInterval(D.sv);clearTimeout(D.bt);D=null;route()};
+/* ---- drag and drop ---- */
+document.addEventListener('pointerdown',e=>{if(!D||D.spec||e.button>0)return;const el=e.target.closest&&e.target.closest('[data-dg]');if(!el||!$('#dbd'))return;const [k,i]=el.dataset.dg.split(':'),r=el.getBoundingClientRect();D.dg={k,i:+i,x:e.clientX,y:e.clientY,sx:r.left+r.width/2,sy:r.top+r.height/2,on:0,el:el.querySelector('.dcd')||el}});
+document.addEventListener('pointermove',e=>{const g=D&&D.dg;if(!g)return;if(!g.on){if(Math.hypot(e.clientX-g.x,e.clientY-g.y)<8)return;g.on=1;
+  if(g.k==='h'){const r=selHand(g.i);if(r===2){D.sel=g.i}else if(!r){D.dg=null;return}else D.sel=g.i}else{D.atk=g.i;D.sel=null}
+  const r=g.el.getBoundingClientRect();if(g.k==='h'){g.gh=g.el.cloneNode(true);g.gh.classList.add('dghost');g.gh.style.width=r.width+'px';document.body.append(g.gh)}
+  else{g.gh=document.createElementNS('http://www.w3.org/2000/svg','svg');g.gh.setAttribute('class','dline');g.gh.innerHTML=`<line x1="${g.sx}" y1="${g.sy}" x2="${g.sx}" y2="${g.sy}"/>`;document.body.append(g.gh)}
+  bRender()}
+ if(g.k==='h'){g.gh.style.left=e.clientX-g.gh.offsetWidth/2+'px';g.gh.style.top=e.clientY-g.gh.offsetHeight/2+'px'}else{const l=g.gh.firstChild;l.setAttribute('x2',e.clientX);l.setAttribute('y2',e.clientY)}});
+document.addEventListener('pointerup',e=>{const g=D&&D.dg;if(!g)return;D.dg=null;if(!g.on)return;g.gh&&g.gh.remove();D.nc=Date.now();
+ const t=document.elementFromPoint(e.clientX,e.clientY),q=x=>t&&t.closest(x);
+ if(g.k==='h'){const c=D.G.hand[D.me][g.i],s=g.i;
+  if(c&&c.t==='unit'&&q('[data-a=dslot]'))return dAct(G=>play(G,D.me,s,+q('[data-a=dslot]').dataset.i));
+  if(c&&c.t==='spell'&&c.tg&&q('[data-a=dtgt]')){const x=q('[data-a=dtgt]');return dAct(G=>play(G,D.me,s,null,{s:+x.dataset.s,i:+x.dataset.i}))}
+  if(c&&c.t==='spell'&&!c.tg&&q('#dbd')&&!q('.dbot')&&!q('.dbar'))return dAct(G=>play(G,D.me,s));
+  D.sel=null;bRender()}
+ else{const x=q('[data-a=datk]');if(x){const a=g.i,tg=x.dataset.f?{f:1}:{i:+x.dataset.i};return dAct(G=>{const r=attack(G,D.me,a,tg);if(r===0)toast('You can’t attack that.',1);return r})}D.atk=null;bRender()}});
+/*DUELS-UI-END*/
+
 act.sendduel=act.duel=()=>toast('Duels are in beta and switched off for now.',1);
 {const _ls=loadSocial;loadSocial=async function(){await _ls.apply(this,arguments);S.ld=[]}}
 
 /* ---------- trading v2: multi-card trades ---------- */
-const tval=(id,h)=>{const c=S.byId[id];return c?pts(c)*(h?3:1):0};
+const tval=(id,h)=>{const c=S.byId[id];return c?Math.round(pts(c)*(h?HM():1)):0};
 const tk=(id,h)=>id+'|'+(h?1:0);
 async function tdLoad(){const me=S.user.id;
   const r=await sb.from('trade_offers').select('*,trade_offer_items(*)').or(`from_user.eq.${me},to_user.eq.${me}`).order('id',{ascending:false}).limit(60);
@@ -2420,7 +2712,7 @@ Object.assign(S,{shl:[],scb:new Map(),shcOK:true,stab:'packs',sf:{q:'',r:'all'},
   try{const me=S.user.id,[a,b]=await Promise.all([sb.from('shop_cards').select('*').order('sort').order('id'),sb.from('shop_card_buys').select('*').eq('user_id',me)]);
     S.shcOK=!a.error;S.shl=a.error?[]:(a.data||[]);S.scb=new Map((b.data||[]).map(r=>[r.shop_card_id,r.bought]))}catch(e){S.shcOK=false;S.shl=[]}}}
 const sellRate=()=>Math.max(1,+(S.ss&&S.ss.sell_rate)||10);
-const sellVal=(c,h)=>Math.max(1,Math.floor(pts(c)*(h?3:1)/sellRate()));
+const sellVal=(c,h)=>Math.max(1,Math.floor(pts(c)*(h?HM():1)/sellRate()));
 const noSell=c=>{if(!c)return true;const r=rr(c.rarity);
   return /god/i.test(c.rarity+' '+(r.label||''))||/^limited$/i.test(c.rarity)||c.max_supply!=null||!!c.available_until||
     [].concat(c.tags||[]).some(t=>/^market$/i.test(String(t)))||(S.shl||[]).some(l=>l.card_id===c.id)};
@@ -2440,7 +2732,7 @@ function sellCards(){
 const redrawSell=()=>{const g=document.getElementById('sellgrid');if(g)g.innerHTML=sellCards()};
 function shopSellHTML(){
   const rows=sellRows(),dupV=rows.reduce((a,r)=>a+Math.max(0,r.count-1)*sellVal(S.byId[r.card_id],r.holo),0),dupN=rows.reduce((a,r)=>a+Math.max(0,r.count-1),0),arm=S.sarm==='dup';
-  return `<div class="panel"><h3>Sell cards for bitcoins</h3><p class="mu">${fmt(sellRate())} points = 1 bitcoin. A card is worth its point value (holos count 3×), at least 1 bitcoin. Godly, limited and market cards can't be sold.</p>
+  return `<div class="panel"><h3>Sell cards for bitcoins</h3><p class="mu">${fmt(sellRate())} points = 1 bitcoin. A card is worth its point value (holos count ${HM()}×), at least 1 bitcoin. Godly, limited and market cards can't be sold.</p>
   <div class="row" style="margin:0"><input id="sq" class="srch" placeholder="Search your cards" value="${esc(S.sf.q)}"><select id="sr"><option value="all">All rarities</option>${RAR.map(r=>`<option value="${r}" ${S.sf.r===r?'selected':''}>${rl(r)}</option>`).join('')}</select>
   <button class="${arm?'dng':''}" data-a="sdup" ${dupN?'':'disabled'}>${arm?'Confirm: sell '+fmt(dupN)+' duplicates · +'+fmt(dupV):'Sell all duplicates (keep 1) · +'+fmt(dupV)}</button></div></div>
   <div class="sellgrid" id="sellgrid">${sellCards()}</div>`}
@@ -2683,7 +2975,7 @@ function dropShare(){const rows=RAR.map(id=>({id,w:Math.max(0,+(($('#dw_'+id)||{
 document.addEventListener('input',e=>{if(e.target&&e.target.classList&&e.target.classList.contains('dw'))dropShare()});
 pDropsTab=()=>{
   if(!S.v6)return needV6;const cf=S.cfg||{},e=evActive();
-  return `<section class="panel"><h3>Rarity drops &amp; points</h3><p class="mu">Weights are relative: double the weight, twice as often (0 = never). Share is the chance a card of that rarity drops, counting only rarities that have enabled cards. Points are for the first copy of a card; extra copies add ½, ⅓… and holos count 3×.${e&&e.luck!==1?` <b>Event luck ×${e.luck} is running right now.</b>`:''}</p>
+  return `<section class="panel"><h3>Rarity drops &amp; points</h3><p class="mu">Weights are relative: double the weight, twice as often (0 = never). Share is the chance a card of that rarity drops, counting only rarities that have enabled cards. Points are for the first copy of a card; extra copies add ½, ⅓… and holos count ${HM()}×.${e&&e.luck!==1?` <b>Event luck ×${e.luck} is running right now.</b>`:''}</p>
   <div class="tw dtab"><table><tr><th>Rarity</th><th>Drop weight</th><th>Share</th><th>Points</th><th>Duel power</th><th>Cards</th></tr>${RAR.slice().reverse().map(id=>{const r=rr(id),n=S.cards.filter(c=>c.rarity===id).length;
     return `<tr><td><span class="tag" style="--r:var(--rar-${id});color:var(--ink-${id})">${rl(id)}</span></td><td><input class="dw" id="dw_${id}" type="number" min="0" step="any" value="${r.weight}"></td><td><span class="dsh" id="dsh_${id}"></span></td><td><input id="dpt_${id}" type="number" min="0" value="${r.points}"></td><td><input id="ddp_${id}" type="number" min="0" value="${r.duel_power}"></td><td>${n}</td></tr>`}).join('')}</table></div>
   <div class="row" style="margin:14px 0 0"><button class="sm" data-a="dropnew">Add a new rarity</button></div></section>
@@ -2691,13 +2983,15 @@ pDropsTab=()=>{
     <label>Holo chance per card (%)<input id="ds_holo" type="number" min="0" max="100" step="0.1" value="${+((cf.holo_chance??.08)*100).toFixed(3)}"></label>
     <label>Cards per pack<input id="ds_size" type="number" min="1" max="20" value="${cf.pack_size||5}"></label>
     <label>Minutes between free packs<input id="ds_int" type="number" min="1" value="${Math.round((cf.pack_interval||600)/60)}"></label></div></div></section>
+  <section class="panel"><h3>Holo value</h3><p class="mu">How much a holo copy is worth compared to a normal copy. Used for points, the leaderboard, trading values and selling.</p><div class="cform"><div class="fg">
+    <label>Holo value (× points)<input id="ds_hm" type="number" min="0.1" max="100" step="0.1" value="${HM()}"></label></div></div></section>
   <div class="row"><button class="pri" data-a="dropsave">Save</button></div>`};
 act.dropnew=()=>{S.pt='rarities';S.re6='new';route()};
 act.dropsave=()=>{const jobs=[];for(const id of RAR){const r=rr(id),d={label:r.label,color:r.color,weight:Math.max(0,+$('#dw_'+id).value||0),points:Math.max(0,Math.round(+$('#dpt_'+id).value||0)),duel_power:Math.max(0,Math.round(+$('#ddp_'+id).value||0)),sort:r.sort,style:r.style,fx:r.fx};
     if(d.weight!==+r.weight||d.points!==+r.points||d.duel_power!==+r.duel_power)jobs.push([id,d])}
   const all=RAR.map(id=>Math.max(0,+$('#dw_'+id).value||0));if(!all.some(v=>v>0))return toast('At least one rarity needs a weight above 0.',1);
   go(async()=>{for(const [id,d] of jobs)await rpc('oz_save_rarity',{p_id:id,p_data:d});
-    await setS('holo_chance',Math.min(1,Math.max(0,+$('#ds_holo').value/100||0)));await setS('pack_size',Math.min(20,Math.max(1,Math.round(+$('#ds_size').value||5))));await setS('pack_interval',Math.max(60,Math.round((+$('#ds_int').value||10)*60)));S.scAt=0},'Drops saved')};
+    await setS('holo_chance',Math.min(1,Math.max(0,+$('#ds_holo').value/100||0)));await setS('pack_size',Math.min(20,Math.max(1,Math.round(+$('#ds_size').value||5))));await setS('pack_interval',Math.max(60,Math.round((+$('#ds_int').value||10)*60)));await jset('holo_mult',Math.min(100,Math.max(.1,+(($('#ds_hm')||{}).value)||1.5)));S.scAt=0},'Drops saved')};
 {const _ptab=act.ptab;act.ptab=function(b){const r=_ptab.apply(this,arguments);if(b.dataset.t==='drops')setTimeout(dropShare,30);return r}}
 
 /* ================= checkpoint 3: pack rarity, main pack ================= */
@@ -2961,6 +3255,45 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 
 /* record today's starting numbers for quest progress */
 if(S.user&&!S.guest){try{const r=await sb.rpc('oz_quests_today',{});if(!r.error){S.q=r.data;S.qd=new Date().toDateString()}}catch(e){}}
+
+
+/* ================= v15: wallets, ring clock, fresh leaderboard/clans ================= */
+/* bitcoin balances of other players: use the table if readable, else the oz_wallets RPC (shop-v15.sql) */
+async function walletFix(){
+  const me=S.user&&S.user.id;S.walAll=false;if(!S.wal)S.wal=new Map();
+  if([...S.wal.keys()].some(k=>k!==me))S.walAll=true;
+  else if((S.profiles||[]).length>1){try{const r=await sb.rpc('oz_wallets');if(!r.error&&Array.isArray(r.data)&&r.data.length){r.data.forEach(w=>S.wal.set(w.user_id,+w.coins||0));S.walAll=true}}catch(e){}}
+  if(me&&!S.guest&&!S.wal.has(me)){try{const r=await sb.from('user_wallet').select('coins').eq('user_id',me).maybeSingle();S.wal.set(me,r&&r.data?(+r.data.coins||0):0)}catch(e){}}
+}
+{const _ls15=loadScores;loadScores=async function(){const t0=S.scAt;await _ls15.apply(this,arguments);if(S.scAt!==t0){try{await walletFix()}catch(e){console.error(e)}}}}
+
+/* round NEXT PACK clock on Home */
+const NRC=2*Math.PI*86;
+function nrcHTML(full){return `<div class="nrc${full?' full':''}"><svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="nrg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4a92ff"/><stop offset="1" stop-color="#c4e2ff"/></linearGradient></defs><circle class="nrt" cx="100" cy="100" r="86"/><circle class="nrp" id="nrp" cx="100" cy="100" r="86" style="stroke-dashoffset:${full?0:NRC}"/></svg><div class="nri"><small>${full?'PACKS':'NEXT PACK'}</small><b id="nrt">${full?'FULL':'--:--'}</b></div>${full?'':'<span id="tmr" hidden></span>'}</div>`}
+function nrcTick(){
+  const t=document.getElementById('nrt');if(!t||!S.st||S.st.seconds_to_next==null||document.querySelector('.nrc.full'))return;
+  const iv=Math.max(1,+(S.cfg||{}).pack_interval||600),s=Math.max(0,S.st.seconds_to_next-Math.floor((Date.now()-S.stAt)/1000));
+  t.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+  const c=document.getElementById('nrp');if(c)c.style.strokeDashoffset=(NRC*(1-Math.min(1,Math.max(0,1-s/iv)))).toFixed(2)}
+function nrcInstall(){
+  if(S.guest||!S.st)return;const side=app.querySelector('.hero .side');if(!side)return;
+  const full=S.st.packs>=S.st.max,pill=side.querySelector('.pill');
+  const w=document.createElement('div');w.innerHTML=nrcHTML(full);const el=w.firstElementChild;
+  if(pill)pill.replaceWith(el);else side.prepend(el);
+  nrcTick()}
+{const _h15=views.home;views.home=function(){const r=_h15.apply(this,arguments);try{nrcInstall()}catch(e){console.error(e)}return r}}
+setInterval(nrcTick,1000);
+
+/* leaderboard + clans: load fresh data every time the tab is opened */
+async function freshBoards(){
+  try{const {data}=await sb.from('profiles').select('*');if(data&&data.length){S.profiles=data;if(!S.guest){const m=data.find(x=>x.id===S.user.id);if(m)S.me=m}}}catch(e){console.error(e)}
+  try{await loadExtra()}catch(e){}
+  try{await loadClans()}catch(e){console.error(e)}
+  try{await loadScores(true)}catch(e){console.error(e)}
+}
+{const _r15=route;route=async function(){const to=cur(),fresh=S.user&&(to==='leaderboard'||to==='clans')&&S.rlLast!==to;S.rlLast=to;
+  if(fresh){renderNav();app.innerHTML='<p class="mu">Loading…</p>';await freshBoards()}
+  return _r15.apply(this,arguments)}}
 
 /* first render happens last, so every view override above is already in place (fixes opening #shop directly showing Home) */
 await route();setTimeout(bootHide,Math.max(0,1600-performance.now()));
