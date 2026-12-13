@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <!--
 === CHECKPOINT LOG (keep this updated; paste it into a new chat if the talk runs out) ===
+[v17 / A] DONE: Shop tabs Card farm + Gadgets, Panel > Shop > Card farm + Gadgets, click-lock against sell spam. NEEDS: shop-v17.sql (+ shop-v17b.sql)
+[v17 / B] DONE: rare-pull feed on Home (+ toast for others' pulls), Panel > Tools bitcoin options, host card manager on profiles, scissors drag from anywhere. NEEDS: shop-v17c.sql
+[v17 / C] DONE: farm slots (only placed cards farm, max set in Panel). NEEDS: shop-v17d.sql
+[v17 / TODO] free packs not stacking while offline (server get_my_status, need its source)
 [v15] DONE: bitcoins on profiles (reads wallets via oz_wallets RPC when the table is private; missing wallet = 0; own balance always loaded). NEEDS: run shop-v15.sql once
       DONE: holo value is now 1.5x (was 3x), editable in Panel > Drops & points > Holo value (setting key holo_mult). Applies to points, leaderboard, profile best cards, trading values, selling
       DONE: Home main pack has the round NEXT PACK clock (ring fills as the next pack gets closer)
@@ -1928,13 +1932,13 @@ function reveal(res,n,pt){
     if(dp>.004&&now-d.lt>28){SFX.rip(Math.min(1,dp*16));d.lp=p;d.lt=now}
     if(p-d.lr>.06){d.lr=p;const x=37+p*124;cutBits(fp,x);navigator.vibrate?.(6)}};
   let drag=null;
-  h.addEventListener('pointerdown',e=>{if(phase!=='tear')return;e.preventDefault();SFX.unlock();h.setPointerCapture(e.pointerId);const W=fp.getBoundingClientRect().width;drag={x:e.clientX,track:Math.max(60,W*(150/200)),p:0,lp:0,lt:0,lr:0};fp.classList.add('pulling');fp.classList.remove('wait')});
-  h.addEventListener('pointermove',e=>{if(!drag)return;drag.p=(e.clientX-drag.x)/drag.track;setP(drag.p);ripTick(drag);if(drag.p>=.92){const d=drag;drag=null;fp.classList.remove('pulling');tear()}});
+  const zone=ov;zone.style.touchAction='none';zone.addEventListener('pointerdown',e=>{if(phase!=='tear'||drag||e.button>0||e.target.closest('[data-r]'))return;e.preventDefault();SFX.unlock();try{zone.setPointerCapture(e.pointerId)}catch(_){}const W=fp.getBoundingClientRect().width;drag={x:e.clientX,track:Math.max(60,W*(150/200)),p:0,lp:0,lt:0,lr:0};fp.classList.add('pulling');fp.classList.remove('wait')});
+  zone.addEventListener('pointermove',e=>{if(!drag)return;drag.p=(e.clientX-drag.x)/drag.track;setP(drag.p);ripTick(drag);if(drag.p>=.92){const d=drag;drag=null;fp.classList.remove('pulling');tear()}});
   const endDrag=()=>{if(!drag)return;const p=drag.p;drag=null;fp.classList.remove('pulling');
     if(phase!=='tear')return;
     if(p<.05){fp.classList.remove('nudge');void fp.offsetWidth;fp.classList.add('nudge');setP(0);return}
     setP(0);later(()=>fp.classList.add('wait'),400)};
-  h.addEventListener('pointerup',endDrag);h.addEventListener('pointercancel',endDrag);
+  zone.addEventListener('pointerup',endDrag);zone.addEventListener('pointercancel',endDrag);
   h.addEventListener('click',e=>e.preventDefault());
   h.addEventListener('keydown',e=>{if(['Enter',' ','ArrowRight'].includes(e.key)){e.preventDefault();e.stopPropagation();tear()}});
   /* events */
@@ -3380,6 +3384,149 @@ act.oddsopen=()=>oddsOpen();act.oddsclose=()=>document.getElementById('oddsov')?
 document.addEventListener('input',e=>{if(e.target.id==='oddsq'){const l=document.getElementById('oddsl');if(l)l.innerHTML=oddsListHTML(e.target.value)}});
 {const _h17=views.home;views.home=function(){const r=_h17.apply(this,arguments);
   try{const b=app.querySelector('.hero .btns');if(b&&!b.querySelector('[data-a="oddsopen"]'))b.insertAdjacentHTML('beforeend','<button data-a="oddsopen">Card odds</button>')}catch(e){console.error(e)}return r}}
+
+/* ===== v17 / checkpoint A: gadgets, offline card farm, sell-spam lock, Panel > Shop > Gadgets + Card farm ===== */
+Object.assign(S,{gd:[],ug:[],boost:{luck:1,holo:1,timer:0},farm:null,gdOK:true,gde:null,gdd:null,busy:false});
+{const _sl17=shopLoad;shopLoad=async function(){await _sl17.apply(this,arguments);
+  try{const g=await sb.from('oz_gadgets').select('*').order('sort').order('id');S.gdOK=!g.error;S.gd=g.error?[]:(g.data||[]);
+    if(S.user){const [u,b,f]=await Promise.all([sb.from('oz_user_gadgets').select('*').eq('user_id',S.user.id),sb.rpc('oz_my_boost'),sb.rpc('oz_farm_status')]);
+      S.ug=u.data||[];if(b.data)S.boost=b.data;S.farm=f.error?null:f.data}}catch(e){S.gdOK=false;S.gd=[]}}}
+const gdEff=g=>g.kind==='luck'?'Luck ×'+(+g.value):g.kind==='holo'?'Holo chance ×'+(+g.value):'Packs come back '+(+g.value)+'% faster';
+const gdDur=g=>g.duration_min>0?(g.duration_min>=60&&g.duration_min%60===0?g.duration_min/60+' h':g.duration_min+' min'):'Permanent';
+const gdOwn=g=>S.ug.find(u=>u.gadget_id===g.id&&(!u.expires_at||new Date(u.expires_at).getTime()>Date.now()));
+function shopGadgetsHTML(){
+  if(!S.gdOK)return '<div class="panel"><p class="mu">Gadgets need a database update. Run <b>shop-v17.sql</b> once.</p></div>';
+  const coins=S.sw.coins||0,L=S.gd.filter(g=>g.enabled),act_=S.gd.filter(g=>gdOwn(g)),b=S.boost||{};
+  const on=[b.luck>1?'Luck ×'+(+b.luck).toFixed(2):'',b.holo>1?'Holo ×'+(+b.holo).toFixed(2):'',b.timer>0?'Packs '+Math.round(b.timer*100)+'% faster':''].filter(Boolean);
+  return `<div class="panel"><h3>Gadgets</h3><p class="mu">Buy boosts with bitcoins. They apply to every pack you open.</p>
+  <p class="mu">${on.length?'<b>Active now:</b> '+on.join(' · '):'No boosts active right now.'}</p>
+  ${act_.length?`<div class="chips" style="margin-bottom:12px">${act_.map(g=>{const u=gdOwn(g);return `<i class="chip">${esc(g.icon||'⚡')} ${esc(g.name)} · ${u.expires_at?evLeft(new Date(u.expires_at).getTime())+' left':'permanent'}</i>`}).join('')}</div>`:''}
+  <div class="shopcards" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">${L.map(g=>{const o=gdOwn(g),perm=g.duration_min===0,own=o&&perm,ok=!own&&coins>=g.price;
+    return `<div class="scard" style="text-align:left;gap:6px"><div style="display:flex;gap:12px;align-items:center"><span style="font-size:30px">${esc(g.icon||'⚡')}</span><div><b>${esc(g.name)}</b><div class="mu">${gdEff(g)} · ${gdDur(g)}</div></div></div><p class="mu" style="margin:0">${esc(g.descr||'')}</p>
+    <div class="shopprice" style="justify-content:flex-start"><button class="sm ${ok?'pri':''}" data-a="gdbuy" data-id="${g.id}" ${ok?'':'disabled'}><i class="coin"></i> ${fmt(g.price)} · ${own?'Owned':o?'Extend':'Buy'}</button></div></div>`}).join('')||'<p class="mu">No gadgets for sale yet.</p>'}</div></div>`}
+function shopFarmHTML(){
+  const f=S.farm;if(!f)return '<div class="panel"><p class="mu">The card farm needs a database update. Run <b>shop-v17.sql</b> once.</p></div>';
+  if(!f.enabled)return '<div class="panel"><h3>Card farm</h3><p class="mu">Farming is turned off right now.</p></div>';
+  return `<div class="panel"><h3>Card farm</h3><p class="mu">Your cards keep earning bitcoins while you are away, up to ${f.cap_hours} hours. Rarer cards, extra copies and holos earn more.</p>
+  <div class="chips" style="margin-bottom:12px"><i class="chip">${fmt(f.per_hour)} / hour</i><i class="chip">${fmt(f.cards)} cards working</i><i class="chip">${(+f.hours).toFixed(1)} h stored</i></div>
+  <div class="row" style="margin:0"><button class="pri" data-a="farmclaim" ${f.pending>=1?'':'disabled'}><i class="coin"></i> Claim ${fmt(f.pending)}</button><button data-a="farmref">Refresh</button></div></div>`}
+{const _shopV2=views.shop;views.shop=async()=>{await _shopV2();if(!S.shopOK||S.guest)return;
+  const st=app.querySelector('.stabs');if(!st)return;
+  st.innerHTML=[['packs','Packs'],['cards','Cards'],['sell','Sell cards'],['farm','Card farm'],['gadgets','Gadgets']].map(([k,l])=>`<button class="${S.stab===k?'on':''}" data-a="stab" data-t="${k}">${l}</button>`).join('');
+  if(S.stab==='gadgets'||S.stab==='farm'){while(st.nextSibling)st.nextSibling.remove();st.insertAdjacentHTML('afterend',S.stab==='gadgets'?shopGadgetsHTML():shopFarmHTML())}}}
+/* one click = one sale: ignore clicks while a sale/buy is running */
+const lock=fn=>async function(b){if(S.busy)return;S.busy=true;try{return await fn.call(this,b)}finally{S.busy=false}};
+Object.assign(act,{sell:lock(act.sell),sdup:lock(act.sdup),scbuy:lock(act.scbuy),
+  gdbuy:lock(async b=>{try{await rpc('oz_gadget_buy',{p_id:+b.dataset.id})}catch(e){return}toast('Gadget bought');await load();await shopLoad();renderNav();route()}),
+  farmref:async()=>{await shopLoad();route()},
+  farmclaim:lock(async()=>{try{const r=await rpc('oz_farm_claim');toast('Farm paid '+fmt(r&&r.earned)+' bitcoins')}catch(e){}await load();await shopLoad();renderNav();route()})});
+/* Panel > Shop: card farm settings + gadget manager */
+const FRM=()=>{try{const o=(S.oc&&S.oc.farm)||{};return typeof o==='string'?JSON.parse(o):o}catch(e){return {}}};
+function pGadgetsHTML(){
+  const f=FRM(),r=f.rates||{},e=S.gde==='new'?{kind:'luck',value:1.1,price:300,duration_min:0,enabled:true,sort:0,icon:'🍀'}:S.gd.find(g=>g.id===S.gde),
+  form=e?`<section class="panel"><h3>${S.gde==='new'?'New gadget':'Edit '+esc(e.name)}</h3><div class="cform"><div class="fg">
+  <label>Name<input id="gd_n" maxlength="40" value="${esc(e.name||'')}"></label><label>Icon<input id="gd_i" maxlength="4" value="${esc(e.icon||'')}"></label>
+  <label>Effect<select id="gd_k"><option value="luck" ${e.kind==='luck'?'selected':''}>Luck multiplier</option><option value="holo" ${e.kind==='holo'?'selected':''}>Holo chance multiplier</option><option value="timer" ${e.kind==='timer'?'selected':''}>Pack timer faster (%)</option></select></label>
+  <label>Value (1.1 = ×1.1, timer: 25 = 25%)<input id="gd_v" type="number" step="0.05" min="0.05" value="${e.value}"></label><label>Price (bitcoins)<input id="gd_p" type="number" min="0" value="${e.price}"></label>
+  <label>Duration in minutes (0 = permanent)<input id="gd_d" type="number" min="0" value="${e.duration_min}"></label><label>Sort<input id="gd_s" type="number" value="${e.sort||0}"></label>
+  <label class="chk"><input id="gd_e" type="checkbox" ${e.enabled?'checked':''}> For sale</label></div><label style="display:grid;gap:6px;margin-top:10px">Description<input id="gd_x" maxlength="120" value="${esc(e.descr||'')}"></label>
+  <div class="row" style="margin-top:12px"><button class="pri" data-a="gdsave">Save gadget</button><button data-a="gdx">Cancel</button></div></div></section>`:'';
+  return `<h2 class="sec">Card farm</h2><section class="panel"><p class="mu">Bitcoins per hour per card by rarity. Extra copies add a percent each, holos multiply. Stops filling after the cap.</p><div class="cform"><div class="fg">
+  ${RAR.map(x=>`<label>${esc(rl(x))} / h<input class="fr_r" data-r="${x}" type="number" min="0" step="0.1" value="${r[x]??f.default_rate??1}"></label>`).join('')}
+  <label>Extra copy bonus %<input id="fr_dup" type="number" min="0" value="${f.dup_pct??10}"></label><label>Holo multiplier<input id="fr_holo" type="number" min="1" step="0.1" value="${f.holo_mult??2}"></label>
+  <label>Max hours stored<input id="fr_cap" type="number" min="1" value="${f.cap_hours??24}"></label><label>Cards allowed on farm<input id="fr_max" type="number" min="1" max="50" value="${f.max_slots??5}"></label><label class="chk"><input id="fr_on" type="checkbox" ${f.enabled===false?'':'checked'}> Farming on</label></div>
+  <div class="row" style="margin-top:12px"><button class="pri" data-a="frsave">Save farm</button></div></div></section>
+  <h2 class="sec">Gadgets</h2>${form}<section class="panel"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="margin:0">Gadgets</h3><button class="pri" data-a="gdnew">New gadget</button></div>
+  ${S.gd.map(g=>`<div class="item"><span>${esc(g.icon||'⚡')} <b>${esc(g.name)}</b> <span class="mu">${gdEff(g)} · ${gdDur(g)} · ${fmt(g.price)} bitcoins${g.enabled?'':' · off'}</span></span><span class="acts"><button class="sm" data-a="gdedit" data-id="${g.id}">Edit</button><button class="sm dng" data-a="gddel" data-id="${g.id}">${S.gdd===g.id?'Confirm delete':'Delete'}</button></span></div>`).join('')||'<p class="mu">No gadgets yet. Create one above.</p>'}</section>`}
+{const _ps=pShopTab;pShopTab=function(){return _ps.apply(this,arguments)+(S.gdOK?pGadgetsHTML():'<section class="panel"><p class="mu">Run <b>shop-v17.sql</b> for gadgets and the card farm.</p></section>')}}
+Object.assign(act,{gdnew:()=>{S.gde='new';route()},gdedit:b=>{S.gde=+b.dataset.id;route()},gdx:()=>{S.gde=null;route()},
+  gdsave:()=>{const n=$('#gd_n').value.trim();if(!n)return toast('Give it a name.',1);
+    shGo(async()=>{await rpc('host_save_gadget',{p_id:S.gde==='new'?null:S.gde,p_name:n,p_icon:$('#gd_i').value.trim()||'⚡',p_descr:$('#gd_x').value.trim(),p_kind:$('#gd_k').value,p_value:+$('#gd_v').value||1,p_price:Math.max(0,Math.round(+$('#gd_p').value||0)),p_duration:Math.max(0,Math.round(+$('#gd_d').value||0)),p_enabled:$('#gd_e').checked,p_sort:Math.round(+$('#gd_s').value||0)});S.gde=null},'Gadget saved')},
+  gddel:b=>{const id=+b.dataset.id;if(S.gdd!==id){S.gdd=id;route();return}shGo(async()=>{await rpc('host_delete_gadget',{p_id:id});S.gdd=null},'Gadget deleted')},
+  frsave:()=>{const rates={};document.querySelectorAll('.fr_r').forEach(i=>rates[i.dataset.r]=+i.value||0);
+    const v={enabled:$('#fr_on').checked,cap_hours:Math.max(1,+$('#fr_cap').value||24),max_slots:Math.max(1,Math.round(+$('#fr_max').value||5)),dup_pct:Math.max(0,+$('#fr_dup').value||0),holo_mult:Math.max(1,+$('#fr_holo').value||2),rates};
+    shGo(async()=>{await rpc('oz_set_config',{p_key:'farm',p_value:JSON.stringify(v)});S.oc=S.oc||{};S.oc.farm=v},'Farm saved')}});
+
+/* ===== v17 / checkpoint B: public rare-pull feed, bitcoin tools, host card manager ===== */
+const FEED_R=['mythic','legendary','godlike','limited'];
+const feedOK=c=>c&&(FEED_R.includes(c.rarity)||c.max_supply!=null);
+Object.assign(S,{feed:[],feedOK:true,feedSeen:null,tkSel:new Set(),tkq:'',tkr:'all'});
+{const _r=sb.rpc.bind(sb);sb.rpc=(fn,a,o)=>{if(fn!=='open_packs'&&fn!=='shop_open')return _r(fn,a,o);
+  const q=Promise.resolve(_r(fn,a,o));q.then(r=>{try{if(r&&!r.error)logPulls(r.data)}catch(e){}});return q}}
+function logPulls(d){const arr=Array.isArray(d)?d:(d&&d.cards)||[];
+  const l=arr.filter(x=>x&&feedOK(S.byId[x.card_id])).map(x=>({card_id:x.card_id,holo:!!x.holo}));
+  if(l.length)sb.rpc('oz_log_pulls',{p_cards:l}).then(()=>setTimeout(feedLoad,800),()=>{})}
+const feedAgo=t=>{const s=Math.max(0,(Date.now()-new Date(t).getTime())/1000);return s<45?'just now':s<3600?Math.round(s/60)+' min ago':s<86400?Math.round(s/3600)+' h ago':Math.round(s/86400)+' d ago'};
+function feedHTML(){if(!S.feedOK)return '';
+  return `<section class="panel" id="pullfeed"><h3>Community rare pulls</h3>${feedRows()}</section>`}
+function feedRows(){return S.feed.map(r=>{const c=S.byId[r.card_id];if(!c)return '';const col=`var(--rar-${c.rarity},#aaa)`;
+  return `<div class="item" style="border-left:3px solid ${col};gap:10px"><span><b style="color:${col};text-transform:uppercase;font-size:11px;letter-spacing:.06em;margin-right:8px">${esc(rl(c.rarity))}</b><b>${plainName(r.user_id)}</b> pulled ${r.holo?'HOLO ':''}#${cnum(c)} ${esc(c.name)}</span><span class="mu">${feedAgo(r.created_at)}</span></div>`}).join('')||'<p class="mu" style="margin:0">Nobody has pulled a rare card yet.</p>'}
+async function feedLoad(){try{const r=await sb.from('oz_pulls').select('*').order('created_at',{ascending:false}).limit(15);
+    if(r.error){S.feedOK=false;return}S.feedOK=true;const L=r.data||[];
+    if(S.feedSeen==null)S.feedSeen=L.length?new Date(L[0].created_at).getTime():Date.now();
+    else{const fresh=L.filter(x=>new Date(x.created_at).getTime()>S.feedSeen&&!(S.user&&x.user_id===S.user.id)).reverse();
+      fresh.forEach(x=>{const c=S.byId[x.card_id];if(c)toast(`${plainName(x.user_id)} pulled ${rl(c.rarity)} ${c.name}!`)});
+      if(L.length)S.feedSeen=Math.max(S.feedSeen,new Date(L[0].created_at).getTime())}
+    S.feed=L;const el=document.getElementById('pullfeed');if(el)el.innerHTML='<h3>Community rare pulls</h3>'+feedRows()}catch(e){}}
+{const _h=views.home;views.home=function(){const r=_h.apply(this,arguments);
+  try{const go_=()=>{if(!document.getElementById('pullfeed')&&S.feedOK)app.insertAdjacentHTML('beforeend',feedHTML())};
+    if(r&&r.then)r.then(go_);else go_();feedLoad()}catch(e){console.error(e)}return r}}
+feedLoad();setInterval(()=>{if(!document.hidden)feedLoad()},15000);
+/* bitcoin tools: everyone + richest players */
+{const _t=pToolsTab;pToolsTab=()=>{let h=_t();if(!can('give'))return h;
+  const top=[...(S.wal||new Map()).entries()].filter(([u])=>prof(u)).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  return h+`<section class="panel"><h3><i class="coin"></i> Everyone's bitcoins</h3><p class="mu">Affects all ${S.profiles.length} players. You will be asked to confirm.</p><div class="row" style="margin:0"><input id="bx_n" type="number" min="0" value="100" style="width:110px"><button class="sm" data-a="btx" data-m="take">Take from all</button><button class="sm" data-a="btx" data-m="set">Set all to</button><button class="sm dng" data-a="btx" data-m="pct">Take this % from all</button></div></section>
+  <section class="panel"><h3><i class="coin"></i> Richest players</h3>${top.map(([u,c])=>`<div class="item"><span><b>${esc(plainName(u))}</b> <span class="mu">${fmt(c)} bitcoins</span></span><span class="acts"><input class="bx_r" data-u="${u}" type="number" min="0" value="${c}" style="width:110px"><button class="sm" data-a="btrow" data-u="${u}">Set</button></span></div>`).join('')||'<p class="mu">No balances loaded.</p>'}</section>`}}
+const btcAll=async(fn,msg)=>{if(S.busy)return;S.busy=true;try{let n=0;for(const p of S.profiles){const v=fn(p.id,S.wal&&S.wal.get(p.id)||0);if(v==null)continue;const r=await btcSet(p.id,v[0],v[1]);if(r==null)return;S.wal.set(p.id,r);n++}toast(msg+' ('+n+' players)');route()}finally{S.busy=false}};
+Object.assign(act,{
+  btx:b=>{const n=Math.max(0,+$('#bx_n').value||0),m=b.dataset.m;if(m==='pct'&&n>100)return toast('Percent must be 0-100.',1);
+    if(!confirm(m==='take'?`Take ${fmt(n)} bitcoins from every player (balances stop at 0)?`:m==='set'?`Set EVERY player's balance to ${fmt(n)}?`:`Take ${n}% of every player's bitcoins?`))return;
+    btcAll((id,bal)=>m==='take'?(bal>0?['take',Math.min(bal,n)]:null):m==='set'?['set',n]:(Math.floor(bal*n/100)>0?['take',Math.floor(bal*n/100)]:null),'Done')},
+  btrow:async b=>{const i=document.querySelector(`.bx_r[data-u="${b.dataset.u}"]`),n=Math.max(0,Math.round(+i.value||0));const r=await btcSet(b.dataset.u,'set',n);if(r!=null){S.wal.set(b.dataset.u,r);toast('Balance set');route()}}});
+/* host card manager (replaces the old remove-cards list on profiles) */
+const tkRows=uid=>(S.invBy&&S.invBy[uid]||[]).filter(r=>S.byId[r.card_id]&&r.count>0).sort((a,b)=>pts(S.byId[b.card_id])-pts(S.byId[a.card_id])||a.card_id-b.card_id)
+  .filter(r=>{const c=S.byId[r.card_id],q=S.tkq.toLowerCase().trim();return (S.tkr==='all'||c.rarity===S.tkr)&&(!q||(c.name+' #'+c.id+' '+rl(c.rarity)+(r.holo?' holo':'')).toLowerCase().includes(q))});
+const tkList=uid=>tkRows(uid).map(r=>{const c=S.byId[r.card_id],k=r.card_id+'|'+(r.holo?1:0);
+  return `<div class="item"><label class="chk" style="flex:1"><input type="checkbox" class="tkc" data-k="${k}" ${S.tkSel.has(k)?'checked':''}> <span class="mini" style="${esc(cardBg(c)?'background-image:'+cardBg(c):'')}"></span>#${cnum(c)} ${esc(c.name)}${r.holo?' <b>(holo)</b>':''} <span class="mu">×${r.count} · ${rl(c.rarity)}</span></label><span class="acts"><input class="tkn" data-k="${k}" type="number" min="1" max="${r.count}" value="1" style="width:64px"><button class="sm dng" data-a="tkone" data-u="${uid}" data-k="${k}">Remove</button></span></div>`}).join('')||'<p class="mu">No matching cards.</p>';
+const tkBox=uid=>`<h2 class="sec">Host tools · manage cards</h2><section class="panel" id="tkbox" data-u="${uid}"><div class="row" style="margin:0 0 10px"><input id="tk_q" class="srch" style="max-width:none;flex:1" placeholder="Search name, #id, rarity or holo" value="${esc(S.tkq)}"><select id="tk_r"><option value="all">All rarities</option>${RAR.map(r=>`<option value="${r}" ${S.tkr===r?'selected':''}>${rl(r)}</option>`).join('')}</select></div>
+  <div class="row" style="margin:0 0 10px"><button class="sm" data-a="tkall">Select all shown</button><button class="sm" data-a="tknone">Clear</button><span class="sp"></span><button class="sm dng" data-a="tkbulk" data-m="1">Remove 1 of each selected</button><button class="sm dng" data-a="tkbulk" data-m="all">Remove all copies of selected</button></div><div id="tkl">${tkList(uid)}</div></section>`;
+{const _pv=views.profile;views.profile=async()=>{await _pv();try{const old=app.querySelector('#ptake');if(old){old.previousElementSibling&&old.previousElementSibling.tagName==='H2'&&old.previousElementSibling.remove();old.remove()}
+  const uid=S.pvid&&prof(S.pvid)?S.pvid:S.user.id;if(can('give')&&!S.guest)app.insertAdjacentHTML('beforeend',tkBox(uid))}catch(e){console.error(e)}}}
+const tkRedraw=()=>{const b=document.getElementById('tkbox');if(b)document.getElementById('tkl').innerHTML=tkList(b.dataset.u)};
+document.addEventListener('input',e=>{if(e.target.id==='tk_q'){S.tkq=e.target.value;tkRedraw()}});
+document.addEventListener('change',e=>{if(e.target.id==='tk_r'){S.tkr=e.target.value;tkRedraw()}
+  if(e.target.classList&&e.target.classList.contains('tkc'))e.target.checked?S.tkSel.add(e.target.dataset.k):S.tkSel.delete(e.target.dataset.k)});
+const tkTake=async(uid,k,n)=>{const [c,h]=k.split('|');await rpc('oz_take_card',{p_user:uid,p_card:+c,p_holo:h==='1',p_count:n})};
+const tkDone=async uid=>{if(S.user&&uid===S.user.id){await load();renderNav()}else await syncOne(uid);route()};
+Object.assign(act,{tkall:()=>{const u=document.getElementById('tkbox').dataset.u;tkRows(u).forEach(r=>S.tkSel.add(r.card_id+'|'+(r.holo?1:0)));tkRedraw()},tknone:()=>{S.tkSel.clear();tkRedraw()},
+  tkone:async b=>{if(!can('give')||S.busy)return;const k=b.dataset.k,i=document.querySelector(`.tkn[data-k="${k}"]`),n=Math.max(1,Math.round(+i.value||1));S.busy=true;
+    try{await tkTake(b.dataset.u,k,n);toast('Removed '+n+' card'+(n>1?'s':''));await tkDone(b.dataset.u)}catch(e){}finally{S.busy=false}},
+  tkbulk:async b=>{if(!can('give')||S.busy)return;const u=document.getElementById('tkbox').dataset.u,rows=(S.invBy[u]||[]).filter(r=>S.tkSel.has(r.card_id+'|'+(r.holo?1:0)));
+    if(!rows.length)return toast('Tick some cards first.',1);const all=b.dataset.m==='all';
+    if(!confirm(`${all?'Remove ALL copies of':'Remove 1 copy of'} ${rows.length} selected card${rows.length>1?'s':''} from ${plainName(u)}?`))return;S.busy=true;
+    try{for(const r of rows)await tkTake(u,r.card_id+'|'+(r.holo?1:0),all?r.count:1);S.tkSel.clear();toast('Removed from '+plainName(u));await tkDone(u)}catch(e){}finally{S.busy=false}}});
+
+/* ===== v17 / C: card farm slots (only placed cards farm) ===== */
+S.fslots=[];S.fq='';
+{const _s=shopLoad;shopLoad=async function(){await _s.apply(this,arguments);try{if(S.user){const r=await sb.from('oz_farm_slots').select('*').eq('user_id',S.user.id);S.fslots=r.error?[]:(r.data||[])}}catch(e){}}}
+const fsKey=x=>x.card_id+'|'+(x.holo?1:0);
+function fsPick(){const q=(S.fq||'').toLowerCase().trim(),on=new Set(S.fslots.map(fsKey));
+  return (S.inv||[]).filter(r=>S.byId[r.card_id]&&r.count>0&&!on.has(fsKey(r))).filter(r=>{const c=S.byId[r.card_id];return !q||(c.name+' #'+c.id+' '+rl(c.rarity)+(r.holo?' holo':'')).toLowerCase().includes(q)})
+   .sort((a,b)=>pts(S.byId[b.card_id])-pts(S.byId[a.card_id])).slice(0,24)
+   .map(r=>{const c=S.byId[r.card_id];return `<button class="sm" data-a="farmadd" data-c="${r.card_id}" data-h="${r.holo?1:0}">+ #${cnum(c)} ${esc(c.name)}${r.holo?' (holo)':''} ×${r.count}</button>`}).join('')||'<span class="mu">No matching cards.</span>'}
+shopFarmHTML=function(){const f=S.farm;
+  if(!f)return '<div class="panel"><p class="mu">The card farm needs a database update. Run <b>shop-v17.sql</b> and <b>shop-v17d.sql</b> once.</p></div>';
+  if(!f.enabled)return '<div class="panel"><h3>Card farm</h3><p class="mu">Farming is turned off right now.</p></div>';
+  const mx=f.max_slots??5,full=S.fslots.length>=mx;
+  return `<div class="panel"><h3>Card farm</h3><p class="mu">Place up to ${mx} cards on your farm. Only placed cards earn bitcoins, even while you are away, up to ${f.cap_hours} hours. Rarer cards, extra copies and holos earn more. Changing the farm pays out what it has earned first.</p>
+  <div class="chips" style="margin-bottom:12px"><i class="chip">${S.fslots.length} / ${mx} cards placed</i><i class="chip">${fmt(f.per_hour)} / hour</i><i class="chip">${(+f.hours).toFixed(1)} h stored</i></div>
+  <div class="row" style="margin:0 0 14px"><button class="pri" data-a="farmclaim" ${f.pending>=1?'':'disabled'}><i class="coin"></i> Claim ${fmt(f.pending)}</button><button data-a="farmref">Refresh</button></div>
+  <div class="shopcards">${S.fslots.map(x=>{const c=S.byId[x.card_id];return c?`<div class="scard">${card(c,{holo:x.holo})}<button class="sm dng" data-a="farmrem" data-c="${x.card_id}" data-h="${x.holo?1:0}">Take off farm</button></div>`:''}).join('')||'<p class="mu">Nothing is farming yet. Add a card below.</p>'}</div></div>
+  ${full?'':`<div class="panel"><h3>Add a card</h3><input id="fm_q" class="srch" style="max-width:none;margin:0 0 10px" placeholder="Search your cards" value="${esc(S.fq)}"><div class="row" id="fm_l" style="margin:0">${fsPick()}</div></div>`}`};
+document.addEventListener('input',e=>{if(e.target.id==='fm_q'){S.fq=e.target.value;const l=document.getElementById('fm_l');if(l)l.innerHTML=fsPick()}});
+const fsSave=async(list,msg)=>{if(S.busy)return;S.busy=true;try{const r=await rpc('oz_farm_set_slots',{p_cards:list});toast(msg+(r&&r.earned>0?' · paid '+fmt(r.earned)+' bitcoins':''));await load();await shopLoad();renderNav();route()}catch(e){}finally{S.busy=false}};
+Object.assign(act,{farmadd:b=>fsSave([...S.fslots.map(x=>({card_id:x.card_id,holo:x.holo})),{card_id:+b.dataset.c,holo:b.dataset.h==='1'}],'Card placed'),
+  farmrem:b=>fsSave(S.fslots.filter(x=>!(x.card_id===+b.dataset.c&&!!x.holo===(b.dataset.h==='1'))).map(x=>({card_id:x.card_id,holo:x.holo})),'Card removed')});
 
 /* first render happens last, so every view override above is already in place (fixes opening #shop directly showing Home) */
 await route();setTimeout(bootHide,Math.max(0,1600-performance.now()));
