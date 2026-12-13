@@ -4,6 +4,11 @@
 [v17 / A] DONE: Shop tabs Card farm + Gadgets, Panel > Shop > Card farm + Gadgets, click-lock against sell spam. NEEDS: shop-v17.sql (+ shop-v17b.sql)
 [v17 / B] DONE: rare-pull feed on Home (+ toast for others' pulls), Panel > Tools bitcoin options, host card manager on profiles, scissors drag from anywhere. NEEDS: shop-v17c.sql
 [v17 / C] DONE: farm slots (only placed cards farm, max set in Panel). NEEDS: shop-v17d.sql
+[v17 / D] DONE: white gadget icons, active gadgets in top bar, new gadget kind "slots" (Big Farm 20 slots / 3000). NEEDS: shop-v17e.sql
+[v17 / E] FIXED: "Unknown setting" (farm save now uses oz_kv_set). ADDED: offline pack catch-up. NEEDS: shop-v17f.sql
+[v17 / G] DONE: farm card grid + per-card claim, cooler gadget shop, gadgets on profiles, host gadget give/remove. NEEDS: shop-v17g.sql
+[v17 / H] DONE: gadget kinds packs (vault) + farm multiplier, 11 ready-made gadgets (shop-v17h.sql), vault shown on Home
+[v17 / I] DONE: 10-pack results scroll/overflow fix, bigger skip, custom gadget icons (svg:name / image link / upload). NEEDS: shop-v17i.sql
 [v17 / TODO] free packs not stacking while offline (server get_my_status, need its source)
 [v15] DONE: bitcoins on profiles (reads wallets via oz_wallets RPC when the table is private; missing wallet = 0; own balance always loaded). NEEDS: run shop-v15.sql once
       DONE: holo value is now 1.5x (was 3x), editable in Panel > Drops & points > Holo value (setting key holo_mult). Applies to points, leaderboard, profile best cards, trading values, selling
@@ -3391,18 +3396,19 @@ Object.assign(S,{gd:[],ug:[],boost:{luck:1,holo:1,timer:0},farm:null,gdOK:true,g
   try{const g=await sb.from('oz_gadgets').select('*').order('sort').order('id');S.gdOK=!g.error;S.gd=g.error?[]:(g.data||[]);
     if(S.user){const [u,b,f]=await Promise.all([sb.from('oz_user_gadgets').select('*').eq('user_id',S.user.id),sb.rpc('oz_my_boost'),sb.rpc('oz_farm_status')]);
       S.ug=u.data||[];if(b.data)S.boost=b.data;S.farm=f.error?null:f.data}}catch(e){S.gdOK=false;S.gd=[]}}}
-const gdEff=g=>g.kind==='luck'?'Luck ×'+(+g.value):g.kind==='holo'?'Holo chance ×'+(+g.value):'Packs come back '+(+g.value)+'% faster';
+const gdEff=g=>g.kind==='luck'?'Luck ×'+(+g.value):g.kind==='holo'?'Holo chance ×'+(+g.value):g.kind==='slots'?'Up to '+(+g.value)+' farm cards':g.kind==='packs'?'Store up to '+(+g.value)+' packs':g.kind==='farm'?'Farm earns ×'+(+g.value):'Packs come back '+(+g.value)+'% faster';
+document.head.insertAdjacentHTML('beforeend','<style>.gdico{filter:brightness(0) invert(1);display:inline-block}</style>');
 const gdDur=g=>g.duration_min>0?(g.duration_min>=60&&g.duration_min%60===0?g.duration_min/60+' h':g.duration_min+' min'):'Permanent';
 const gdOwn=g=>S.ug.find(u=>u.gadget_id===g.id&&(!u.expires_at||new Date(u.expires_at).getTime()>Date.now()));
 function shopGadgetsHTML(){
   if(!S.gdOK)return '<div class="panel"><p class="mu">Gadgets need a database update. Run <b>shop-v17.sql</b> once.</p></div>';
   const coins=S.sw.coins||0,L=S.gd.filter(g=>g.enabled),act_=S.gd.filter(g=>gdOwn(g)),b=S.boost||{};
-  const on=[b.luck>1?'Luck ×'+(+b.luck).toFixed(2):'',b.holo>1?'Holo ×'+(+b.holo).toFixed(2):'',b.timer>0?'Packs '+Math.round(b.timer*100)+'% faster':''].filter(Boolean);
+  const on=[b.luck>1?'Luck ×'+(+b.luck).toFixed(2):'',b.holo>1?'Holo ×'+(+b.holo).toFixed(2):'',b.timer>0?'Packs '+Math.round(b.timer*100)+'% faster':'',b.slots>0?'Farm slots '+b.slots:''].filter(Boolean);
   return `<div class="panel"><h3>Gadgets</h3><p class="mu">Buy boosts with bitcoins. They apply to every pack you open.</p>
   <p class="mu">${on.length?'<b>Active now:</b> '+on.join(' · '):'No boosts active right now.'}</p>
-  ${act_.length?`<div class="chips" style="margin-bottom:12px">${act_.map(g=>{const u=gdOwn(g);return `<i class="chip">${esc(g.icon||'⚡')} ${esc(g.name)} · ${u.expires_at?evLeft(new Date(u.expires_at).getTime())+' left':'permanent'}</i>`}).join('')}</div>`:''}
+  ${act_.length?`<div class="chips" style="margin-bottom:12px">${act_.map(g=>{const u=gdOwn(g);return `<i class="chip">${gdIcon(g)} ${esc(g.name)} · ${u.expires_at?evLeft(new Date(u.expires_at).getTime())+' left':'permanent'}</i>`}).join('')}</div>`:''}
   <div class="shopcards" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">${L.map(g=>{const o=gdOwn(g),perm=g.duration_min===0,own=o&&perm,ok=!own&&coins>=g.price;
-    return `<div class="scard" style="text-align:left;gap:6px"><div style="display:flex;gap:12px;align-items:center"><span style="font-size:30px">${esc(g.icon||'⚡')}</span><div><b>${esc(g.name)}</b><div class="mu">${gdEff(g)} · ${gdDur(g)}</div></div></div><p class="mu" style="margin:0">${esc(g.descr||'')}</p>
+    return `<div class="scard" style="text-align:left;gap:6px"><div style="display:flex;gap:12px;align-items:center"><span class="gdico" style="font-size:30px">${esc(g.icon||'⚡')}</span><div><b>${esc(g.name)}</b><div class="mu">${gdEff(g)} · ${gdDur(g)}</div></div></div><p class="mu" style="margin:0">${esc(g.descr||'')}</p>
     <div class="shopprice" style="justify-content:flex-start"><button class="sm ${ok?'pri':''}" data-a="gdbuy" data-id="${g.id}" ${ok?'':'disabled'}><i class="coin"></i> ${fmt(g.price)} · ${own?'Owned':o?'Extend':'Buy'}</button></div></div>`}).join('')||'<p class="mu">No gadgets for sale yet.</p>'}</div></div>`}
 function shopFarmHTML(){
   const f=S.farm;if(!f)return '<div class="panel"><p class="mu">The card farm needs a database update. Run <b>shop-v17.sql</b> once.</p></div>';
@@ -3426,7 +3432,7 @@ function pGadgetsHTML(){
   const f=FRM(),r=f.rates||{},e=S.gde==='new'?{kind:'luck',value:1.1,price:300,duration_min:0,enabled:true,sort:0,icon:'🍀'}:S.gd.find(g=>g.id===S.gde),
   form=e?`<section class="panel"><h3>${S.gde==='new'?'New gadget':'Edit '+esc(e.name)}</h3><div class="cform"><div class="fg">
   <label>Name<input id="gd_n" maxlength="40" value="${esc(e.name||'')}"></label><label>Icon<input id="gd_i" maxlength="4" value="${esc(e.icon||'')}"></label>
-  <label>Effect<select id="gd_k"><option value="luck" ${e.kind==='luck'?'selected':''}>Luck multiplier</option><option value="holo" ${e.kind==='holo'?'selected':''}>Holo chance multiplier</option><option value="timer" ${e.kind==='timer'?'selected':''}>Pack timer faster (%)</option></select></label>
+  <label>Effect<select id="gd_k"><option value="luck" ${e.kind==='luck'?'selected':''}>Luck multiplier</option><option value="holo" ${e.kind==='holo'?'selected':''}>Holo chance multiplier</option><option value="timer" ${e.kind==='timer'?'selected':''}>Pack timer faster (%)</option><option value="slots" ${e.kind==='slots'?'selected':''}>Farm card slots (value = max cards)</option><option value="packs" ${e.kind==='packs'?'selected':''}>Pack storage (value = total packs, e.g. 20)</option><option value="farm" ${e.kind==='farm'?'selected':''}>Farm earnings multiplier</option></select></label>
   <label>Value (1.1 = ×1.1, timer: 25 = 25%)<input id="gd_v" type="number" step="0.05" min="0.05" value="${e.value}"></label><label>Price (bitcoins)<input id="gd_p" type="number" min="0" value="${e.price}"></label>
   <label>Duration in minutes (0 = permanent)<input id="gd_d" type="number" min="0" value="${e.duration_min}"></label><label>Sort<input id="gd_s" type="number" value="${e.sort||0}"></label>
   <label class="chk"><input id="gd_e" type="checkbox" ${e.enabled?'checked':''}> For sale</label></div><label style="display:grid;gap:6px;margin-top:10px">Description<input id="gd_x" maxlength="120" value="${esc(e.descr||'')}"></label>
@@ -3445,7 +3451,7 @@ Object.assign(act,{gdnew:()=>{S.gde='new';route()},gdedit:b=>{S.gde=+b.dataset.i
   gddel:b=>{const id=+b.dataset.id;if(S.gdd!==id){S.gdd=id;route();return}shGo(async()=>{await rpc('host_delete_gadget',{p_id:id});S.gdd=null},'Gadget deleted')},
   frsave:()=>{const rates={};document.querySelectorAll('.fr_r').forEach(i=>rates[i.dataset.r]=+i.value||0);
     const v={enabled:$('#fr_on').checked,cap_hours:Math.max(1,+$('#fr_cap').value||24),max_slots:Math.max(1,Math.round(+$('#fr_max').value||5)),dup_pct:Math.max(0,+$('#fr_dup').value||0),holo_mult:Math.max(1,+$('#fr_holo').value||2),rates};
-    shGo(async()=>{await rpc('oz_set_config',{p_key:'farm',p_value:JSON.stringify(v)});S.oc=S.oc||{};S.oc.farm=v},'Farm saved')}});
+    shGo(async()=>{await jset('farm',v);S.oc=S.oc||{};S.oc.farm=JSON.stringify(v)},'Farm saved')}});
 
 /* ===== v17 / checkpoint B: public rare-pull feed, bitcoin tools, host card manager ===== */
 const FEED_R=['mythic','legendary','godlike','limited'];
@@ -3527,6 +3533,119 @@ document.addEventListener('input',e=>{if(e.target.id==='fm_q'){S.fq=e.target.val
 const fsSave=async(list,msg)=>{if(S.busy)return;S.busy=true;try{const r=await rpc('oz_farm_set_slots',{p_cards:list});toast(msg+(r&&r.earned>0?' · paid '+fmt(r.earned)+' bitcoins':''));await load();await shopLoad();renderNav();route()}catch(e){}finally{S.busy=false}};
 Object.assign(act,{farmadd:b=>fsSave([...S.fslots.map(x=>({card_id:x.card_id,holo:x.holo})),{card_id:+b.dataset.c,holo:b.dataset.h==='1'}],'Card placed'),
   farmrem:b=>fsSave(S.fslots.filter(x=>!(x.card_id===+b.dataset.c&&!!x.holo===(b.dataset.h==='1'))).map(x=>({card_id:x.card_id,holo:x.holo})),'Card removed')});
+
+/* ===== v17 / D: active gadgets shown in the top bar, loaded on every refresh ===== */
+async function gdLoad(){try{if(!S.user)return;const [g,u,b]=await Promise.all([sb.from('oz_gadgets').select('*').order('sort').order('id'),sb.from('oz_user_gadgets').select('*').eq('user_id',S.user.id),sb.rpc('oz_my_boost')]);
+  if(!g.error){S.gdOK=true;S.gd=g.data||[]}if(u.data)S.ug=u.data;if(b.data)S.boost=b.data}catch(e){}}
+{const _l=load;load=async function(){const r=await _l.apply(this,arguments);await gdLoad();return r}}
+{const _rn=renderNav;renderNav=function(){_rn.apply(this,arguments);
+  try{const old=nav.querySelector('#navgd');if(old)old.remove();if(!S.user||S.guest)return;
+    const act_=(S.gd||[]).filter(g=>g.enabled&&gdOwn(g));if(!act_.length)return;
+    const at=nav.querySelector('#navpts')||nav.querySelector('.pill');if(!at)return;
+    at.insertAdjacentHTML('afterend',`<span class="pill" id="navgd" title="${esc(act_.map(g=>g.name+' - '+gdEff(g)).join('\n'))}">${act_.map(g=>`${gdIcon(g)}`).join(' ')}</span>`)}catch(e){}}}
+/* ===== v17 / G: clean farm cards + per-card claim, cooler gadget shop, gadgets on profiles, host gadget management ===== */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.gdgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:16px;margin-top:14px}
+.gdt{position:relative;overflow:hidden;border-radius:18px;padding:18px;display:grid;gap:8px;text-align:left;border:1px solid color-mix(in srgb,var(--k) 35%,#ffffff14);background:radial-gradient(120% 90% at 0 0,color-mix(in srgb,var(--k) 22%,transparent),transparent 62%),#0f0f14;transition:transform .2s,box-shadow .2s}
+.gdt:hover{transform:translateY(-3px);box-shadow:0 12px 30px -12px var(--k)}.gdt.on{box-shadow:0 0 0 1px var(--k),0 0 30px -8px var(--k)}
+.gdk{position:absolute;top:14px;right:16px;font:800 10px/1 Outfit,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--k)}
+.gdi{width:58px;height:58px;border-radius:17px;display:grid;place-items:center;font-size:29px;background:color-mix(in srgb,var(--k) 15%,#0008);border:1px solid color-mix(in srgb,var(--k) 45%,transparent);box-shadow:0 0 24px -6px var(--k),inset 0 0 14px -6px var(--k)}
+.gde{font-weight:800;color:var(--k);font-size:15px}.gdt p{margin:0;opacity:.62;font-size:13px;min-height:34px}
+.gdm{display:flex;gap:6px;flex-wrap:wrap}.gdm i{font-style:normal;font-size:11px;padding:3px 9px;border-radius:99px;background:#ffffff12;border:1px solid #ffffff1a}.gdm i.act{background:color-mix(in srgb,var(--k) 22%,transparent);border-color:var(--k);color:#fff}
+.gdhero{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:12px 14px;border-radius:14px;background:#ffffff08;border:1px solid #ffffff12}
+.gdhero .gdc{display:inline-flex;gap:7px;align-items:center;padding:5px 11px;border-radius:99px;border:1px solid var(--k);background:color-mix(in srgb,var(--k) 14%,transparent);font-size:13px;font-weight:700}
+.fpk{cursor:pointer;position:relative;border-radius:14px;transition:transform .15s,filter .15s}.fpk:hover{transform:translateY(-4px);filter:brightness(1.12)}.fpk *{pointer-events:none}
+.fpk .fpp{position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);background:#fff;color:#111;font:800 11px/1 Outfit,sans-serif;padding:5px 10px;border-radius:99px;opacity:0;transition:.15s;white-space:nowrap}.fpk:hover .fpp{opacity:1}
+.fslot{display:grid;gap:8px;justify-items:center}.fslot .chips{justify-content:center}
+</style>`);
+const GK={luck:['#4ade80','Luck'],holo:['#a5f3fc','Holo'],timer:['#fbbf24','Speed'],slots:['#a78bfa','Farm slots'],packs:['#f472b6','Storage'],farm:['#fb923c','Farm']};
+const gdLeft=u=>u&&u.expires_at?evLeft(new Date(u.expires_at).getTime())+' left':'Permanent';
+shopGadgetsHTML=function(){
+  if(!S.gdOK)return '<div class="panel"><p class="mu">Gadgets need a database update. Run <b>shop-v17.sql</b> once.</p></div>';
+  const coins=S.sw.coins||0,L=S.gd.filter(g=>g.enabled),mine=S.gd.filter(g=>gdOwn(g));
+  return `<div class="panel"><h3>Gadgets</h3><p class="mu">Boosts that apply to every pack you open. Other players can see what you are using on your profile.</p>
+  <div class="gdhero">${mine.length?mine.map(g=>`<span class="gdc" style="--k:${(GK[g.kind]||['#fff'])[0]}">${gdIcon(g)}${esc(g.name)}<span class="mu" style="font-weight:500">${gdLeft(gdOwn(g))}</span></span>`).join(''):'<span class="mu">No boosts active. Pick one below.</span>'}</div>
+  <div class="gdgrid">${L.map(g=>{const o=gdOwn(g),own=o&&g.duration_min===0,ok=!own&&coins>=g.price,k=GK[g.kind]||['#fff',''];
+    return `<div class="gdt ${o?'on':''}" style="--k:${k[0]}"><span class="gdk">${k[1]}</span><div class="gdi">${gdIcon(g)}</div><b>${esc(g.name)}</b><div class="gde">${gdEff(g)}</div><p>${esc(g.descr||'')}</p>
+    <div class="gdm"><i>${gdDur(g)}</i>${o?`<i class="act">${gdLeft(o)}</i>`:''}</div>
+    <button class="${ok?'pri':''}" data-a="gdbuy" data-id="${g.id}" ${ok?'':'disabled'}><i class="coin"></i> ${fmt(g.price)} · ${own?'Owned':o?'Extend':'Buy'}</button></div>`}).join('')||'<p class="mu">No gadgets for sale yet.</p>'}</div></div>`};
+/* farm: clean card grid, per-card claim */
+const fsPickCards=()=>{const q=(S.fq||'').toLowerCase().trim(),on=new Set(S.fslots.map(fsKey));
+  const L=(S.inv||[]).filter(r=>S.byId[r.card_id]&&r.count>0&&!on.has(fsKey(r))).filter(r=>{const c=S.byId[r.card_id];return !q||(c.name+' #'+c.id+' '+rl(c.rarity)+(r.holo?' holo':'')).toLowerCase().includes(q)}).sort((a,b)=>pts(S.byId[b.card_id])-pts(S.byId[a.card_id]));
+  return L.slice(0,60).map(r=>{const c=S.byId[r.card_id];return `<div class="fpk" data-a="farmadd" data-c="${r.card_id}" data-h="${r.holo?1:0}">${card(c,{holo:r.holo,n:r.count})}<span class="fpp">+ Put on farm</span></div>`}).join('')+(L.length>60?'<p class="mu">Showing 60 of '+L.length+'. Search to narrow down.</p>':'')||'<p class="mu">No matching cards.</p>'};
+fsPick=fsPickCards;
+shopFarmHTML=function(){const f=S.farm;
+  if(!f)return '<div class="panel"><p class="mu">The card farm needs a database update. Run <b>shop-v17.sql</b> to <b>shop-v17g.sql</b> once.</p></div>';
+  if(!f.enabled)return '<div class="panel"><h3>Card farm</h3><p class="mu">Farming is turned off right now.</p></div>';
+  const mx=f.max_slots??5,full=S.fslots.length>=mx,by=new Map((f.slots||[]).map(x=>[x.card_id+'|'+(x.holo?1:0),x]));
+  return `<div class="panel"><h3>Card farm</h3><p class="mu">Place up to ${mx} cards on your farm. Each card earns on its own timer, even while you are away, up to ${f.cap_hours} hours. Claim a card on its own or all at once.</p>
+  <div class="chips" style="margin-bottom:12px"><i class="chip">${S.fslots.length} / ${mx} placed</i><i class="chip">${fmt(f.per_hour)} / hour</i></div>
+  <div class="row" style="margin:0 0 16px"><button class="pri" data-a="farmclaim" ${f.pending>=1?'':'disabled'}><i class="coin"></i> Claim all ${fmt(f.pending)}</button><button data-a="farmref">Refresh</button></div>
+  <div class="shopcards">${S.fslots.map(x=>{const c=S.byId[x.card_id],s=by.get(fsKey(x))||{per_hour:0,pending:0,hours:0};if(!c)return '';
+    return `<div class="fslot">${card(c,{holo:x.holo})}<div class="chips"><i>${fmt(s.per_hour)}/h</i><i>${(+s.hours).toFixed(1)} h</i></div><button class="${s.pending>=1?'pri':''} sm" data-a="farmclaim1" data-c="${x.card_id}" data-h="${x.holo?1:0}" ${s.pending>=1?'':'disabled'}><i class="coin"></i> Claim ${fmt(s.pending)}</button><button class="sm dng" data-a="farmrem" data-c="${x.card_id}" data-h="${x.holo?1:0}">Take off farm</button></div>`}).join('')||'<p class="mu">Nothing is farming yet. Pick a card below.</p>'}</div></div>
+  ${full?'':`<div class="panel"><h3>Add a card</h3><input id="fm_q" class="srch" style="max-width:none;margin:0 0 14px" placeholder="Search your cards" value="${esc(S.fq)}"><div class="shopcards" id="fm_l">${fsPick()}</div></div>`}`};
+Object.assign(act,{farmclaim1:b=>{if(S.busy)return;S.busy=true;rpc('oz_farm_claim',{p_card:+b.dataset.c,p_holo:b.dataset.h==='1'}).then(async r=>{toast('Claimed '+fmt(r&&r.earned)+' bitcoins');await load();await shopLoad();renderNav();route()},()=>{}).finally(()=>{S.busy=false})}});
+/* profile: gadgets in use (everyone can see) */
+{const _pv=views.profile;views.profile=async()=>{await _pv();try{const uid=S.pvid&&prof(S.pvid)?S.pvid:S.user.id;
+  if(!S.gd||!S.gd.length)await gdLoad();
+  const r=await sb.from('oz_user_gadgets').select('*').eq('user_id',uid);if(r.error)return;
+  const L=(r.data||[]).filter(u=>!u.expires_at||new Date(u.expires_at).getTime()>Date.now()).map(u=>({u,g:(S.gd||[]).find(g=>g.id===u.gadget_id)})).filter(x=>x.g);
+  const html=`<section class="panel"><h3>Gadgets</h3>${L.length?`<div class="gdhero">${L.map(({u,g})=>`<span class="gdc" style="--k:${(GK[g.kind]||['#fff'])[0]}" title="${esc(gdEff(g))}">${gdIcon(g)}${esc(g.name)}<span class="mu" style="font-weight:500">${gdEff(g)} · ${gdLeft(u)}</span></span>`).join('')}</div>`:'<p class="mu" style="margin:0">No gadgets in use.</p>'}</section>`;
+  const tk=app.querySelector('#tkbox'),a=tk&&tk.previousElementSibling;
+  if(a&&a.tagName==='H2')a.insertAdjacentHTML('beforebegin',html);else app.insertAdjacentHTML('beforeend',html)}catch(e){console.error(e)}}}
+/* Panel > Players > player: manage their gadgets */
+{const _op=openPlayer;openPlayer=async function(id){try{const g=await sb.from('oz_user_gadgets').select('*').eq('user_id',id);S.puGd=g.data||[];if(!(S.gd||[]).length)await gdLoad()}catch(e){S.puGd=[]}return _op.call(this,id)}}
+{const _pv=pPlayerView;pPlayerView=function(){let h=_pv.apply(this,arguments);if(!can('give')||!S.pu)return h;
+  const L=(S.puGd||[]).map(u=>({u,g:(S.gd||[]).find(g=>g.id===u.gadget_id)})).filter(x=>x.g);
+  return h+`<section class="panel"><h3>Gadgets</h3>${L.map(({u,g})=>{const live=!u.expires_at||new Date(u.expires_at).getTime()>Date.now();return `<div class="item"><span>${gdIcon(g)} <b>${esc(g.name)}</b> <span class="mu">${gdEff(g)} · ${live?gdLeft(u):'expired'}</span></span><span class="acts"><button class="sm dng" data-a="gdtake" data-g="${g.id}">Remove</button></span></div>`}).join('')||'<p class="mu">No gadgets.</p>'}
+  <div class="row" style="margin:12px 0 0"><select id="pg_g">${(S.gd||[]).map(g=>`<option value="${g.id}">${esc(g.name)} (${gdDur(g)})</option>`).join('')}</select><input id="pg_m" type="number" min="0" placeholder="minutes (blank = its own, 0 = permanent)" style="width:260px"><button class="sm pri" data-a="gdgive">Give gadget</button></div></section>`}}
+const puGdRefresh=async()=>{const g=await sb.from('oz_user_gadgets').select('*').eq('user_id',S.pu);S.puGd=g.data||[];route()};
+Object.assign(act,{gdgive:()=>{const m=$('#pg_m').value.trim();go(async()=>{await rpc('host_give_gadget',{p_user:S.pu,p_gadget:+$('#pg_g').value,p_minutes:m===''?null:Math.max(0,Math.round(+m))});const g=await sb.from('oz_user_gadgets').select('*').eq('user_id',S.pu);S.puGd=g.data||[]},'Gadget given')},
+  gdtake:b=>go(async()=>{await rpc('host_remove_gadget',{p_user:S.pu,p_gadget:+b.dataset.g});const g=await sb.from('oz_user_gadgets').select('*').eq('user_id',S.pu);S.puGd=g.data||[]},'Gadget removed')});
+
+/* pack vault shown on Home */
+{const _h=views.home;views.home=function(){const r=_h.apply(this,arguments);
+  const fix=()=>{try{const st=S.st||{},sm=app.querySelector('.hero .big small');if(sm&&st.cap>st.max)sm.textContent=' /'+st.max+' · vault '+(st.bank||0)+'/'+(st.cap-st.max)}catch(e){}};
+  if(r&&r.then)r.then(fix);else fix();return r}}
+/* ===== v17 / I: pack results scroll fix, bigger skip, custom themed gadget icons ===== */
+document.head.insertAdjacentHTML('beforeend',`<style>
+/* results screen: centre when it fits, start at the top and scroll when it does not */
+.ov.rv{display:flex;flex-direction:column;align-content:normal;overflow-y:auto}
+.ov.rv>.rvmain,.ov.rv>.rvstage{margin-block:auto;flex:none}
+.rvsum{padding:56px 0 8px}
+.rvsum .grid{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));max-width:1000px;gap:12px}
+.rvsum>button.pri{position:sticky;bottom:14px;z-index:5;padding:14px 46px;font-size:16px;box-shadow:0 8px 28px #000c}
+/* bigger skip */
+.rvskipb{top:16px;right:16px;padding:20px 44px;font-size:22px;letter-spacing:.08em;border-width:3px;box-shadow:0 0 0 6px rgba(255,255,255,.2),0 10px 32px #000b}
+@media(max-width:600px){.rvskipb{left:14px;right:14px;top:12px;text-align:center;padding:18px 20px;font-size:20px}}
+/* custom gadget icons (white line art, tinted by the gadget colour) */
+.gdimg{display:inline-flex;vertical-align:-.12em;line-height:1}.gdimg img{width:1em;height:1em;object-fit:contain;border-radius:18%}
+.gsv{width:1em;height:1em;overflow:visible;fill:var(--k,#fff);fill-opacity:.3;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--k,#fff) 75%,transparent))}
+</style>`);
+const GI={
+ clover:'<g transform="translate(24 21) scale(.8)"><path d="M0 0C-9-2-15-8-12-14C-9-19-2-17 0-10C2-17 9-19 12-14C15-8 9-2 0 0Z"/><path transform="rotate(90)" d="M0 0C-9-2-15-8-12-14C-9-19-2-17 0-10C2-17 9-19 12-14C15-8 9-2 0 0Z"/><path transform="rotate(180)" d="M0 0C-9-2-15-8-12-14C-9-19-2-17 0-10C2-17 9-19 12-14C15-8 9-2 0 0Z"/><path transform="rotate(270)" d="M0 0C-9-2-15-8-12-14C-9-19-2-17 0-10C2-17 9-19 12-14C15-8 9-2 0 0Z"/></g><path d="M24 21Q26 33 32 41" fill="none"/>',
+ vault:'<ellipse cx="24" cy="12" rx="15" ry="5.5"/><path d="M9 12v24c0 3 6.7 5.5 15 5.5S39 39 39 36V12"/><path d="M9 20c0 3 6.7 5.5 15 5.5S39 23 39 20M9 28c0 3 6.7 5.5 15 5.5S39 31 39 28" fill="none"/>',
+ horseshoe:'<path d="M13 8v16a11 11 0 0 0 22 0V8" fill="none" stroke-width="6.5" style="stroke-linecap:butt"/><circle cx="13" cy="13" r="1.3" style="fill:#0b0b0f;fill-opacity:1;stroke:none"/><circle cx="14" cy="22" r="1.3" style="fill:#0b0b0f;fill-opacity:1;stroke:none"/><circle cx="35" cy="13" r="1.3" style="fill:#0b0b0f;fill-opacity:1;stroke:none"/><circle cx="34" cy="22" r="1.3" style="fill:#0b0b0f;fill-opacity:1;stroke:none"/>',
+ coin:'<circle cx="24" cy="24" r="16"/><circle cx="24" cy="24" r="11" fill="none"/><path d="M24 17l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z"/>',
+ sparkle:'<path d="M22 6l3.6 11.4L37 21l-11.4 3.6L22 36l-3.6-11.4L7 21l11.4-3.6z"/><path d="M37 28l1.6 4.4L43 34l-4.4 1.6L37 40l-1.6-4.4L31 34l4.4-1.6z"/>',
+ prism:'<path d="M24 6l16 12-16 24L8 18z"/><path d="M8 18h32M17 18l7 24M31 18l-7 24M17 18l7-12M31 18l-7-12" fill="none"/>',
+ hourglass:'<path d="M16 7h16c0 9-8 11-8 17s8 8 8 17H16c0-9 8-11 8-17S16 16 16 7Z"/><path d="M12 7h24M12 41h24" fill="none"/><path d="M19 39c1-4 5-5 5-8 0 3 4 4 5 8z" style="fill:#fff;fill-opacity:.85;stroke:none"/>',
+ clock:'<circle cx="24" cy="26" r="15"/><path d="M24 17v9l6 4M19 6h10M24 6v5" fill="none"/>',
+ sprout:'<path d="M24 40V24" fill="none"/><path d="M24 27C14 27 10 21 10 14c9 0 14 5 14 13z"/><path d="M24 22c0-9 5-13 14-13 0 9-5 13-14 13z"/><path d="M11 40h26" fill="none"/>',
+ bag:'<path d="M16 9h16l-2 6H18z"/><path d="M18 15C10 20 8 28 9 35c.5 4 3 6 6 6h18c3 0 5.5-2 6-6 1-7-1-15-9-20z"/><path d="M24 24v11M18.5 29.5h11" fill="none"/>',
+ tractor:'<circle cx="13" cy="34" r="6"/><circle cx="34" cy="31" r="10"/><circle cx="34" cy="31" r="3.5" fill="none"/><path d="M7 28v-8h12l4-10h10v11"/>',
+ barn:'<path d="M5 21L24 7l19 14v20H5z"/><path d="M17 41V28h14v13M17 28l14 13M31 28L17 41" fill="none"/>',
+ bolt:'<path d="M27 5L10 27h12l-3 16 19-24H26z"/>'};
+const gdIcon=g=>{const i=String(g&&g.icon||'⚡');
+  if(i.startsWith('svg:')&&GI[i.slice(4)])return `<span class="gdimg"><svg class="gsv" viewBox="0 0 48 48" aria-hidden="true">${GI[i.slice(4)]}</svg></span>`;
+  if(/^(https?:|data:|\/)/.test(i))return `<span class="gdimg"><img src="${esc(i)}" alt=""></span>`;
+  return `<span class="gdico">${esc(i)}</span>`};
+/* panel: icon picker (preset line icons, emoji, an image link, or an uploaded image) */
+{const _pg=pGadgetsHTML;pGadgetsHTML=function(){let h=_pg.apply(this,arguments);
+  return h.replace(/<label>Icon<input id="gd_i" maxlength="4" value="([^"]*)"><\/label>/,(m,v)=>`<label>Icon<input id="gd_i" list="gd_il" maxlength="300" value="${v}" placeholder="svg:clover, an emoji or an image link"></label><datalist id="gd_il">${Object.keys(GI).map(k=>`<option value="svg:${k}">`).join('')}</datalist><label>Or upload an image<input id="gd_f" type="file" accept="image/*"></label><div class="gdprev" style="display:flex;gap:8px;flex-wrap:wrap;grid-column:1/-1;font-size:28px">${Object.keys(GI).map(k=>`<button type="button" class="sm" data-a="gdpick" data-k="svg:${k}" title="svg:${k}" style="font-size:24px;padding:6px 10px">${gdIcon({icon:'svg:'+k})}</button>`).join('')}</div>`)}}
+Object.assign(act,{gdpick:b=>{const i=$('#gd_i');if(i)i.value=b.dataset.k}});
+document.addEventListener('change',async e=>{if(e.target.id!=='gd_f'||!e.target.files[0])return;
+  try{const blob=await shrinkImg(e.target.files[0],128);$('#gd_i').value=await uploadImg(blob);toast('Image uploaded. Press Save gadget.')}catch(err){toast('Upload failed.',1)}});
 
 /* first render happens last, so every view override above is already in place (fixes opening #shop directly showing Home) */
 await route();setTimeout(bootHide,Math.max(0,1600-performance.now()));
