@@ -3406,7 +3406,7 @@ async function syncOne(uid){
   rerank()}
 {const _l16=load;load=async function(){const r=await _l16.apply(this,arguments);S.inv=(S.inv||[]).filter(x=>x.count>0);patchMe();return r}}
 {const _rn=renderNav;renderNav=function(){_rn.apply(this,arguments);
-  try{if(S.user&&!S.guest&&S.inv){const pl=nav.querySelector('.pill');if(pl&&!nav.querySelector('#navpts'))pl.insertAdjacentHTML('afterend',`<span class="pill" id="navpts" title="Your score">Points ${fmt(myScore())}</span>`)}}catch(e){}}}
+  try{if(S.user&&!S.guest&&S.inv){const pl=nav.querySelector('.pill');if(pl&&!nav.querySelector('#navpts'))pl.insertAdjacentHTML('afterend',`<span class="pill" id="navpts" title="Your score: ${fmt(myScore())}">Points ${fmtK(myScore())}</span>`)}}catch(e){}}}
 /* profile: always show true, fresh numbers; hosts get a remove-cards list */
 const takeBox=uid=>{const rows=(S.invBy&&S.invBy[uid]||[]).slice().filter(r=>S.byId[r.card_id]).sort((a,b)=>pts(S.byId[b.card_id])-pts(S.byId[a.card_id])||a.card_id-b.card_id);
   return `<h2 class="sec">Host tools · remove cards</h2><section class="panel" id="ptake"><input id="ptq" class="srch" style="max-width:none;margin:0 0 10px" placeholder="Search ${esc(prof(uid)?.username||'their')} cards"><div id="ptl">${rows.map(r=>{const c=S.byId[r.card_id];
@@ -3514,12 +3514,13 @@ Object.assign(S,{feed:[],feedOK:true,feedSeen:null,tkSel:new Set(),tkq:'',tkr:'a
 {const _r=sb.rpc.bind(sb);sb.rpc=(fn,a,o)=>{if(fn!=='open_packs'&&fn!=='shop_open')return _r(fn,a,o);
   const q=Promise.resolve(_r(fn,a,o));q.then(r=>{try{if(r&&!r.error)logPulls(r.data)}catch(e){}});return q}}
 function logPulls(d){const arr=Array.isArray(d)?d:(d&&d.cards)||[];
-  const l=arr.filter(x=>x&&feedOK(S.byId[x.card_id])).map(x=>({card_id:x.card_id,holo:!!x.holo}));
+  const ok=arr.filter(x=>x&&S.byId[x.card_id]);let l=ok.filter(x=>feedOK(S.byId[x.card_id])).map(x=>({card_id:x.card_id,holo:!!x.holo}));
+  if(!l.length&&ok.length){const best=ok.reduce((m,x)=>(RAR.indexOf(S.byId[x.card_id].rarity)+(x.holo?.5:0))>(RAR.indexOf(S.byId[m.card_id].rarity)+(m.holo?.5:0))?x:m,ok[0]);l=[{card_id:best.card_id,holo:!!best.holo}]}
   if(l.length)sb.rpc('oz_log_pulls',{p_cards:l}).then(()=>setTimeout(feedLoad,800),()=>{})}
 const feedAgo=t=>{const s=Math.max(0,(Date.now()-new Date(t).getTime())/1000);return s<45?'just now':s<3600?Math.round(s/60)+' min ago':s<86400?Math.round(s/3600)+' h ago':Math.round(s/86400)+' d ago'};
 function feedHTML(){if(!S.feedOK)return '';
   return `<section class="panel" id="pullfeed">${feedInner()}</section>`}
-const feedInner=()=>`<div class="cfh"><h3>Community pulls</h3></div>${feedRows()}`;
+const feedInner=()=>`<div class="cfh"><h3>Community pulls</h3><small class="mu">latest from 10 players</small></div>${feedRows()}`;
 const FEED_TIER={limited:4,godlike:4,mythic:3,legendary:2};
 function feedMsg(c,holo){const h=holo?' holo':'';
   switch(c.rarity){
@@ -3533,7 +3534,7 @@ function feedRows(){const fresh=S.feedFresh||new Set();
     const col=hex(c.accent)?c.accent:`var(--rar-${c.rarity},#aaa)`,t=FEED_TIER[c.rarity]||(c.max_supply!=null?4:1),m=feedMsg(c,r.holo),bg=cardBg(c),key=r.id??r.created_at;
     const sup=c.max_supply!=null&&S.supply&&S.supply[c.id]!=null?`<span class="cfs">${fmt(S.supply[c.id])} / ${fmt(c.max_supply)} claimed</span>`:'';
     return `<div class="cfr t${t}${t>=3?' hot':''}${fresh.has(key)?' new':''}" style="--k:${col}"><span class="cft" style="${esc(bg?'background-image:'+bg:'')}"></span><span class="cfb"><span class="cfp">${esc(rl(c.rarity))}</span>${r.holo?'<span class="cfp holo">Holo</span>':''}<span class="cfx"><b>${plainName(r.user_id)}</b> ${m.pre} <b class="cfn">${esc(c.name)}</b>${m.post}</span>${sup}</span><span class="cfa2">${feedAgo(r.created_at)}</span></div>`}).join('');
-  return rows?`<div class="cfl">${rows}</div>`:'<p class="mu" style="margin:0">Nobody has pulled a rare card yet. Be the first!</p>'}
+  return rows?`<div class="cfl">${rows}</div>`:'<p class="mu" style="margin:0">Nobody has opened a pack yet. Be the first!</p>'}
 /* pop-up for other players' big pulls (replaces the plain toast) */
 function pullAlert(x,c){let w=document.getElementById('cfaw');if(!w){w=document.createElement('div');w.id='cfaw';w.className='cfaw';document.body.append(w)}
   const col=hex(c.accent)?c.accent:`var(--rar-${c.rarity},#aaa)`,m=feedMsg(c,x.holo),t=FEED_TIER[c.rarity]||(c.max_supply!=null?4:1),bg=cardBg(c);
@@ -3541,12 +3542,14 @@ function pullAlert(x,c){let w=document.getElementById('cfaw');if(!w){w=document.
   el.innerHTML=`<span class="cft" style="${esc(bg?'background-image:'+bg:'')}"></span><span class="cfb"><span class="cfp">${esc(rl(c.rarity))}</span>${x.holo?'<span class="cfp holo">Holo</span>':''}<span class="cfx"><b>${plainName(x.user_id)}</b> ${m.pre} <b class="cfn">${esc(c.name)}</b>${m.post}</span></span>`;
   const kill=()=>{el.classList.add('out');setTimeout(()=>el.remove(),350)};el.onclick=kill;w.append(el);
   while(w.children.length>3)w.firstChild.remove();setTimeout(kill,t>=4?9000:6500)}
-async function feedLoad(){try{const r=await sb.from('oz_pulls').select('*').order('created_at',{ascending:false}).limit(15);
-    if(r.error){S.feedOK=false;return}S.feedOK=true;const L=r.data||[];
-    if(S.feedSeen==null)S.feedSeen=L.length?new Date(L[0].created_at).getTime():Date.now();
-    else{const fresh=L.filter(x=>new Date(x.created_at).getTime()>S.feedSeen&&!(S.user&&x.user_id===S.user.id)).reverse();
-      S.feedFresh=new Set(fresh.map(x=>x.id??x.created_at));fresh.forEach(x=>{const c=S.byId[x.card_id];if(c)pullAlert(x,c)});
-      if(L.length)S.feedSeen=Math.max(S.feedSeen,new Date(L[0].created_at).getTime())}
+async function feedLoad(){try{const r=await sb.from('oz_pulls').select('*').order('created_at',{ascending:false}).limit(120);
+    if(r.error){S.feedOK=false;return}S.feedOK=true;const raw=r.data||[];
+    /* one row per person (their latest pull), 10 people */
+    const seenU=new Set(),L=[];for(const x of raw){if(seenU.has(x.user_id))continue;seenU.add(x.user_id);L.push(x);if(L.length>=10)break}
+    if(S.feedSeen==null)S.feedSeen=raw.length?new Date(raw[0].created_at).getTime():Date.now();
+    else{const fresh=raw.filter(x=>new Date(x.created_at).getTime()>S.feedSeen&&!(S.user&&x.user_id===S.user.id)).reverse();
+      S.feedFresh=new Set(fresh.map(x=>x.id??x.created_at));fresh.forEach(x=>{const c=S.byId[x.card_id];if(c&&feedOK(c))pullAlert(x,c)});
+      if(raw.length)S.feedSeen=Math.max(S.feedSeen,new Date(raw[0].created_at).getTime())}
     S.feed=L;const el=document.getElementById('pullfeed');if(el)el.innerHTML=feedInner()}catch(e){}}
 {const _h=views.home;views.home=function(){const r=_h.apply(this,arguments);
   try{const go_=()=>{if(!document.getElementById('pullfeed')&&S.feedOK)app.insertAdjacentHTML('beforeend',feedHTML())};
@@ -3681,7 +3684,8 @@ Object.assign(act,{gdgive:()=>{const m=$('#pg_m').value.trim();go(async()=>{awai
 
 /* pack vault shown on Home */
 {const _h=views.home;views.home=function(){const r=_h.apply(this,arguments);
-  const fix=()=>{try{const st=S.st||{},sm=app.querySelector('.hero .big small');if(sm&&st.cap>st.max)sm.textContent=' /'+st.max+' · vault '+(st.bank||0)+'/'+(st.cap-st.max)}catch(e){}};
+  const fix=()=>{try{const st=S.st||{},sm=app.querySelector('.hero .big small');if(sm&&st.cap>st.max){sm.textContent=' /'+st.cap+' (+'+(st.cap-st.max)+')';const big=sm.parentElement;if(big&&big.firstChild&&big.firstChild.nodeType===3)big.firstChild.nodeValue=(+st.packs||0)+(+st.bank||0);
+    const p=app.querySelector('.hero p.mu');if(p)p.textContent=p.textContent.replace(/up to \d+ stored/,'up to '+st.cap+' stored')}}catch(e){}};
   if(r&&r.then)r.then(fix);else fix();return r}}
 /* ===== v17 / I: pack results scroll fix, bigger skip, custom themed gadget icons ===== */
 document.head.insertAdjacentHTML('beforeend',`<style>
@@ -3941,6 +3945,72 @@ function freshHomeHTML(){
     const best=app.querySelector('.bestsec'),rec=[...app.querySelectorAll('section.panel')].find(x=>/^Recently pulled/.test(x.querySelector('h2')?.textContent||''));
     if(best)best.insertAdjacentHTML('afterend',h);else if(rec)rec.insertAdjacentHTML('afterend',h);else app.insertAdjacentHTML('beforeend',h)}catch(e){console.error(e)}};
   put();if(r&&r.then)r.then(put);setTimeout(put,400);return r}}
+
+/* ===== v19b: top bar layout, gadgets drop-down, compact numbers, fast gadget buying ===== */
+function fmtK(n){n=+n||0;const a=Math.abs(n);
+  if(a>=999500)return (n/1e6).toFixed(a>=1e7?0:1).replace(/\.0$/,'')+'M';
+  if(a>=1e3)return (n/1e3).toFixed(a>=1e5?0:1).replace(/\.0$/,'')+'K';
+  return String(Math.round(n))}
+document.head.insertAdjacentHTML('beforeend',`<style id="v19nav">
+#nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 14px}
+#nav .navl{display:flex;flex-wrap:wrap;align-items:center;gap:2px;flex:1 1 auto;min-width:0}
+#nav .navr{display:flex;align-items:center;gap:6px;flex:0 0 auto;margin-left:auto}
+#nav .navl a{white-space:nowrap;padding:8px 9px}
+#nav .navl .logo{margin-right:8px}
+#nav .navr .pill{padding:6px 11px;white-space:nowrap}
+#nav a.dcbtn{padding:7px 13px;white-space:nowrap}
+#nav a.uchip{display:inline-flex;align-items:center;gap:7px;max-width:210px;white-space:nowrap}
+#nav a.uchip>span:not(.bdg){min-width:0;overflow:hidden;text-overflow:ellipsis}
+#nav a.uchip .bdg{flex:none}
+#nav .navr .ghost.sm{white-space:nowrap}
+@media(max-width:700px){#nav .navl,#nav .navr{flex:1 1 100%}#nav .navr{flex-wrap:wrap;justify-content:flex-start;margin-left:0}}
+.hgd{border-top:0;padding-top:0;margin-top:12px}
+.gdhb{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.gdhb .gdimg,.gdhb .gsv{width:15px;height:15px}
+.gdhb b{background:#fff;color:#111;border-radius:99px;padding:1px 7px;font-size:11px}
+.gdpop{position:fixed;z-index:40;width:320px;max-width:calc(100vw - 24px);display:grid;gap:10px;padding:14px;border-radius:18px;background:rgba(14,14,18,.97);border:1px solid #ffffff2e;box-shadow:0 18px 50px -10px #000}
+.gdpop h4{margin:0;font:800 10px/1 Outfit,sans-serif;letter-spacing:.14em;text-transform:uppercase;opacity:.65}
+.gdpr{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center}.gdpr.pz{opacity:.55}
+.gdpr .hgdn{display:grid;min-width:0}.gdpr .hgdn small{opacity:.7;color:inherit}
+</style>`);
+function gdPopHTML(){const a=(S.gd||[]).filter(g=>g.enabled&&gdOwn(g)),p=(S.gd||[]).filter(g=>g.enabled&&gdPaused(g));
+  const row=(g,pz)=>`<div class="gdpr ${pz?'pz':''}" style="--k:#fff"><span class="gdb">${gdIcon(g)}</span><span class="hgdn"><b>${esc(g.name)}</b><small>${esc(gdEff(g))} · ${pz?'Paused · '+esc(gdPauseLeft(gdPaused(g))):esc(gdLeft(gdOwn(g)))}</small></span><button class="sm ${pz?'pri':''}" data-a="${pz?'gdresume':'gdpause'}" data-g="${g.id}">${pz?'Resume':'Pause'}</button></div>`;
+  return `<h4>Gadgets in use</h4>${a.map(g=>row(g,0)).join('')||'<p class="mu" style="margin:0">None running right now.</p>'}${p.length?'<h4>Paused</h4>'+p.map(g=>row(g,1)).join(''):''}<a href="#shop" class="mu" style="font-size:12px">Get more in the Shop</a>`}
+const gdPopClose=()=>document.getElementById('gdpop')?.remove();
+Object.assign(act,{gdpop:b=>{if(document.getElementById('gdpop')){gdPopClose();return}
+  const d=document.createElement('div');d.id='gdpop';d.className='gdpop';d.innerHTML=gdPopHTML();document.body.append(d);
+  const r=b.getBoundingClientRect();d.style.top=Math.min(r.bottom+8,innerHeight-d.offsetHeight-12)+'px';d.style.left=Math.max(12,Math.min(innerWidth-d.offsetWidth-12,r.left))+'px'}});
+document.addEventListener('click',e=>{if(!document.getElementById('gdpop'))return;if(e.target.closest('#gdpop [data-a]')||e.target.closest('#gdpop a')||!e.target.closest('#gdpop,[data-a="gdpop"]'))gdPopClose()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')gdPopClose()});
+window.addEventListener('hashchange',gdPopClose);
+/* top bar: two tidy groups (links left, account stuff right); gadget icons removed from it */
+{const _rn3=renderNav;renderNav=function(){_rn3.apply(this,arguments);try{
+  nav.querySelector('#navgd')?.remove();
+  const sp=nav.querySelector(':scope>.sp');
+  if(sp&&!nav.querySelector(':scope>.navr')){const L=document.createElement('div'),R=document.createElement('div');L.className='navl';R.className='navr';let seen=false;
+    for(const n of [...nav.childNodes]){if(n===sp){seen=true;continue}(seen?R:L).append(n)}
+    sp.remove();nav.append(L,R)}
+  const pop=document.getElementById('gdpop');if(pop)pop.innerHTML=gdPopHTML()}catch(e){console.error(e)}}}
+/* Home: one button instead of the gadget list */
+homeGadgetsHTML=function(){if(!S.user||S.guest||!S.gdOK)return '';
+  const a=(S.gd||[]).filter(g=>g.enabled&&gdOwn(g)),p=(S.gd||[]).filter(g=>g.enabled&&gdPaused(g));
+  if(!a.length&&!p.length)return '';
+  return `<div class="hgd"><button type="button" class="sm gdhb" data-a="gdpop"><span class="gdimg"><svg class="gsv" viewBox="0 0 48 48">${GI.bolt}</svg></span>Gadgets in use<b>${a.length}</b></button></div>`};
+/* fast gadget buying: update the screen at once, sync quietly in the background */
+async function gdQuickSync(){try{if(!S.user)return;
+  const [u,bo,w,st,fm,pz]=await Promise.all([sb.from('oz_user_gadgets').select('*').eq('user_id',S.user.id),sb.rpc('oz_my_boost'),sb.from('user_wallet').select('*').eq('user_id',S.user.id).maybeSingle(),sb.rpc('get_my_status'),sb.rpc('oz_farm_status'),sb.from('oz_user_gadgets_paused').select('*').eq('user_id',S.user.id)]);
+  if(u.data)S.ug=u.data;if(bo&&bo.data)S.boost=bo.data;if(w&&w.data)S.sw=w.data;if(st&&st.data){S.st=st.data;S.stAt=Date.now()}if(fm&&!fm.error&&fm.data)S.farm=fm.data;if(pz)S.ugp=pz.error?[]:(pz.data||[]);
+  renderNav();if(!document.querySelector('.ov.rv')&&['home','shop'].includes(cur()))route()}catch(e){console.error(e)}}
+Object.assign(act,{gdbuy:lock(async b=>{const id=+b.dataset.id,g=(S.gd||[]).find(x=>x.id===id);
+  b.disabled=true;b.textContent='Buying…';
+  try{await rpc('oz_gadget_buy',{p_id:id})}catch(e){route();return}
+  toast('Gadget bought');
+  if(g){S.sw.coins=Math.max(0,(+S.sw.coins||0)-(+g.price||0));
+    const ms=(+g.duration_min||0)*60000,ex=(S.ug||[]).find(u=>u.gadget_id===id);
+    if(ex){if(!ms)ex.expires_at=null;else if(ex.expires_at)ex.expires_at=new Date(Math.max(Date.now(),new Date(ex.expires_at).getTime())+ms).toISOString()}
+    else(S.ug=S.ug||[]).push({user_id:S.user.id,gadget_id:id,expires_at:ms?new Date(Date.now()+ms).toISOString():null})}
+  renderNav();route();
+  gdQuickSync()})});
 
 /* first render happens last, so every view override above is already in place (fixes opening #shop directly showing Home) */
 await route();setTimeout(bootHide,Math.max(0,1600-performance.now()));
