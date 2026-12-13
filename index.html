@@ -9,6 +9,7 @@
 [v17 / G] DONE: farm card grid + per-card claim, cooler gadget shop, gadgets on profiles, host gadget give/remove. NEEDS: shop-v17g.sql
 [v17 / H] DONE: gadget kinds packs (vault) + farm multiplier, 11 ready-made gadgets (shop-v17h.sql), vault shown on Home
 [v17 / I] DONE: 10-pack results scroll/overflow fix, bigger skip, custom gadget icons (svg:name / image link / upload). NEEDS: shop-v17i.sql
+[v19] DONE: "JUST ADDED" badge on cards new to the site (+ strip on Cards tab), gadgets in use shown while opening packs, all gadgets white themed, new Loadout display on profiles (progress bars, paused state), Pause/Resume a gadget's effect (shop + profile), Effects on/off switch for the animations. NEEDS: shop-v19.sql
 [v17 / TODO] free packs not stacking while offline (server get_my_status, need its source)
 [v15] DONE: bitcoins on profiles (reads wallets via oz_wallets RPC when the table is private; missing wallet = 0; own balance always loaded). NEEDS: run shop-v15.sql once
       DONE: holo value is now 1.5x (was 3x), editable in Panel > Drops & points > Holo value (setting key holo_mult). Applies to points, leaderboard, profile best cards, trading values, selling
@@ -869,11 +870,12 @@ input::selection,textarea::selection,.sel::selection{background:#4da3ff66}
 /* v18: the cut-off strip stays flat while you cut, then pops, flicks away and drops */
 .rvstage .fp:not(.torn):not(.open) .fp-top{transform:none;transition:none}
 .fp-top{transform-origin:50% 60%}
-.fp.torn .fp-top{animation:stripfly .85s .1s both;filter:drop-shadow(0 6px 8px rgba(0,0,0,.45));will-change:transform,opacity}
+.fp.torn .fp-top{pointer-events:none;animation:stripfly .85s .1s both;filter:drop-shadow(0 6px 8px rgba(0,0,0,.45));will-change:transform,opacity}
 @keyframes stripfly{
  0%{transform:translate(0,0) rotate(0);opacity:1;animation-timing-function:cubic-bezier(.2,.8,.3,1)}
  14%{transform:translate(6px,-14px) rotate(-3deg);opacity:1;animation-timing-function:cubic-bezier(.25,.6,.4,1)}
- 46%{transform:translate(92px,-78px) rotate(15deg);opacity:1;animation-timing-function:cubic-bezier(.55,0,.85,.5)}
+ 40%{transform:translate(80px,-70px) rotate(13deg);opacity:.55;animation-timing-function:ease-in}
+ 62%{transform:translate(124px,-20px) rotate(26deg);opacity:0}
  100%{transform:translate(176px,190px) rotate(46deg);opacity:0}}
 </style>
 </head>
@@ -3602,7 +3604,17 @@ shopFarmHTML=function(){const f=S.farm;
   <div class="shopcards">${S.fslots.map(x=>{const c=S.byId[x.card_id];return c?`<div class="scard">${card(c,{holo:x.holo})}<button class="sm dng" data-a="farmrem" data-c="${x.card_id}" data-h="${x.holo?1:0}">Take off farm</button></div>`:''}).join('')||'<p class="mu">Nothing is farming yet. Add a card below.</p>'}</div></div>
   ${full?'':`<div class="panel"><h3>Add a card</h3><input id="fm_q" class="srch" style="max-width:none;margin:0 0 10px" placeholder="Search your cards" value="${esc(S.fq)}"><div class="row" id="fm_l" style="margin:0">${fsPick()}</div></div>`}`};
 document.addEventListener('input',e=>{if(e.target.id==='fm_q'){S.fq=e.target.value;const l=document.getElementById('fm_l');if(l)l.innerHTML=fsPick()}});
-const fsSave=async(list,msg)=>{if(S.busy)return;S.busy=true;try{const r=await rpc('oz_farm_set_slots',{p_cards:list});toast(msg+(r&&r.earned>0?' · paid '+fmt(r.earned)+' bitcoins':''));await load();await shopLoad();renderNav();route()}catch(e){}finally{S.busy=false}};
+const fsSave=async(list,msg)=>{if(S.busy)return;S.busy=true;
+  /* show the change instantly, then confirm with the server; undo if it fails */
+  const prev=S.fslots;S.fslots=list.map(x=>({user_id:S.user.id,card_id:x.card_id,holo:!!x.holo}));
+  try{route()}catch(e){}
+  try{const r=await rpc('oz_farm_set_slots',{p_cards:list});toast(msg+(r&&r.earned>0?' · paid '+fmt(r.earned)+' bitcoins':''));
+    S.busy=false;
+    const [sl,fs]=await Promise.all([sb.from('oz_farm_slots').select('*').eq('user_id',S.user.id),sb.rpc('oz_farm_status')]);
+    if(!sl.error&&sl.data)S.fslots=sl.data;if(!fs.error&&fs.data)S.farm=fs.data;
+    try{route()}catch(e){}
+    if(r&&r.earned>0)load().then(()=>shopLoad()).then(()=>{renderNav();route()}).catch(()=>{})}
+  catch(e){S.fslots=prev;try{route()}catch(_){}}finally{S.busy=false}};
 Object.assign(act,{farmadd:b=>fsSave([...S.fslots.map(x=>({card_id:x.card_id,holo:x.holo})),{card_id:+b.dataset.c,holo:b.dataset.h==='1'}],'Card placed'),
   farmrem:b=>fsSave(S.fslots.filter(x=>!(x.card_id===+b.dataset.c&&!!x.holo===(b.dataset.h==='1'))).map(x=>({card_id:x.card_id,holo:x.holo})),'Card removed')});
 
@@ -3637,10 +3649,10 @@ shopGadgetsHTML=function(){
   const coins=S.sw.coins||0,L=S.gd.filter(g=>g.enabled),mine=S.gd.filter(g=>gdOwn(g));
   return `<div class="panel"><h3>Gadgets</h3><p class="mu">Boosts that apply to every pack you open. Other players can see what you are using on your profile.</p>
   <div class="gdhero">${mine.length?mine.map(g=>`<span class="gdc" style="--k:${(GK[g.kind]||['#fff'])[0]}">${gdIcon(g)}${esc(g.name)}<span class="mu" style="font-weight:500">${gdLeft(gdOwn(g))}</span></span>`).join(''):'<span class="mu">No boosts active. Pick one below.</span>'}</div>
-  <div class="gdgrid">${L.map(g=>{const o=gdOwn(g),own=o&&g.duration_min===0,ok=!own&&coins>=g.price,k=GK[g.kind]||['#fff',''];
-    return `<div class="gdt ${o?'on':''}" style="--k:${k[0]}"><span class="gdk">${k[1]}</span><div class="gdi">${gdIcon(g)}</div><b>${esc(g.name)}</b><div class="gde">${gdEff(g)}</div><p>${esc(g.descr||'')}</p>
+  <div class="gdgrid">${L.map(g=>{const o=gdOwn(g),own=o&&g.duration_min===0,pz=gdPaused(g),ok=!own&&coins>=g.price,k=GK[g.kind]||['#fff',''];
+    return `<div class="gdt ${o?'on':''} ${pz?'paused':''}" style="--k:${k[0]}"><span class="gdk">${k[1]}</span><div class="gdi">${gdIcon(g)}</div><b>${esc(g.name)}</b><div class="gde">${gdEff(g)}</div><p>${esc(g.descr||'')}</p>
     <div class="gdm"><i>${gdDur(g)}</i>${o?`<i class="act">${gdLeft(o)}</i>`:''}</div>
-    <button class="${ok?'pri':''}" data-a="gdbuy" data-id="${g.id}" ${ok?'':'disabled'}><i class="coin"></i> ${fmt(g.price)} · ${own?'Owned':o?'Extend':'Buy'}</button></div>`}).join('')||'<p class="mu">No gadgets for sale yet.</p>'}</div></div>`};
+    ${pz?`<button class="pri" data-a="gdresume" data-g="${g.id}">Resume · ${gdPauseLeft(pz)}</button>`:`<button class="${ok?'pri':''}" data-a="gdbuy" data-id="${g.id}" ${ok?'':'disabled'}><i class="coin"></i> ${fmt(g.price)} · ${own?'Owned':o?'Extend':'Buy'}</button>${o?`<button class="sm" data-a="gdpause" data-g="${g.id}">Pause effect</button>`:''}`}</div>`}).join('')||'<p class="mu">No gadgets for sale yet.</p>'}</div></div>`};
 /* farm: clean card grid, per-card claim */
 const fsPickCards=()=>{const q=(S.fq||'').toLowerCase().trim(),on=new Set(S.fslots.map(fsKey));
   const L=(S.inv||[]).filter(r=>S.byId[r.card_id]&&r.count>0&&!on.has(fsKey(r))).filter(r=>{const c=S.byId[r.card_id];return !q||(c.name+' #'+c.id+' '+rl(c.rarity)+(r.holo?' holo':'')).toLowerCase().includes(q)}).sort((a,b)=>pts(S.byId[b.card_id])-pts(S.byId[a.card_id]));
@@ -3657,18 +3669,6 @@ shopFarmHTML=function(){const f=S.farm;
     return `<div class="fslot">${card(c,{holo:x.holo})}<div class="chips"><i>${fmt(s.per_hour)}/h</i><i>${(+s.hours).toFixed(1)} h</i></div><button class="${s.pending>=1?'pri':''} sm" data-a="farmclaim1" data-c="${x.card_id}" data-h="${x.holo?1:0}" ${s.pending>=1?'':'disabled'}><i class="coin"></i> Claim ${fmt(s.pending)}</button><button class="sm dng" data-a="farmrem" data-c="${x.card_id}" data-h="${x.holo?1:0}">Take off farm</button></div>`}).join('')||'<p class="mu">Nothing is farming yet. Pick a card below.</p>'}</div></div>
   ${full?'':`<div class="panel"><h3>Add a card</h3><input id="fm_q" class="srch" style="max-width:none;margin:0 0 14px" placeholder="Search your cards" value="${esc(S.fq)}"><div class="shopcards" id="fm_l">${fsPick()}</div></div>`}`};
 Object.assign(act,{farmclaim1:b=>{if(S.busy)return;S.busy=true;rpc('oz_farm_claim',{p_card:+b.dataset.c,p_holo:b.dataset.h==='1'}).then(async r=>{toast('Claimed '+fmt(r&&r.earned)+' bitcoins');await load();await shopLoad();renderNav();route()},()=>{}).finally(()=>{S.busy=false})}});
-/* profile: gadgets in use (everyone can see) */
-{const _pv=views.profile;views.profile=async()=>{await _pv();try{const uid=S.pvid&&prof(S.pvid)?S.pvid:S.user.id;
-  if(!S.gd||!S.gd.length)await gdLoad();
-  const r=await sb.from('oz_user_gadgets').select('*').eq('user_id',uid);if(r.error)return;
-  const L=(r.data||[]).filter(u=>!u.expires_at||new Date(u.expires_at).getTime()>Date.now()).map(u=>({u,g:(S.gd||[]).find(g=>g.id===u.gadget_id)})).filter(x=>x.g);
-  const html=`<section class="panel"><h3>Gadgets</h3>${L.length?`<div class="gdhero">${L.map(({u,g})=>`<span class="gdc" style="--k:${(GK[g.kind]||['#fff'])[0]}" title="${esc(gdEff(g))}">${gdIcon(g)}${esc(g.name)}<span class="mu" style="font-weight:500">${gdEff(g)} · ${gdLeft(u)}</span></span>`).join('')}</div>`:'<p class="mu" style="margin:0">No gadgets in use.</p>'}</section>`;
-  app.querySelector('.pfgd')?.remove();
-  if(L.length){const pm=app.querySelector('.pfm'),rw=pm&&pm.querySelector('.row');
-    const bd=`<div class="pfgd">${L.map(({u,g})=>`<span class="gdb" style="--k:${(GK[g.kind]||['#fff'])[0]}" title="${esc(g.name+' - '+gdEff(g)+' - '+gdLeft(u))}">${gdIcon(g)}</span>`).join('')}</div>`;
-    if(rw)rw.insertAdjacentHTML('afterend',bd);else if(pm)pm.insertAdjacentHTML('beforeend',bd)}
-  const tk=app.querySelector('#tkbox'),a=tk&&tk.previousElementSibling;
-  if(a&&a.tagName==='H2')a.insertAdjacentHTML('beforebegin',html);else app.insertAdjacentHTML('beforeend',html)}catch(e){console.error(e)}}}
 /* Panel > Players > player: manage their gadgets */
 {const _op=openPlayer;openPlayer=async function(id){try{const g=await sb.from('oz_user_gadgets').select('*').eq('user_id',id);S.puGd=g.data||[];if(!(S.gd||[]).length)await gdLoad()}catch(e){S.puGd=[]}return _op.call(this,id)}}
 {const _pv=pPlayerView;pPlayerView=function(){let h=_pv.apply(this,arguments);if(!can('give')||!S.pu)return h;
@@ -3804,6 +3804,143 @@ Object.assign(act,{
         const res=await Promise.allSettled(off.map(x=>SHK[k].set(x,true)));n+=res.filter(r=>r.status==='fulfilled').length}
       try{localStorage.removeItem(OFFK)}catch(e){}},'Restored what you turned off')}
 });
+
+
+/* ===== v19: cards new to the site, gadgets while opening packs, white gadgets, profile loadout, pause gadget effects ===== */
+document.head.insertAdjacentHTML('beforeend',`<style id="v19">
+/* just added cards */
+.card .nts{position:absolute;top:36px;left:13px;z-index:4;background:#fff;color:#111;font:800 9px/1 Outfit,sans-serif;letter-spacing:.1em;padding:3px 6px;border-radius:5px;pointer-events:none}
+.nwst{display:flex;align-items:center;gap:10px;margin:0 0 8px}.nwst h3{margin:0}.nwst small{opacity:.6}
+/* all gadgets white */
+.gdico{filter:grayscale(1) brightness(1.7) contrast(1.05)}
+.gdimg img{filter:grayscale(1) brightness(1.45)}
+.gdt.paused{opacity:.6;border-style:dashed}
+.gdt button.sm{justify-self:start}
+/* gadgets while opening packs */
+.rvgd{position:fixed;left:16px;top:16px;z-index:25;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.rvgb{padding:12px 18px;border-radius:999px;background:rgba(20,20,24,.92);border:2px solid #fff3;color:#fff;font:800 13px/1 Outfit,system-ui,sans-serif;letter-spacing:.06em;cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+.rvgb:hover{border-color:#fff8}.rvgb .gdimg,.rvgb .gsv{width:16px;height:16px}
+.rvgl{display:grid;gap:10px;padding:12px 14px;border-radius:16px;background:rgba(14,14,18,.94);border:1px solid #ffffff26;min-width:230px;max-width:290px}
+.rvgl[hidden]{display:none}
+.rvgd .hgdi{display:flex;gap:10px;align-items:center}
+@media(max-width:600px){.rvgd{top:auto;bottom:14px;left:14px;flex-direction:column-reverse}}
+.hgdi.pz{opacity:.5}
+/* profile loadout */
+.gdl{position:relative}
+.gdlh{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}.gdlh h3{margin:0}
+.gdlc{font:800 10px/1 Outfit,sans-serif;letter-spacing:.14em;text-transform:uppercase;padding:5px 10px;border-radius:99px;background:#fff;color:#111}
+.gdlh .sp{flex:1}
+.gdlg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.gdlt{position:relative;overflow:hidden;display:grid;grid-template-columns:56px 1fr;gap:4px 14px;align-items:center;padding:14px;border-radius:18px;border:1px solid #ffffff2e;background:linear-gradient(160deg,#ffffff16,#ffffff05 60%),#0d0d12;animation:gdlin .5s cubic-bezier(.2,1.1,.4,1) both;animation-delay:calc(var(--i,0)*70ms);transition:transform .2s,border-color .2s}
+.gdlt:hover{transform:translateY(-3px);border-color:#ffffff80}
+.gdlt::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.12) 50%,transparent 60%);background-size:260% 100%;animation:gdlsh 4.6s linear infinite;animation-delay:calc(var(--i,0)*.6s);pointer-events:none}
+@keyframes gdlin{from{opacity:0;transform:translateY(14px) scale(.96)}}
+@keyframes gdlsh{from{background-position:190% 0}to{background-position:-90% 0}}
+.gdlr{grid-row:span 3;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-size:26px;position:relative;background:#0d0d12}
+.gdlr::before{content:"";position:absolute;inset:-3px;border-radius:50%;background:conic-gradient(from 0deg,#fff,#ffffff10 30%,#fff 55%,#ffffff10 85%,#fff);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));animation:gdlsp 6s linear infinite}
+@keyframes gdlsp{to{transform:rotate(360deg)}}
+.gdlr .gdimg,.gdlr .gsv{width:28px;height:28px}
+.gdlt b{font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gdle{font-size:12px;opacity:.75}
+.gdlbar{height:5px;border-radius:99px;background:#ffffff1c;overflow:hidden}.gdlbar i{display:block;height:100%;border-radius:99px;background:#fff}
+.gdlt small{font-size:11px;opacity:.6;grid-column:2}
+.gdlt .sm{grid-column:1/-1;justify-self:start;margin-top:6px}
+.gdlt.paused{opacity:.55;border-style:dashed}.gdlt.paused::after,.gdlt.paused .gdlr::before{animation:none}.gdlt.paused .gdlr::before{opacity:.35}
+.gdlt .pzt{font:800 9px/1 Outfit,sans-serif;letter-spacing:.14em;text-transform:uppercase;grid-column:2}
+.pfgd .gdb.pz{opacity:.4}
+/* effects switch: turns every gadget animation off */
+.gfxoff .gdl *,.gfxoff .gdl *::before,.gfxoff .gdl *::after,.gfxoff .rvgd *,.gfxoff .hgd *{animation:none!important;transition:none!important}
+.gfxoff .gdlt::after{display:none}
+</style>`);
+
+/* all gadgets use one white theme, whatever their kind */
+Object.keys(GK).forEach(k=>{GK[k][0]='#ffffff'});
+
+/* effects on/off (animations only, saved on this device) */
+const gfxOff=()=>{try{return localStorage.getItem('oz_gfx')==='0'}catch(e){return false}};
+const gfxApply=()=>document.documentElement.classList.toggle('gfxoff',gfxOff());
+gfxApply();
+
+/* ---- cards that are new to the site ---- */
+const NEW_DAYS=()=>Math.max(1,+((S.cfg||{}).new_card_days)||7);
+function freshSet(){
+  const key=S.cards.length+'|'+(S.cfg&&S.cfg.new_card_days);
+  if(S._fk===key&&S._fs)return S._fs;
+  let ids=[];const live=S.cards.filter(c=>c.enabled!==false);
+  if(live.some(c=>c.created_at)){const lim=Date.now()-NEW_DAYS()*864e5;ids=live.filter(c=>c.created_at&&Date.parse(c.created_at)>=lim).map(c=>c.id)}
+  else{ /* no created_at on the table: remember when this device first saw each card */
+    try{const K='oz_cards_seen',raw=localStorage.getItem(K);let m=raw?JSON.parse(raw):null;const first=!m;m=m||{};const t=Date.now();
+      live.forEach(c=>{if(m[c.id]==null)m[c.id]=first?0:t});localStorage.setItem(K,JSON.stringify(m));
+      const lim=t-NEW_DAYS()*864e5;ids=live.filter(c=>m[c.id]>=lim&&m[c.id]>0).map(c=>c.id)}catch(e){}}
+  S._fk=key;S._fs=new Set(ids);return S._fs}
+{const _card=card;card=function(c,o){let h=_card.apply(this,arguments);
+  try{if(c&&!(o&&o.lock)&&freshSet().has(c.id))h=h.replace(/<\/div>\s*$/,'<span class="nts">JUST ADDED</span></div>')}catch(e){}return h}}
+{const _vc=views.cards;views.cards=function(){const r=_vc.apply(this,arguments);
+  try{const L=S.cards.filter(c=>freshSet().has(c.id)).slice(-12).reverse();const t=app.querySelector('.ctools');
+    if(L.length&&t&&!app.querySelector('.nwcards'))t.insertAdjacentHTML('beforebegin',`<section class="panel nwcards"><div class="nwst"><h3>Just added to the site</h3><small>${L.length} new ${L.length===1?'card':'cards'} in the last ${NEW_DAYS()} days</small></div><div class="strip">${L.map(c=>card(c,{})).join('')}</div></section>`)}catch(e){console.error(e)}return r}}
+
+/* ---- paused gadgets (their boost is switched off, the time stops) ---- */
+const gdPaused=g=>(S.ugp||[]).find(p=>p.gadget_id===g.id);
+const gdPauseLeft=p=>p&&p.remaining_sec!=null?evLeft(Date.now()+p.remaining_sec*1000)+' left':'Permanent';
+{const _gl=gdLoad;gdLoad=async function(){await _gl.apply(this,arguments);
+  try{if(S.user&&!S.guest){const r=await sb.from('oz_user_gadgets_paused').select('*').eq('user_id',S.user.id);S.ugp=r.error?[]:(r.data||[])}}catch(e){S.ugp=[]}}}
+const gdAfter=async()=>{await load();try{await shopLoad()}catch(e){}renderNav();route()};
+Object.assign(act,{
+  gdpause:lock(async b=>{try{await rpc('oz_gadget_pause',{p_gadget:+b.dataset.g})}catch(e){return}toast('Gadget effect paused');await gdAfter()}),
+  gdresume:lock(async b=>{try{await rpc('oz_gadget_resume',{p_gadget:+b.dataset.g})}catch(e){return}toast('Gadget effect back on');await gdAfter()}),
+  gfxtog:()=>{try{localStorage.setItem('oz_gfx',gfxOff()?'1':'0')}catch(e){}gfxApply();const b=document.querySelector('[data-a="gfxtog"]');if(b)b.textContent='Effects: '+(gfxOff()?'Off':'On')}});
+
+/* ---- gadgets in use while a pack is opening ---- */
+function revealGadgetsHTML(){if(!S.user||S.guest||!S.gdOK)return '';
+  const a=(S.gd||[]).filter(g=>g.enabled&&gdOwn(g));if(!a.length)return '';
+  return `<div class="rvgd"><button type="button" class="rvgb"><span class="gdimg"><svg class="gsv" viewBox="0 0 48 48">${GI.bolt}</svg></span>Gadgets in use · ${a.length}</button><div class="rvgl" hidden>${a.map(g=>`<div class="hgdi" style="--k:#fff"><span class="gdb">${gdIcon(g)}</span><span class="hgdn"><b>${esc(g.name)}</b><small>${esc(gdEff(g))} · ${esc(gdLeft(gdOwn(g)))}</small></span></div>`).join('')}</div></div>`}
+{const _rv=reveal;reveal=function(){const r=_rv.apply(this,arguments);
+  try{const ov=document.querySelector('.ov.rv'),h=revealGadgetsHTML();if(ov&&h&&!ov.querySelector('.rvgd')){ov.insertAdjacentHTML('afterbegin',h);const box=ov.querySelector('.rvgd'),bt=box.querySelector('.rvgb'),ls=box.querySelector('.rvgl');
+    ['pointerdown','mousedown','touchstart','keydown'].forEach(t=>box.addEventListener(t,e=>e.stopPropagation()));
+    bt.addEventListener('click',e=>{e.stopPropagation();ls.hidden=!ls.hidden})}}catch(e){console.error(e)}return r}}
+/* Home list also shows paused ones, dimmed */
+{const _hg2=homeGadgetsHTML;homeGadgetsHTML=function(){let h=_hg2.apply(this,arguments);
+  try{const pz=(S.gd||[]).filter(g=>g.enabled&&gdPaused(g));if(pz.length&&S.user&&!S.guest&&S.gdOK){
+    const rows=pz.map(g=>`<div class="hgdi pz" style="--k:#fff"><span class="gdb">${gdIcon(g)}</span><span class="hgdn"><b>${esc(g.name)}</b><small>Paused</small></span></div>`).join('');
+    h=h?h.replace(/<\/div>$/,rows+'</div>'):`<div class="hgd"><div class="hgdt">Gadgets in use</div>${rows}</div>`}}catch(e){}return h}}
+
+/* ---- profile: loadout ---- */
+{const _pv=views.profile;views.profile=async()=>{await _pv();try{
+  const uid=S.pvid&&prof(S.pvid)?S.pvid:S.user.id,mine=uid===S.user.id;
+  if(!S.gd||!S.gd.length)await gdLoad();
+  const [r,pr]=await Promise.all([sb.from('oz_user_gadgets').select('*').eq('user_id',uid),sb.from('oz_user_gadgets_paused').select('*').eq('user_id',uid)]);
+  if(r.error)return;
+  const live=u=>!u.expires_at||new Date(u.expires_at).getTime()>Date.now();
+  const L=(r.data||[]).filter(live).map(u=>({u,g:(S.gd||[]).find(g=>g.id===u.gadget_id)})).filter(x=>x.g);
+  const P=(pr.error?[]:(pr.data||[])).map(p=>({p,g:(S.gd||[]).find(g=>g.id===p.gadget_id)})).filter(x=>x.g);
+  app.querySelector('.pfgd')?.remove();app.querySelector('.gdl')?.remove();
+  if(!L.length&&!P.length&&!mine)return;
+  const now=Date.now(),pct=(g,u)=>{if(!u.expires_at||!g.duration_min)return 100;return Math.max(4,Math.min(100,(new Date(u.expires_at).getTime()-now)/(g.duration_min*60000)*100))};
+  let i=0;
+  const tiles=L.map(({u,g})=>`<div class="gdlt" style="--i:${i++}"><span class="gdlr">${gdIcon(g)}</span><b>${esc(g.name)}</b><span class="gdle">${esc(gdEff(g))}</span><span class="gdlbar"><i style="width:${pct(g,u).toFixed(0)}%"></i></span><small>${u.expires_at?esc(gdLeft(u)):'Permanent'}</small>${mine?`<button class="sm" data-a="gdpause" data-g="${g.id}">Pause effect</button>`:''}</div>`).join('')
+   +P.map(({p,g})=>`<div class="gdlt paused" style="--i:${i++}"><span class="gdlr">${gdIcon(g)}</span><b>${esc(g.name)}</b><span class="gdle">${esc(gdEff(g))}</span><span class="pzt">Paused</span><small>${esc(gdPauseLeft(p))}</small>${mine?`<button class="sm pri" data-a="gdresume" data-g="${g.id}">Resume effect</button>`:''}</div>`).join('');
+  const html=`<section class="panel gdl"><div class="gdlh"><h3>Loadout</h3><span class="gdlc">${L.length} active</span><span class="sp"></span><button class="sm" data-a="gfxtog">Effects: ${gfxOff()?'Off':'On'}</button></div>${tiles?`<div class="gdlg">${tiles}</div>`:'<p class="mu" style="margin:0">No gadgets in use.</p>'}</section>`;
+  if(L.length){const pm=app.querySelector('.pfm'),rw=pm&&pm.querySelector('.row');
+    const bd=`<div class="pfgd">${L.map(({u,g})=>`<span class="gdb" style="--k:#fff" title="${esc(g.name+' - '+gdEff(g)+' - '+gdLeft(u))}">${gdIcon(g)}</span>`).join('')}</div>`;
+    if(rw)rw.insertAdjacentHTML('afterend',bd);else if(pm)pm.insertAdjacentHTML('beforeend',bd)}
+  const st=app.querySelector('.stats'),h2=st&&st.previousElementSibling;
+  if(h2&&h2.tagName==='H2')h2.insertAdjacentHTML('beforebegin',html);else{const tk=app.querySelector('#tkbox'),a=tk&&tk.previousElementSibling;if(a&&a.tagName==='H2')a.insertAdjacentHTML('beforebegin',html);else app.insertAdjacentHTML('beforeend',html)}
+}catch(e){console.error(e)}}}
+
+/* ---- Home: cards just added to the site, under Recently pulled ---- */
+function freshHomeHTML(){
+  const byNew=(a,b)=>((Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0))||(b.id-a.id);
+  const L=S.cards.filter(c=>freshSet().has(c.id)).sort(byNew);
+  let sh=L.slice(0,12),sub;
+  if(sh.length)sub=`${L.length} new ${L.length===1?'card':'cards'} in the last ${NEW_DAYS()} days${L.length>sh.length?' · showing the newest '+sh.length:''}`;
+  else{sh=S.cards.filter(c=>c.enabled!==false&&!isLim(c)).sort(byNew).slice(0,8);sub='Nothing new this week. These are the latest cards on the site'}
+  if(!sh.length)return '';
+  return `<section class="panel nwhome"><div class="nwst"><h2 style="margin:0">Recently added to the gacha</h2><small>${sub}</small></div><div class="strip">${sh.map(c=>card(c,{})).join('')}</div></section>`}
+{const _hn=views.home;views.home=function(){const r=_hn.apply(this,arguments);
+  const put=()=>{try{if(cur()!=='home'||!app.querySelector('.hero'))return;app.querySelector('.nwhome')?.remove();const h=freshHomeHTML();if(!h)return;
+    const best=app.querySelector('.bestsec'),rec=[...app.querySelectorAll('section.panel')].find(x=>/^Recently pulled/.test(x.querySelector('h2')?.textContent||''));
+    if(best)best.insertAdjacentHTML('afterend',h);else if(rec)rec.insertAdjacentHTML('afterend',h);else app.insertAdjacentHTML('beforeend',h)}catch(e){console.error(e)}};
+  put();if(r&&r.then)r.then(put);setTimeout(put,400);return r}}
 
 /* first render happens last, so every view override above is already in place (fixes opening #shop directly showing Home) */
 await route();setTimeout(bootHide,Math.max(0,1600-performance.now()));
